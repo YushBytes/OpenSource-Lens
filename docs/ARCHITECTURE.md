@@ -1,49 +1,97 @@
 # Architecture
 
-OpenSource Lens is extension-first: it runs in the browser and has no backend.
+OpenSource Lens is extension-first. Guests need only the browser. A small service exists for one reason: signing in to GitHub requires a client secret, and an extension cannot keep one.
 
-## What exists today
+```text
+Popup, side panel, settings, welcome
+        | validated messages, one port per request
+Service worker: GitHub client, cache, session
+        |                               |
+        | guest                         | connected
+        v                               v
+api.github.com   <---------   Sign-in service (FastAPI) --- PostgreSQL
+```
+
+## Extension
 
 ```text
 src/
-  entrypoints/popup/   Popup page. Each entrypoint is a thin shell around the UI.
-  lib/                 Framework-free logic, with unit tests beside the code.
-  assets/              Design tokens (theme.css) and the source of the logo.
-public/icon/           Rendered extension icons.
-e2e/                   Tests that load the production build in Chromium.
+  entrypoints/   background, popup, sidepanel, options and welcome. Thin shells.
+  ui/            Shared React components and hooks.
+  lib/           Framework-free logic, with unit tests beside the code.
+    github/      The only code that talks to GitHub: client, schemas, page loading.
+  assets/        Design tokens and the source of the logo.
+e2e/             Browser tests, and a local stand-in for GitHub.
 ```
 
-`src/lib` must not import from `src/entrypoints` or use React. That keeps logic testable without a browser.
+- `src/lib` must not import from `src/ui` or `src/entrypoints`, or use React.
+- Interface code never calls GitHub. It sends a message, and the service worker answers.
+- The service worker keeps nothing in memory that it cannot lose, because the browser stops it when idle.
+- Closing a page or navigating away closes its port, which cancels the request.
+
+**Page detection.** The extension reads the address of GitHub tabs through the browser's tab events. Those events also fire for GitHub's in-page navigation, so no content script is needed and nothing runs inside GitHub's pages.
+
+**GitHub client.** Responses are validated and reduced to the fields we show before they are cached. The client handles timeouts, retries for server errors, pagination, `ETag` revalidation and rate limits. When GitHub cannot be reached it returns the saved copy, marked with the reason.
+
+## Sign-in service
+
+```text
+backend/app/
+  auth.py            Sign-in, session and sign-out endpoints
+  proxy.py           Read-only allowlist of GitHub endpoints
+  services.py        Rate limits, session lookup, expiry
+  github.py          Calls to GitHub
+  security.py        Hashing, proof keys, token encryption
+  observability.py   Structured logs limited to safe fields
+backend/migrations/  Alembic migrations
+```
+
+| Endpoint                    | Purpose                                               |
+| --------------------------- | ----------------------------------------------------- |
+| `GET /health`               | Service and database status                           |
+| `GET /auth/github/start`    | Begin sign-in and redirect to GitHub                  |
+| `GET /auth/github/callback` | Receive GitHub's answer and redirect to the extension |
+| `POST /auth/session`        | Swap a one-time code for a session                    |
+| `GET /auth/session`         | Read the current session                              |
+| `DELETE /auth/session`      | End the session and revoke the GitHub token           |
+| `GET /github/{path}`        | Read an allowed GitHub endpoint with the user's token |
+
+### Why a GitHub App
+
+Both kinds of GitHub application use the same authorization code flow with PKCE. GitHub [recommends GitHub Apps](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps): their user tokens expire after 8 hours, and they have fine-grained permissions instead of broad scopes. Ours requests no permissions, so its tokens can read public data only.
+
+A session lasts no longer than its GitHub token. The service discards refresh tokens, so there is no long-lived credential to steal. The cost is that people reconnect after 8 hours or a browser restart.
+
+### Sign-in steps
+
+1. The extension creates a random state and a proof key, then opens the service in the browser's sign-in window (`identity.launchWebAuthFlow`).
+2. The service creates its own state and proof key for GitHub, ties them to that browser with a cookie, and redirects to GitHub.
+3. GitHub redirects back. The service checks and deletes the state, exchanges the code, and encrypts the token.
+4. The service redirects to the extension with a one-time code that lasts 60 seconds.
+5. The extension checks its state and sends the code with its proof key. It receives a session token.
+
+The [security document](SECURITY_AND_PRIVACY.md#sign-in-threats) lists what each step prevents.
 
 ## Decisions
 
-| Choice                 | Reason                                                                                   |
-| ---------------------- | ---------------------------------------------------------------------------------------- |
-| WXT                    | Generates the Manifest V3 manifest and bundles each entrypoint on top of Vite.           |
-| Explicit imports       | WXT auto-imports are off, so each file shows what it depends on.                         |
-| TypeScript 6.0         | `typescript-eslint` does not support TypeScript 7 yet.                                   |
-| Tailwind CSS 4         | Design tokens live in one CSS file, with no runtime styling cost.                        |
-| Bundled font           | Manifest V3 pages should work offline and make no third-party requests.                  |
-| Playwright's Chromium  | Branded Chrome and Edge no longer accept the flags that load an unpacked extension.      |
-| npm                    | It ships with Node.js, so contributors install nothing extra.                            |
-| Chromium browsers only | One target is tested today. WXT can also build for Firefox when we are ready to test it. |
+| Choice                  | Reason                                                                                        |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| WXT                     | Generates the Manifest V3 manifest and bundles each entrypoint on top of Vite.                |
+| Explicit imports        | WXT auto-imports are off, so each file shows what it depends on.                              |
+| TypeScript 6.0          | `typescript-eslint` does not support TypeScript 7 yet.                                        |
+| Tailwind CSS 4          | Design tokens live in one CSS file, with no runtime styling cost.                             |
+| Bundled font            | Manifest V3 pages should work offline and make no third-party requests.                       |
+| Playwright's Chromium   | Branded Chrome and Edge no longer accept the flags that load an unpacked extension.           |
+| npm                     | It ships with Node.js, so contributors install nothing extra.                                 |
+| No content script       | Tab events already report GitHub navigation, so page code would add risk without benefit.     |
+| Valibot                 | Validates messages, stored values and API data. Its unused parts are removed from the bundle. |
+| Fixed extension ID      | A public key in the manifest keeps the ID stable, which the sign-in service checks.           |
+| Guests skip the service | GitHub's API allows direct browser requests, so guest data never passes through our server.   |
+| Chromium browsers only  | One target is tested today. WXT can also build for Firefox when we are ready to test it.      |
 
 ## Planned, not built
 
 These are directions, not commitments. Each is added in the phase that first needs it.
-
-### GitHub access
-
-One module will own every GitHub request, including authentication, caching and rate limits. No interface code will call the API directly. See [API rules](SECURITY_AND_PRIVACY.md#github-api).
-
-### Storage
-
-- `browser.storage` for small settings and session state.
-- IndexedDB for larger cached API data, once a feature needs to query it.
-
-### Backend
-
-FastAPI and PostgreSQL are the intended stack. A service is justified only by something the browser cannot do safely or well, such as holding a secret or indexing data across users.
 
 ### AI
 

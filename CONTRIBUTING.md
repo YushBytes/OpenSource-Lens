@@ -17,6 +17,8 @@ npx playwright install chromium
 npm run dev
 ```
 
+The [local setup guide](docs/LOCAL_SETUP.md) covers the sign-in service. The end-to-end tests start it for you, but they need [uv](https://docs.astral.sh/uv/) and the database: `docker compose up -d db`.
+
 ## Check your change
 
 CI runs these same commands. Build before the end-to-end tests, because they load the built extension.
@@ -27,7 +29,17 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
+npm run build:e2e
 npm run test:e2e
+```
+
+For changes in `backend/`, run these there:
+
+```sh
+uv run ruff format --check .
+uv run ruff check .
+uv run mypy
+uv run pytest
 ```
 
 ## Open a pull request

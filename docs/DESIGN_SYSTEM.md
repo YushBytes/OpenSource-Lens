@@ -17,12 +17,13 @@ The logo is a commit on a branch line, seen through a lens. The line changes dir
 | Token     | Use                                                     |
 | --------- | ------------------------------------------------------- |
 | `surface` | Page background                                         |
+| `wash`    | Quiet background for notices and loading shapes         |
 | `ink`     | Main text                                               |
 | `muted`   | Secondary text. Still meets AA contrast.                |
 | `line`    | Dividers. Decorative only, never the only control edge. |
 | `accent`  | Links, focus rings and the one primary action           |
 
-Each token has a light and a dark value, and the interface follows the system setting.
+`on-accent` is the text color on an accent background. Each token has a light and a dark value. The interface follows the system setting unless the user picks a theme.
 
 - **Interface type:** Instrument Sans (OFL-1.1), bundled with the extension.
 - **Font override:** Chrome injects its own `body` font into extension pages, so `theme.css` sets ours outside any cascade layer. Every new page must import it.
@@ -36,8 +37,21 @@ Each token has a light and a dark value, and the interface follows the system se
 | Popup      | A quick answer or one action         | 360px wide, one column               |
 | Side panel | Work beside the current GitHub page  | Fluid from 320px, one column         |
 | Dashboard  | Comparison and tracking across repos | Full page, layout set by the feature |
+| Settings   | Account, theme and data controls     | Full tab, label beside content       |
+| Welcome    | First run and connecting GitHub      | Full tab, one decision               |
 
-Only the popup exists today. Design each surface for its own task; do not stretch one layout across all three.
+The dashboard does not exist yet. Design each surface for its own task; do not stretch one layout across all three.
+
+## Patterns
+
+Shared components are in `src/ui`.
+
+- **Facts:** a label on the left, a value on the right, a line above. Use one for each verified data point.
+- **Missing data:** write "Unavailable" when GitHub did not answer, and "Not found" or "None" when it answered that nothing exists. Never leave a blank or show zero instead.
+- **Notice:** a short title saying what happened, then what to do next. All error wording is in `src/ui/format.ts`.
+- **Proportions:** one thin bar led by the accent, with the same values in text.
+- **Actions:** one accent button per view. Other actions are outlined buttons or underlined text.
+- **State:** always in words. A dot beside it only repeats the meaning.
 
 ## Behavior
 

@@ -4,7 +4,8 @@
 
 - TypeScript is strict. Do not use `any`, and explain any suppressed lint rule in a comment.
 - Validate data where it enters the extension: API responses, messages and stored values.
-- Keep logic in `src/lib` and rendering in `src/entrypoints`.
+- Keep logic in `src/lib`, shared interface code in `src/ui`, and page shells in `src/entrypoints`.
+- Python is typed with strict mypy. Change the database only through an Alembic migration.
 - Put code used by one entrypoint beside it. Share it when a second caller appears.
 - Write comments for reasons the code cannot show.
 
@@ -17,7 +18,8 @@ Before adding one, check whether the platform or an installed package already do
 | Layer      | Tool       | Covers                                                                |
 | ---------- | ---------- | --------------------------------------------------------------------- |
 | Unit       | Vitest     | Logic in `src/lib`                                                    |
-| End to end | Playwright | The production build in Chromium: loading, permissions, accessibility |
+| Service    | pytest     | The sign-in service against a real PostgreSQL, including migrations   |
+| End to end | Playwright | The extension in Chromium with the real service and a stand-in GitHub |
 
 Tests must not call live third-party services. A bug fix includes a test that fails without the fix.
 

@@ -2,20 +2,54 @@
 
 ## Current state
 
-| Area                                | Today |
-| ----------------------------------- | ----- |
-| Browser permissions and site access | None  |
-| Network requests                    | None  |
-| Stored data                         | None  |
-| Accounts, analytics and telemetry   | None  |
+| Permission             | Why it is needed                                                             | Added in |
+| ---------------------- | ---------------------------------------------------------------------------- | -------- |
+| `identity`             | Opens GitHub's sign-in window when the user chooses to connect               | Phase 1  |
+| `storage`              | Keeps the theme, the session and saved responses                             | Phase 1  |
+| `sidePanel`            | Shows details beside the page                                                | Phase 1  |
+| `https://github.com/*` | Reads the address of GitHub tabs to recognize the page. No code runs in them | Phase 1  |
 
-An end-to-end test fails if the built manifest gains any access. Changing it requires updating that test and the table below.
+Chrome describes the last one as "Read and change your data on github.com", because it has no narrower wording. A test fails if the built manifest gains any other access.
 
-| Permission | Why it is needed | Added in |
-| ---------- | ---------------- | -------- |
-| None       |                  |          |
+| Destination                     | When                                       | What is sent                             |
+| ------------------------------- | ------------------------------------------ | ---------------------------------------- |
+| `api.github.com`                | Guest opens the extension on a GitHub page | The public page's owner, name and number |
+| `avatars.githubusercontent.com` | An avatar is shown                         | The image request                        |
+| The sign-in service             | Only after choosing to connect             | The same requests, with a session token  |
 
-The rest of this page sets rules for features that are not built yet.
+| Stored data                                 | Where              | Kept until                                               |
+| ------------------------------------------- | ------------------ | -------------------------------------------------------- |
+| Theme                                       | Browser, on disk   | Deleted in settings or the extension is removed          |
+| Session token, GitHub login and ID          | Browser, in memory | Disconnect, expiry (8 hours at most) or browser restart  |
+| Saved public responses                      | Browser, in memory | 24 hours, 150 entries, account change or browser restart |
+| Rate limit status                           | Browser, in memory | Account change or browser restart                        |
+| Encrypted GitHub token, GitHub login and ID | Service database   | Disconnect or expiry (8 hours at most)                   |
+| Sign-in in progress                         | Service database   | Used once, or 10 minutes                                 |
+
+There is no telemetry. Service logs record the time, the endpoint's template, the status and the duration. They never include the page viewed, query strings, addresses, tokens or codes.
+
+Saved responses exist only to show pages, but while they last they reveal which pages were opened. Settings has controls to clear them and to delete everything.
+
+## Sign-in threats
+
+| Threat                                                          | Protection                                                                                      |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Client secret extracted from the extension                      | The secret exists only in the service                                                           |
+| GitHub's code intercepted                                       | PKCE: the code is useless without the service's proof key                                       |
+| Our one-time code intercepted                                   | A second proof key held by the extension. A wrong guess destroys the code and revokes the token |
+| Replayed callback or code                                       | Each is deleted as it is read, so only the first use can succeed                                |
+| Forged callback, or a victim signed in to an attacker's account | State is checked by both the service and the extension, and tied to the browser by a cookie     |
+| Redirect to another site or extension                           | The redirect address must match an allowed extension ID exactly                                 |
+| Database theft                                                  | GitHub tokens are encrypted with a key kept outside the database. Session tokens are hashed     |
+| A web page reading the session                                  | The session is in extension-only memory, no code runs in pages, and other senders are refused   |
+| Misuse of the user's token through the service                  | Read-only requests to an allowlist of public endpoints                                          |
+| Mixed accounts                                                  | Cache keys include the account, and changing account cancels requests and clears the cache      |
+
+Users can disconnect in settings, which revokes the token at GitHub. If GitHub cannot be reached, the extension says so and links to [Authorized GitHub Apps](https://github.com/settings/apps/authorizations), where access can always be removed.
+
+Known limits: rate limits are counted per process, and a program with full access to the user's computer can read browser memory.
+
+The rest of this page sets rules for new features.
 
 ## Permissions
 
@@ -56,8 +90,6 @@ Sources: [rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-l
 - Request read-only, minimal GitHub access. Never ask for a password.
 - Keep tokens in extension contexts. Content scripts and web pages must never receive them.
 - Prefer `storage.session`, which is held in memory. `storage.local` is not a secret store, so persisting a token there needs its own review.
-
-The sign-in method will be chosen in Phase 1.
 
 ## AI and untrusted content
 

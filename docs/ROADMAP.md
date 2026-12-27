@@ -4,8 +4,8 @@ Each phase is a vertical slice. It ships the interface, logic, storage, integrat
 
 | Phase | Outcome                                  | Status      |
 | ----- | ---------------------------------------- | ----------- |
-| 0     | Repository and engineering foundation    | In review   |
-| 1     | Browser extension and GitHub integration | Not started |
+| 0     | Repository and engineering foundation    | Complete    |
+| 1     | Browser extension and GitHub integration | In review   |
 | 2     | Open-source discovery engine             | Not started |
 | 3     | Repository intelligence                  | Not started |
 | 4     | Intelligent issue matching               | Not started |
