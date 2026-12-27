@@ -1,65 +1,83 @@
-import type { Browser } from 'wxt/browser';
-import { listAccess } from '@/lib/access';
+import { browser } from 'wxt/browser';
+import { ConnectionStatus, openSettings } from '@/ui/Connection';
+import { useAccount, useActivePage } from '@/ui/hooks';
+import { PageHeading, summarizePage } from '@/ui/PageDetails';
+import { PageLoader } from '@/ui/PageLoader';
+import { Button, Facts, Mark, TextButton, TextLink } from '@/ui/parts';
 
-const REPO_URL = 'https://github.com/YushBytes/OpenSource-Lens';
+async function openSidePanel() {
+  const { id } = await browser.windows.getCurrent();
+  if (id === undefined) return;
+  await browser.sidePanel.open({ windowId: id });
+  window.close();
+}
 
-export function App({ manifest }: { manifest: Browser.runtime.ManifestV3 }) {
-  const access = listAccess(manifest);
+export function App() {
+  const page = useActivePage();
+  const controls = useAccount();
+  const account = controls.state?.account;
 
   return (
-    <main className="w-90 px-5 pt-4 pb-5">
-      <header className="flex items-center gap-2.5">
-        <img src="/icon/48.png" alt="" className="size-6" />
-        <h1 className="text-sm font-semibold">OpenSource Lens</h1>
-        <span className="ml-auto font-mono text-xs text-muted">
-          v{manifest.version}
+    <div className="w-90 px-5 pt-4 pb-5">
+      <header className="mb-5 flex items-center gap-2 text-sm">
+        <Mark className="size-5" />
+        <span className="font-semibold">OpenSource Lens</span>
+        <span className="ml-auto">
+          <TextButton onClick={openSettings}>Settings</TextButton>
         </span>
       </header>
 
-      <p className="mt-7 text-xl leading-snug font-medium tracking-tight text-balance">
-        The foundation is in place. Features come next.
-      </p>
-      <p className="mt-2 text-sm leading-relaxed text-pretty text-muted">
-        This development build does not read GitHub pages yet.
-      </p>
-
-      <section
-        aria-labelledby="access"
-        className="mt-6 border-t border-line pt-3"
-      >
-        <h2 id="access" className="text-xs font-medium text-muted">
-          Browser access requested
-        </h2>
-        {access.length === 0 ? (
-          <p className="mt-1 text-sm">None</p>
+      <main className="min-h-40">
+        {page && page !== 'unsupported' && account ? (
+          <PageLoader page={page} account={JSON.stringify(account)}>
+            {(data) => (
+              <>
+                <PageHeading data={data} />
+                <div className="mt-5">
+                  <Facts>
+                    {summarizePage(data).facts}
+                    {summarizePage(data).guide}
+                  </Facts>
+                </div>
+                <Button
+                  primary
+                  className="mt-4 w-full"
+                  onClick={() => {
+                    void openSidePanel();
+                  }}
+                >
+                  Open full details
+                </Button>
+              </>
+            )}
+          </PageLoader>
         ) : (
-          <ul className="mt-1 font-mono text-xs leading-relaxed break-all">
-            {access.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
+          page !== undefined && <NoPage onGitHub={page === 'unsupported'} />
         )}
-      </section>
+      </main>
 
-      <nav aria-label="Project" className="mt-6 flex gap-5 text-sm">
-        <ProjectLink href={`${REPO_URL}/blob/main/docs/ROADMAP.md`}>
-          Read the roadmap
-        </ProjectLink>
-        <ProjectLink href={REPO_URL}>View source</ProjectLink>
-      </nav>
-    </main>
+      <footer className="mt-5 border-t border-line pt-3.5">
+        <ConnectionStatus controls={controls} />
+      </footer>
+    </div>
   );
 }
 
-function ProjectLink({ href, children }: { href: string; children: string }) {
+function NoPage({ onGitHub }: { onGitHub: boolean }) {
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className="rounded-sm py-1 font-medium text-accent underline decoration-line underline-offset-4 transition-colors hover:decoration-accent"
-    >
-      {children}
-    </a>
+    <>
+      <h1 className="text-xl leading-snug font-semibold tracking-tight text-balance">
+        {onGitHub
+          ? 'Nothing to describe on this GitHub page'
+          : 'Open a page on GitHub'}
+      </h1>
+      <p className="mt-1.5 text-sm leading-relaxed text-pretty text-muted">
+        OpenSource Lens describes public repositories, issues, pull requests and
+        profiles.
+      </p>
+      <p className="mt-4 text-sm">
+        <TextLink href="https://github.com/explore">Explore GitHub</TextLink>
+      </p>
+    </>
   );
 }
