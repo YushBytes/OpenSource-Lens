@@ -1,0 +1,38 @@
+[project]
+name = "opensource-lens-api"
+version = "0.1.0"
+description = "Sign-in and session service for the OpenSource Lens extension"
+requires-python = ">=3.13"
+dependencies = [
+  "alembic>=1.20",
+  "asyncpg>=0.32",
+  "cryptography>=51",
+  "fastapi>=0.168",
+  "httpx>=0.29",
+  "pydantic-settings>=2.16",
+  "sqlalchemy[asyncio]>=2.1",
+  "uvicorn>=0.58",
+]
+
+[dependency-groups]
+dev = ["mypy>=2.5", "pip-audit>=2.9", "pytest>=9.2", "pytest-asyncio>=1.5", "ruff>=0.17"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S", "ASYNC", "RUF"]
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+
+[tool.mypy]
+strict = true
+files = ["app", "tests"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
