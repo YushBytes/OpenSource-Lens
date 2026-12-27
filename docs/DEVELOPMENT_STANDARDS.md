@@ -1,0 +1,32 @@
+# Development standards
+
+## Code
+
+- TypeScript is strict. Do not use `any`, and explain any suppressed lint rule in a comment.
+- Validate data where it enters the extension: API responses, messages and stored values.
+- Keep logic in `src/lib` and rendering in `src/entrypoints`.
+- Put code used by one entrypoint beside it. Share it when a second caller appears.
+- Write comments for reasons the code cannot show.
+
+## Dependencies
+
+Before adding one, check whether the platform or an installed package already does the job. The pull request must state the need, license, maintenance status and bundle cost. The lockfile is committed and CI installs with `npm ci`.
+
+## Tests
+
+| Layer      | Tool       | Covers                                                                |
+| ---------- | ---------- | --------------------------------------------------------------------- |
+| Unit       | Vitest     | Logic in `src/lib`                                                    |
+| End to end | Playwright | The production build in Chromium: loading, permissions, accessibility |
+
+Tests must not call live third-party services. A bug fix includes a test that fails without the fix.
+
+## Git and CI
+
+- Use Conventional Commits: `feat`, `fix`, `docs`, `test`, `refactor`, `build`, `ci`, `chore`.
+- `main` must always build. CI checks formatting, linting, types, tests, dependencies and the production build.
+- GitHub Actions are pinned to commit hashes, and workflows get read-only tokens.
+
+## Done means
+
+The feature works end to end, failure cases are handled, the interface has been inspected in a browser, documentation matches the behavior, and CI passes on the final commit.

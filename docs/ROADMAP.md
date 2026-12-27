@@ -1,0 +1,25 @@
+# Roadmap
+
+Each phase is a vertical slice. It ships the interface, logic, storage, integrations, security and tests that its features need. A phase starts after the previous one is reviewed.
+
+| Phase | Outcome                                  | Status      |
+| ----- | ---------------------------------------- | ----------- |
+| 0     | Repository and engineering foundation    | In review   |
+| 1     | Browser extension and GitHub integration | Not started |
+| 2     | Open-source discovery engine             | Not started |
+| 3     | Repository intelligence                  | Not started |
+| 4     | Intelligent issue matching               | Not started |
+| 5     | Contribution tracking                    | Not started |
+| 6     | Public MVP release                       | Not started |
+| 7     | AI contribution mentor                   | Not started |
+| 8     | Pull request intelligence                | Not started |
+| 9     | Open-source career intelligence          | Not started |
+| 10    | Notifications and retention              | Not started |
+| 11    | Scalability and full release             | Not started |
+
+## A phase is complete when
+
+- Its features work end to end with real data.
+- Its interface has been inspected in a real browser and meets the [design system](DESIGN_SYSTEM.md).
+- New permissions, stored data and network destinations are documented in [Security and privacy](SECURITY_AND_PRIVACY.md).
+- All checks pass locally and in CI on the final commit.
