@@ -12,7 +12,13 @@ Run `npm run build:e2e` before `test:e2e` too. End-to-end tests need `docker com
 
 In `backend/` (FastAPI, PostgreSQL): `uv run ruff check .` | `uv run ruff format .` | `uv run mypy` | `uv run pytest`
 
-Run all checks before committing. After pushing, confirm CI passed on that exact commit.
+## Workflow
+
+- Work directly on `main`. Do not create feature branches or pull requests for phase work.
+- Run every check above before each push.
+- After the final push of a phase, confirm that every hosted CI job passed on that exact commit. Fix any failure before calling the phase complete.
+- Never force push `main` or delete it.
+- Do not start a phase until the owner approves the previous one.
 
 ## Rules
 

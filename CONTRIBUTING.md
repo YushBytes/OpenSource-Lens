@@ -44,6 +44,8 @@ uv run pytest
 
 ## Open a pull request
 
+The maintainer commits directly to `main`. All other changes arrive as pull requests.
+
 - Branch from `main` and keep each pull request to one change.
 - Use [Conventional Commits](https://www.conventionalcommits.org/), for example `feat: show repository license`.
 - Add a test for new behavior. Include light and dark screenshots for interface changes.
