@@ -1,0 +1,202 @@
+/**
+ * Stands in for GitHub so tests never call the live service. It keeps no per-test state: the
+ * repository name selects the behavior, and the tester picks the account on the sign-in page.
+ */
+import { createHash, randomUUID } from 'node:crypto';
+import { createServer, type ServerResponse } from 'node:http';
+
+const PORT = 8766;
+const ORIGIN = `http://127.0.0.1:${String(PORT)}`;
+const USERS: Record<string, number> = { octocat: 1, hubot: 2 };
+const challenges = new Map<string, { challenge: string; login: string }>();
+const revoked = new Set<string>();
+const time = '2026-12-01T10:00:00Z';
+
+const actor = (login: string, type = 'User') => ({
+  login,
+  id: USERS[login] ?? 99,
+  type,
+  avatar_url: 'https://avatars.githubusercontent.com/u/1?v=4',
+  html_url: `https://github.com/${login}`,
+});
+const repository = (name: string) => ({
+  full_name: `octo/${name}`,
+  description: `Test repository ${name}`,
+  html_url: `https://github.com/octo/${name}`,
+  owner: actor('octo', 'Organization'),
+  license: { spdx_id: 'MIT', name: 'MIT License' },
+  topics: ['testing'],
+  stargazers_count: 12345,
+  forks_count: 67,
+  open_issues_count: 10,
+  has_issues: true,
+  archived: false,
+  fork: false,
+  pushed_at: time,
+  created_at: time,
+});
+const conversation = (number: number, path: string) => ({
+  number,
+  title: `Title ${String(number)}`,
+  html_url: `https://github.com/octo/demo/${path}/${String(number)}`,
+  state: 'open',
+  user: actor('octocat'),
+  author_association: 'FIRST_TIME_CONTRIBUTOR',
+  labels: [{ name: 'bug' }],
+  assignees: [],
+  milestone: null,
+  comments: 3,
+  locked: false,
+  created_at: time,
+  updated_at: time,
+  closed_at: null,
+});
+const profile = (login: string) => ({
+  ...actor(login),
+  name: login === 'octocat' ? 'The Octocat' : null,
+  bio: null,
+  company: null,
+  location: 'Testland',
+  public_repos: 8,
+  followers: 21,
+  created_at: time,
+});
+
+function api(path: string, response: ServerResponse, authorized: boolean) {
+  const send = (status: number, body: unknown, headers = {}) => {
+    response.writeHead(status, {
+      'content-type': 'application/json',
+      'access-control-allow-origin': '*',
+      'access-control-expose-headers':
+        'ETag, Link, Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset',
+      etag: '"v1"',
+      'x-ratelimit-limit': authorized ? '5000' : '60',
+      'x-ratelimit-remaining': authorized ? '4990' : '50',
+      'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 1800),
+      ...headers,
+    });
+    response.end(JSON.stringify(body));
+  };
+  const [kind, owner = '', name = '', ...rest] = path.split('/');
+  const detail = rest.join('/');
+  if (kind === 'users') {
+    if (name === 'repos') {
+      send(200, [repository('demo')]);
+      return;
+    }
+    if (name === 'events') {
+      const event = {
+        type: 'PullRequestEvent',
+        created_at: time,
+        repo: { name: 'octo/demo' },
+        payload: { action: 'opened' },
+      };
+      send(200, [event]);
+      return;
+    }
+    send(200, profile(owner));
+    return;
+  }
+  if (kind !== 'repos') {
+    send(404, {});
+    return;
+  }
+  if (name === 'slow') return; // Never answers.
+  if (name === 'missing') {
+    send(404, {});
+  } else if (name === 'limited') {
+    send(403, {}, { 'x-ratelimit-remaining': '0' });
+  } else if (name === 'revoked' && authorized) {
+    send(401, {});
+  } else if (name === 'partial' && detail) {
+    send(403, {});
+  } else if (detail === 'languages') {
+    send(200, { TypeScript: 750, CSS: 250 });
+  } else if (detail === 'community/profile') {
+    const contributing = {
+      html_url: 'https://github.com/octo/demo/blob/main/CONTRIBUTING.md',
+    };
+    send(200, { files: { contributing } });
+  } else if (detail === 'pulls') {
+    const link = `<${ORIGIN}/x?state=open&per_page=1&page=4>; rel="last"`;
+    send(200, [{ number: 1 }], { link });
+  } else if (detail.startsWith('issues/')) {
+    send(200, conversation(Number(rest[1]), 'issues'));
+  } else if (detail.startsWith('pulls/')) {
+    send(200, {
+      ...conversation(Number(rest[1]), 'pull'),
+      draft: true,
+      merged_at: null,
+      base: { ref: 'main' },
+      head: { ref: 'feature/a-long-branch-name' },
+      requested_reviewers: [{ login: 'hubot' }],
+      review_comments: 2,
+      commits: 4,
+      additions: 120,
+      deletions: 30,
+      changed_files: 5,
+    });
+  } else {
+    send(200, repository(name));
+  }
+}
+
+createServer((request, response) => {
+  const url = new URL(request.url ?? '/', ORIGIN);
+  const token = request.headers.authorization?.replace('Bearer ', '') ?? '';
+  let raw = '';
+  request.on('data', (chunk: Buffer) => (raw += chunk.toString()));
+  request.on('end', () => {
+    if (request.method === 'OPTIONS') {
+      response.writeHead(204, {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': 'If-None-Match',
+      });
+      response.end();
+    } else if (url.pathname === '/login/oauth/authorize') {
+      const back = (params: Record<string, string>) =>
+        `${url.searchParams.get('redirect_uri') ?? ''}?${new URLSearchParams({ ...params, state: url.searchParams.get('state') ?? '' }).toString()}`;
+      const links = Object.keys(USERS).map((login) => {
+        const code = randomUUID();
+        const challenge = url.searchParams.get('code_challenge') ?? '';
+        challenges.set(code, { challenge, login });
+        return `<a href="${back({ code })}">Authorize as ${login}</a>`;
+      });
+      links.push(`<a href="${back({ error: 'access_denied' })}">Cancel</a>`);
+      links.push(`<a href="${back({ code: 'invalid' })}">Break</a>`);
+      response.setHeader('content-type', 'text/html');
+      response.end(links.join('<br>'));
+    } else if (url.pathname === '/login/oauth/access_token') {
+      const form = new URLSearchParams(raw);
+      const grant = challenges.get(form.get('code') ?? '');
+      challenges.delete(form.get('code') ?? '');
+      const challenge = createHash('sha256')
+        .update(form.get('code_verifier') ?? '')
+        .digest('base64url');
+      response.setHeader('content-type', 'application/json');
+      response.end(
+        JSON.stringify(
+          grant?.challenge === challenge
+            ? {
+                access_token: `ghu_${grant.login}_${randomUUID()}`,
+                expires_in: 28800,
+              }
+            : { error: 'bad_verification_code' },
+        ),
+      );
+    } else if (request.method === 'DELETE') {
+      revoked.add((JSON.parse(raw) as { access_token: string }).access_token);
+      response.writeHead(204);
+      response.end();
+    } else if (url.pathname === '/api/user') {
+      const login = token.split('_')[1] ?? '';
+      const valid = login in USERS && !revoked.has(token);
+      response.writeHead(valid ? 200 : 401, {
+        'content-type': 'application/json',
+      });
+      response.end(JSON.stringify(valid ? profile(login) : {}));
+    } else {
+      api(url.pathname.replace('/api/', ''), response, token !== '');
+    }
+  });
+}).listen(PORT, '127.0.0.1');

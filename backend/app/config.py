@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     token_keys: list[SecretStr] = Field(min_length=1)
     extension_ids: list[str] = Field(min_length=1)
 
-    public_url: str = "http://localhost:8000"
+    public_url: str = "http://localhost:8321"
     github_web_url: str = "https://github.com"
     github_api_url: str = "https://api.github.com"
 

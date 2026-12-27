@@ -7,6 +7,9 @@ services:
       POSTGRES_PASSWORD: lens
       POSTGRES_DB: lens
     ports: ['127.0.0.1:5433:5432']
+    configs:
+      - source: test-databases
+        target: /docker-entrypoint-initdb.d/test-databases.sql
     healthcheck:
       test: [CMD, pg_isready, -U, lens]
       interval: 2s
@@ -17,6 +20,12 @@ services:
     env_file: backend/.env
     environment:
       LENS_DATABASE_URL: postgresql+asyncpg://lens:lens@db:5432/lens
-    ports: ['127.0.0.1:8000:8000']
+    ports: ['127.0.0.1:8321:8000']
     depends_on:
       db: { condition: service_healthy }
+
+configs:
+  test-databases:
+    content: |
+      CREATE DATABASE lens_test;
+      CREATE DATABASE lens_e2e;
