@@ -167,6 +167,8 @@ function ThemeSettings() {
             className="size-4 accent-accent"
             checked={theme === option}
             onChange={() => {
+              // Show the choice at once; saving it takes a moment.
+              setTheme(option);
               void preferences.setValue({ theme: option });
             }}
           />
