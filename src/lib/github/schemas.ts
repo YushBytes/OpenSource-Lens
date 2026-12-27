@@ -1,0 +1,129 @@
+import * as v from 'valibot';
+
+/** Only the fields the interface shows. Valibot drops everything else before it is cached. */
+
+const GitHubUrl = v.pipe(v.string(), v.startsWith('https://github.com/'));
+const Avatar = v.pipe(
+  v.string(),
+  v.startsWith('https://avatars.githubusercontent.com/'),
+);
+const Count = v.pipe(v.number(), v.integer(), v.minValue(0));
+const Time = v.pipe(v.string(), v.isoTimestamp());
+
+const Actor = v.object({
+  login: v.string(),
+  avatar_url: Avatar,
+  html_url: GitHubUrl,
+  type: v.string(),
+});
+
+const Labels = v.array(
+  v.pipe(
+    v.union([v.string(), v.object({ name: v.nullish(v.string(), '') })]),
+    v.transform((label) => (typeof label === 'string' ? label : label.name)),
+  ),
+);
+
+export const Repository = v.object({
+  full_name: v.string(),
+  description: v.nullable(v.string()),
+  html_url: GitHubUrl,
+  owner: Actor,
+  license: v.nullable(
+    v.object({ spdx_id: v.nullable(v.string()), name: v.string() }),
+  ),
+  topics: v.optional(v.array(v.string()), []),
+  stargazers_count: Count,
+  forks_count: Count,
+  open_issues_count: Count,
+  has_issues: v.boolean(),
+  archived: v.boolean(),
+  fork: v.boolean(),
+  pushed_at: v.nullable(Time),
+  created_at: Time,
+});
+
+export const Languages = v.record(v.string(), Count);
+
+const CommunityFile = v.nullish(
+  v.object({ html_url: v.nullable(GitHubUrl) }),
+  null,
+);
+export const Community = v.object({
+  files: v.object({
+    contributing: CommunityFile,
+    code_of_conduct_file: CommunityFile,
+    issue_template: CommunityFile,
+    pull_request_template: CommunityFile,
+  }),
+});
+
+/** Pull request lists are requested only to count them. */
+export const PullRequestIds = v.array(v.object({ number: Count }));
+
+const Conversation = {
+  number: Count,
+  title: v.string(),
+  html_url: GitHubUrl,
+  state: v.picklist(['open', 'closed']),
+  user: v.nullable(Actor),
+  author_association: v.string(),
+  labels: Labels,
+  assignees: v.array(Actor),
+  milestone: v.nullable(v.object({ title: v.string() })),
+  comments: Count,
+  locked: v.boolean(),
+  created_at: Time,
+  updated_at: Time,
+  closed_at: v.nullable(Time),
+};
+
+export const Issue = v.object({
+  ...Conversation,
+  state_reason: v.nullish(v.string(), null),
+});
+
+export const PullRequest = v.object({
+  ...Conversation,
+  draft: v.boolean(),
+  merged_at: v.nullable(Time),
+  base: v.object({ ref: v.string() }),
+  head: v.object({ ref: v.string() }),
+  requested_reviewers: v.array(v.object({ login: v.string() })),
+  review_comments: Count,
+  commits: Count,
+  additions: Count,
+  deletions: Count,
+  changed_files: Count,
+});
+
+export const Profile = v.object({
+  ...Actor.entries,
+  id: Count,
+  name: v.nullable(v.string()),
+  bio: v.nullish(v.string(), null),
+  company: v.nullish(v.string(), null),
+  location: v.nullish(v.string(), null),
+  public_repos: Count,
+  followers: Count,
+  created_at: Time,
+});
+
+export const ProfileRepositories = v.array(
+  v.object({
+    full_name: v.string(),
+    html_url: GitHubUrl,
+    description: v.nullable(v.string()),
+    pushed_at: v.nullable(Time),
+    fork: v.boolean(),
+  }),
+);
+
+export const Events = v.array(
+  v.object({
+    type: v.nullable(v.string()),
+    created_at: v.nullable(Time),
+    repo: v.object({ name: v.string() }),
+    payload: v.object({ action: v.optional(v.string()) }),
+  }),
+);
