@@ -2,65 +2,78 @@
 
 Design quality is a requirement in every phase, not a final polish step.
 
-## Identity: a refracted commit
+## Direction
 
-The logo is a commit on a branch line, seen through a lens. The line changes direction at the commit, as light does when it passes through glass.
+OpenSource Lens should look like a professional tool that someone paid for: monochrome, calm and dense with useful facts. The owner set this direction in Phase 2, and every later phase follows it.
 
-- **Neutrals** are cool grays, like glass.
-- **Accent** is magenta, the tint of an anti-reflective lens coating. It stays distinct from the green, blue, purple and red that GitHub uses for status.
-- **Voice** is plain and specific. State what is known, and say when something is not.
+- Neutral gray canvas, white rounded panels, strong black type, soft shadows.
+- One black action per view. Everything else is a raised white button or plain text.
+- Color belongs to data. The pastel accents never decorate a heading, button or background.
+- Compact navigation and controlled spacing. Show more information before adding more space.
+- No gradients, glass effects, decorative badges, oversized headings, 3D objects or stock illustrations.
+
+## Identity: a lens over a dot grid
+
+The logo is a commit on a branch, bent by a lens, as white lines on a black tile. The brand graphic (`LensField`) is a dot grid magnified by the same lens. The plain grid (`dots`) appears behind workspace headings and the welcome page. Use the graphic only where someone starts something for the first time.
+
+**Voice** is plain and specific. State what is known, and say when something is not.
 
 ## Tokens
 
 `src/assets/theme.css` is the source of truth. Do not hard-code colors in components.
 
-| Token     | Use                                                     |
-| --------- | ------------------------------------------------------- |
-| `surface` | Page background                                         |
-| `wash`    | Quiet background for notices and loading shapes         |
-| `ink`     | Main text                                               |
-| `muted`   | Secondary text. Still meets AA contrast.                |
-| `line`    | Dividers. Decorative only, never the only control edge. |
-| `accent`  | Links, focus rings and the one primary action           |
+| Token                                     | Use                                                              |
+| ----------------------------------------- | ---------------------------------------------------------------- |
+| `canvas`                                  | Page background                                                  |
+| `surface`                                 | Panels                                                           |
+| `sunken`                                  | Fields, notices and quiet tags inside a panel                    |
+| `raised`                                  | Buttons, menus and the selected tab                              |
+| `ink`, `muted`                            | Main and secondary text. Both meet AA contrast on every surface. |
+| `line`                                    | Dividers and loading shapes                                      |
+| `action`, `on-action`                     | The main button, selected options, tooltips and toasts           |
+| `rail`, `on-rail`                         | Workspace navigation, dark in both themes                        |
+| `lilac`, `mint`, `amber`, `azure`, `rose` | Data only, always beside a text label                            |
 
-`on-accent` is the text color on an accent background. Each token has a light and a dark value. The interface follows the system setting unless the user picks a theme.
-
-- **Interface type:** Instrument Sans (OFL-1.1), bundled with the extension.
-- **Font override:** Chrome injects its own `body` font into extension pages, so `theme.css` sets ours outside any cascade layer. Every new page must import it.
+- **Themes:** each token has a light and a dark value. Dark mode is not an inversion: panels get lighter as they come forward, shadows become edges, and the accents are tuned again. The system setting applies unless the user picks a theme.
+- **Type:** Figtree (OFL-1.1), a geometric sans, bundled with the extension. Page titles are 26px, panel titles 14 to 16px, body 13 to 14px. Numbers use tabular figures.
 - **Data type:** the system monospace font, for versions, paths, identifiers and permissions.
-- **Spacing:** Tailwind's 4px scale. Separate groups with space first, then a line. Use a card only for an object the user can act on as a unit.
+- **Font override:** Chrome injects its own `body` font into extension pages, so `theme.css` sets ours outside any cascade layer. Every new page must import it.
+- **Shape:** panels have an 18px radius (`rounded-panel`) and controls 10px (`rounded-control`).
+- **Depth:** `shadow-panel`, `shadow-control`, `shadow-field` and `shadow-float`. Do not write other shadows.
+- **Icons:** Lucide (ISC), outlined, 14 to 19px. An icon without text needs a label and a `Tooltip`.
 
 ## Surfaces
 
-| Surface    | Purpose                              | Layout                               |
-| ---------- | ------------------------------------ | ------------------------------------ |
-| Popup      | A quick answer or one action         | 360px wide, one column               |
-| Side panel | Work beside the current GitHub page  | Fluid from 320px, one column         |
-| Dashboard  | Comparison and tracking across repos | Full page, layout set by the feature |
-| Settings   | Account, theme and data controls     | Full tab, label beside content       |
-| Welcome    | First run and connecting GitHub      | Full tab, one decision               |
+| Surface    | Purpose                             | Layout                                                 |
+| ---------- | ----------------------------------- | ------------------------------------------------------ |
+| Popup      | A quick answer or one action        | 380px wide, tabs, one column                           |
+| Side panel | Work beside the current GitHub page | Fluid from 320px, same tabs as the popup, more detail  |
+| Workspace  | Discovery, search, saved, settings  | Dark navigation rail, content up to 72rem, side column |
+| Welcome    | First run and connecting GitHub     | One panel and the brand graphic                        |
 
-The dashboard does not exist yet. Design each surface for its own task; do not stretch one layout across all three.
+The popup and side panel share `Companion`. The options page is the workspace opened at Settings. Below 640px the rail becomes a bar across the top.
 
-## Patterns
+## Components
 
-Shared components are in `src/ui`.
+Shared components are in `src/ui`. Reuse them before adding another.
 
-- **Facts:** a label on the left, a value on the right, a line above. Use one for each verified data point.
+- **Panel, Section:** a lifted sheet for one group of information. Never put a panel inside a panel. Lists are rows in one panel; only recommendations use a grid of panels.
+- **Button, LinkButton, IconButton:** `primary` once per view, `secondary` for the rest, `quiet` for minor actions.
+- **Tabs:** a gray track with a raised white selection. Arrow keys move between tabs.
+- **ChipInput, ChipOption, Select:** form controls. A selected option turns black and gains a check mark.
+- **RepositoryItem:** one repository, in lists and grids.
+- **Evidence:** one segment for each kind of match asked for, filled when proven, with the reasons in words. It is not a score.
+- **Proportions:** shares of a whole, as one segmented bar with the values in text.
+- **Facts:** a label on the left, a value on the right, a line above.
 - **Missing data:** write "Unavailable" when GitHub did not answer, and "Not found" or "None" when it answered that nothing exists. Never leave a blank or show zero instead.
-- **Notice:** a short title saying what happened, then what to do next. All error wording is in `src/ui/format.ts`.
-- **Proportions:** one thin bar led by the accent, with the same values in text.
-- **Actions:** one accent button per view. Other actions are outlined buttons or underlined text.
-- **State:** always in words. A dot beside it only repeats the meaning.
+- **Notice, EmptyState, Loading, toast:** what happened, then what to do next. Error wording is in `src/ui/format.ts`. A removal offers Undo in its toast.
 
 ## Behavior
 
 - Provide loading, empty, error and success states. An error says what happened and what to do next.
 - Every control works. Do not ship disabled teasers or invented numbers.
-- Motion must explain a change, last 200ms or less, and respect `prefers-reduced-motion`.
+- Motion must explain a change, last 200ms or less, and respect `prefers-reduced-motion`. New content uses `animate-enter`; controls fade between states.
 - Meet WCAG 2.2 AA. Everything works by keyboard with a visible focus ring, and color is never the only signal.
-
-Avoid excessive gradients, glassmorphism, decorative badges, unnecessary cards and generic dashboard grids.
 
 ## Workflow for every phase
 
@@ -76,6 +89,7 @@ Avoid excessive gradients, glassmorphism, decorative badges, unnecessary cards a
 Use these for patterns, interaction and quality. Do not copy proprietary interfaces or assets, and check the license before using any code.
 
 - Components: [21st.dev](https://21st.dev/), [shadcn/ui](https://ui.shadcn.com/), [Radix UI](https://www.radix-ui.com/), [Motion](https://motion.dev/)
+- Direction: the owner's Phase 2 references, a monochrome remote-control app with a popup and dashboard. Follow their quality and restraint, not their layout, brand or assets.
 - Product craft: [Linear](https://linear.app/), [Vercel](https://vercel.com/), [Framer](https://www.framer.com/)
 - Pattern libraries: [Mobbin](https://mobbin.com/), [SaaSFrame](https://www.saasframe.io/), [Awwwards](https://www.awwwards.com/)
 

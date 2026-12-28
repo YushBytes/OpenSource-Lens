@@ -4,15 +4,23 @@ An intelligent open-source companion for discovering, understanding and contribu
 
 [![CI](https://github.com/YushBytes/OpenSource-Lens/actions/workflows/ci.yml/badge.svg)](https://github.com/YushBytes/OpenSource-Lens/actions/workflows/ci.yml)
 
-> **Status: Phase 1 complete.** You can build and load the extension today. It is not on any extension store, and there is no hosted sign-in service, so connecting a GitHub account needs the [local service](docs/LOCAL_SETUP.md).
+> **Status: Phase 2 in review.** You can build and load the extension today. It is not on any extension store, and there is no hosted sign-in service, so connecting a GitHub account needs the [local service](docs/LOCAL_SETUP.md).
+
+<img src="docs/images/discover.png" alt="Discover page with recommended repositories, each listing the reasons it matches" width="820" />
 
 <p>
-  <img src="docs/images/popup.png" alt="Popup summarizing the React repository" width="300" />
-  <img src="docs/images/side-panel.png" alt="Side panel with activity, contribution files and languages for the React repository, in dark mode" width="300" />
+  <img src="docs/images/popup.png" alt="Popup summarizing the bat repository" width="270" />
+  <img src="docs/images/side-panel.png" alt="Side panel with contribution actions and activity for the bat repository" width="270" />
+  <img src="docs/images/side-panel-dark.png" alt="Side panel recommendations in dark mode" width="270" />
 </p>
+
+More: [search](docs/images/search.png), [saved](docs/images/saved.png), [preferences](docs/images/preferences.png), [settings](docs/images/settings.png), [welcome](docs/images/welcome.png), [dark theme](docs/images/discover-dark.png).
 
 ## What it does
 
+- Recommends repositories that fit your languages, interests and experience, and gives the reasons. The [method](docs/RECOMMENDATIONS.md) is public, uses no AI and does not rank by stars.
+- Searches GitHub by keyword, language, topic, license, stars, activity, good first issues and help wanted issues.
+- Saves repositories on your device, in step across the popup, side panel and workspace.
 - Describes the public repository, issue, pull request or profile open in your GitHub tab.
 - Shows what a project expects from contributors: license, contributing guide, code of conduct and templates.
 - Follows you as you browse GitHub, without adding anything to its pages.
@@ -47,6 +55,7 @@ To connect a GitHub account, follow the [local setup guide](docs/LOCAL_SETUP.md)
 
 - [Local setup](docs/LOCAL_SETUP.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [How recommendations work](docs/RECOMMENDATIONS.md)
 - [Design system](docs/DESIGN_SYSTEM.md)
 - [Development standards](docs/DEVELOPMENT_STANDARDS.md)
 - [Security and privacy](docs/SECURITY_AND_PRIVACY.md)

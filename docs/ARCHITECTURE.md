@@ -3,9 +3,9 @@
 OpenSource Lens is extension-first. Guests need only the browser. A small service exists for one reason: signing in to GitHub requires a client secret, and an extension cannot keep one.
 
 ```text
-Popup, side panel, settings, welcome
+Popup, side panel, workspace, welcome
         | validated messages, one port per request
-Service worker: GitHub client, cache, session
+Service worker: GitHub client, cache, library, session
         |                               |
         | guest                         | connected
         v                               v
@@ -16,10 +16,11 @@ api.github.com   <---------   Sign-in service (FastAPI) --- PostgreSQL
 
 ```text
 src/
-  entrypoints/   background, popup, sidepanel, options and welcome. Thin shells.
+  entrypoints/   background, popup, sidepanel, dashboard, options and welcome. Thin shells.
   ui/            Shared React components and hooks.
+    workspace/   The full-page interface, used by dashboard and options.
   lib/           Framework-free logic, with unit tests beside the code.
-    github/      The only code that talks to GitHub: client, schemas, page loading.
+    github/      The only code that talks to GitHub: client, schemas, pages, search.
   assets/        Design tokens and the source of the logo.
 e2e/             Browser tests, and a local stand-in for GitHub.
 ```
@@ -31,7 +32,13 @@ e2e/             Browser tests, and a local stand-in for GitHub.
 
 **Page detection.** The extension reads the address of GitHub tabs through the browser's tab events. Those events also fire for GitHub's in-page navigation, so no content script is needed and nothing runs inside GitHub's pages.
 
-**GitHub client.** Responses are validated and reduced to the fields we show before they are cached. The client handles timeouts, retries for server errors, pagination, `ETag` revalidation and rate limits. When GitHub cannot be reached it returns the saved copy, marked with the reason.
+**GitHub client.** Responses are validated and reduced to the fields we show before they are cached. The client handles timeouts, retries for server errors, pagination, `ETag` revalidation and rate limits. When GitHub cannot be reached it returns the saved copy, marked with the reason. Identical requests made at the same time share one answer, which is cancelled only when nobody waits for it.
+
+**Search.** Filters live in the workspace address, so Back, Reload and links from other surfaces work. `src/lib/github/search.ts` checks them and builds the GitHub query. The interface waits for a pause of 400ms before it searches. GitHub counts searches in their own per-minute limit, so that limit is tracked apart from the hourly one. GitHub serves only the first 1,000 results of any search.
+
+**Recommendations.** Deterministic and explained on every card. See [How recommendations work](RECOMMENDATIONS.md).
+
+**Library.** Preferences and saved repositories are in `storage.local`, one entry per account. Only the service worker writes them, one change at a time, and every open surface listens for changes. A saved repository is identified by its GitHub ID, so a rename does not create a duplicate. It keeps the details GitHub gave when it was saved.
 
 ## Sign-in service
 
@@ -87,6 +94,8 @@ The [security document](SECURITY_AND_PRIVACY.md#sign-in-threats) lists what each
 | Valibot                 | Validates messages, stored values and API data. Its unused parts are removed from the bundle. |
 | Fixed extension ID      | A public key in the manifest keeps the ID stable, which the sign-in service checks.           |
 | Guests skip the service | GitHub's API allows direct browser requests, so guest data never passes through our server.   |
+| No library on a server  | Saved items need no account and no database table. The cost is no sync between devices.       |
+| Lucide icons            | One consistent open-licensed set. Only the icons in use are bundled.                          |
 | Chromium browsers only  | One target is tested today. WXT can also build for Firefox when we are ready to test it.      |
 
 ## Planned, not built

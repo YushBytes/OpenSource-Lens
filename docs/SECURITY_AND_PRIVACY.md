@@ -2,33 +2,39 @@
 
 ## Current state
 
-| Permission             | Why it is needed                                                             | Added in |
-| ---------------------- | ---------------------------------------------------------------------------- | -------- |
-| `identity`             | Opens GitHub's sign-in window when the user chooses to connect               | Phase 1  |
-| `storage`              | Keeps the theme, the session and saved responses                             | Phase 1  |
-| `sidePanel`            | Shows details beside the page                                                | Phase 1  |
-| `https://github.com/*` | Reads the address of GitHub tabs to recognize the page. No code runs in them | Phase 1  |
+| Permission             | Why it is needed                                                               | Added in |
+| ---------------------- | ------------------------------------------------------------------------------ | -------- |
+| `identity`             | Opens GitHub's sign-in window when the user chooses to connect                 | Phase 1  |
+| `storage`              | Keeps the theme, preferences, saved repositories, session and cached responses | Phase 1  |
+| `sidePanel`            | Shows details beside the page                                                  | Phase 1  |
+| `https://github.com/*` | Reads the address of GitHub tabs to recognize the page. No code runs in them   | Phase 1  |
 
 Chrome describes the last one as "Read and change your data on github.com", because it has no narrower wording. A test fails if the built manifest gains any other access.
 
-| Destination                     | When                                       | What is sent                             |
-| ------------------------------- | ------------------------------------------ | ---------------------------------------- |
-| `api.github.com`                | Guest opens the extension on a GitHub page | The public page's owner, name and number |
-| `avatars.githubusercontent.com` | An avatar is shown                         | The image request                        |
-| The sign-in service             | Only after choosing to connect             | The same requests, with a session token  |
+| Destination                     | When                                       | What is sent                                                             |
+| ------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------ |
+| `api.github.com`                | Guest opens the extension on a GitHub page | The public page's owner, name and number                                 |
+| `api.github.com`                | Guest searches or opens recommendations    | Search words, filters and the languages and topics chosen as preferences |
+| `avatars.githubusercontent.com` | An avatar is shown                         | The image request                                                        |
+| The sign-in service             | Only after choosing to connect             | The same requests, with a session token                                  |
 
-| Stored data                                 | Where              | Kept until                                               |
-| ------------------------------------------- | ------------------ | -------------------------------------------------------- |
-| Theme                                       | Browser, on disk   | Deleted in settings or the extension is removed          |
-| Session token, GitHub login and ID          | Browser, in memory | Disconnect, expiry (8 hours at most) or browser restart  |
-| Saved public responses                      | Browser, in memory | 24 hours, 150 entries, account change or browser restart |
-| Rate limit status                           | Browser, in memory | Account change or browser restart                        |
-| Encrypted GitHub token, GitHub login and ID | Service database   | Disconnect or expiry (8 hours at most)                   |
-| Sign-in in progress                         | Service database   | Used once, or 10 minutes                                 |
+| Stored data                                  | Where              | Kept until                                               |
+| -------------------------------------------- | ------------------ | -------------------------------------------------------- |
+| Theme                                        | Browser, on disk   | Deleted in settings or the extension is removed          |
+| Preferences and up to 500 saved repositories | Browser, on disk   | Deleted by the user or the extension is removed          |
+| Session token, GitHub login and ID           | Browser, in memory | Disconnect, expiry (8 hours at most) or browser restart  |
+| Cached public responses                      | Browser, in memory | 24 hours, 150 entries, account change or browser restart |
+| Rate limit status                            | Browser, in memory | Account change or browser restart                        |
+| Encrypted GitHub token, GitHub login and ID  | Service database   | Disconnect or expiry (8 hours at most)                   |
+| Sign-in in progress                          | Service database   | Used once, or 10 minutes                                 |
 
 There is no telemetry. Service logs record the time, the endpoint's template, the status and the duration. They never include the page viewed, query strings, addresses, tokens or codes.
 
-Saved responses exist only to show pages, but while they last they reveal which pages were opened. Settings has controls to clear them and to delete everything.
+Cached responses exist only to show pages, but while they last they reveal which pages were opened. Settings has controls to clear them and to delete everything.
+
+Preferences and saved repositories stay on the device and are not synchronized. Each GitHub account has its own collection, stored under its GitHub ID, and so does the guest. They stay after disconnecting so that they are there next time; "Delete all local data" removes them for every account. Someone else who uses the same browser profile could read them.
+
+Nothing about the GitHub account is used for recommendations by default. "Read my public repositories" in Preferences reads the languages and topics of the person's public repositories once, after they press it, and only fills in the form. It is kept only if they save.
 
 ## Sign-in threats
 
