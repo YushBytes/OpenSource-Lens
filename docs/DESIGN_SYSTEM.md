@@ -40,6 +40,7 @@ The logo is a commit on a branch, bent by a lens, as white lines on a black tile
 - **Font override:** Chrome injects its own `body` font into extension pages, so `theme.css` sets ours outside any cascade layer. Every new page must import it.
 - **Shape:** panels have an 18px radius (`rounded-panel`) and controls 10px (`rounded-control`).
 - **Depth:** `shadow-panel`, `shadow-control`, `shadow-field` and `shadow-float`. Do not write other shadows.
+- **Logo:** `Mark` in the interface, and `src/assets/mark.svg` for files. The toolbar button uses the simpler `mark-toolbar.svg`, because the full mark blurs at 16 to 20px.
 - **Icons:** Lucide (ISC), outlined, 14 to 19px. An icon without text needs a label and a `Tooltip`.
 
 ## Surfaces

@@ -33,6 +33,10 @@ test('the manifest requests only documented access', async () => {
     permissions: ['identity', 'storage', 'sidePanel', 'alarms'],
     optional_permissions: ['notifications'],
     host_permissions: ['https://github.com/*'],
+    // Simpler than the mark in `icons`, which blurs at this size.
+    action: {
+      default_icon: { 16: 'icon/toolbar-16.png', 32: 'icon/toolbar-32.png' },
+    },
   });
   for (const key of [
     'optional_host_permissions',

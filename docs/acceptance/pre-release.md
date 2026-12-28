@@ -2,6 +2,8 @@
 
 2026-12-28. **Result: all three manual Chrome checks passed on 0.7.1. Production deployment, store submission and optional live AI evaluation remain open. Nothing is published, deployed or bought, and no paid AI request was made.**
 
+Version 0.7.2 changes only the toolbar icon and has [its own record](toolbar-icon-0.7.2.md). Everything below is about 0.7.1 unless it says otherwise.
+
 ## With the owner's connected account
 
 The owner signed in to GitHub in a separate browser window with version 0.7.0. Every GitHub request went through the sign-in service and none directly. No GitHub token was found in the extension's storage, and no page reported an error.

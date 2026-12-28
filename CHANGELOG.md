@@ -2,6 +2,12 @@
 
 Versions are packaged but not published. See the [release guide](docs/release/RELEASE.md).
 
+## 0.7.2
+
+- The toolbar icon is simpler, so that it stays readable at its small size. The logo elsewhere is the same.
+
+**Upgrading from 0.7.1:** nothing to do. The service did not change.
+
 ## 0.7.1
 
 - AI cost limits: a daily and a monthly limit in dollars, reserved before each request, besides the limits on requests. The default model is now Claude Haiku 5.5.
