@@ -4,7 +4,7 @@ An intelligent open-source companion for discovering, understanding and contribu
 
 [![CI](https://github.com/YushBytes/OpenSource-Lens/actions/workflows/ci.yml/badge.svg)](https://github.com/YushBytes/OpenSource-Lens/actions/workflows/ci.yml)
 
-> **Status: Phase 1, in review.** You can build and load the extension today. It is not on any extension store, and there is no hosted sign-in service, so connecting a GitHub account needs the [local service](docs/LOCAL_SETUP.md).
+> **Status: Phase 1 complete.** You can build and load the extension today. It is not on any extension store, and there is no hosted sign-in service, so connecting a GitHub account needs the [local service](docs/LOCAL_SETUP.md).
 
 <p>
   <img src="docs/images/popup.png" alt="Popup summarizing the React repository" width="300" />
