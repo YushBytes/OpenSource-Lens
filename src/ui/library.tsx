@@ -131,9 +131,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   return (
     <LibraryContext value={controls}>
       {children}
+      {/* Clears the footer of the popup and side panel, which holds the account button. */}
       <div
         role="status"
-        className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4"
+        className="pointer-events-none fixed inset-x-0 bottom-24 sm:bottom-4 z-50 flex justify-center px-4"
         onMouseEnter={() => (held.current = true)}
         onMouseLeave={() => (held.current = false)}
         onFocus={() => (held.current = true)}

@@ -11,7 +11,7 @@ import { Button, ErrorNotice, Notice, Panel, TextLink } from '../parts';
 
 export function Settings({ controls }: { controls: AccountControls }) {
   return (
-    <Panel className="max-w-3xl divide-y divide-line px-5">
+    <Panel className="divide-y divide-line px-5 sm:px-7">
       <Group title="GitHub account">
         <AccountSettings controls={controls} />
       </Group>
@@ -30,8 +30,8 @@ export function Settings({ controls }: { controls: AccountControls }) {
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="grid grid-cols-1 gap-x-10 gap-y-2 py-6 sm:grid-cols-[10rem_1fr]">
-      <h2 className="text-sm font-semibold">{title}</h2>
+    <section className="grid grid-cols-1 gap-x-10 gap-y-2 py-6 sm:grid-cols-[14rem_minmax(0,36rem)]">
+      <h2 className="text-base leading-snug font-semibold">{title}</h2>
       <div className="min-w-0 text-[13px] leading-relaxed">{children}</div>
     </section>
   );

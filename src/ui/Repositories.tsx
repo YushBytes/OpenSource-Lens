@@ -67,7 +67,7 @@ export function SaveButton({
   );
 }
 
-const SIGNAL_COLORS: Record<SignalKind, string> = {
+export const SIGNAL_COLORS: Record<SignalKind, string> = {
   language: 'bg-lilac',
   interest: 'bg-mint',
   category: 'bg-rose',

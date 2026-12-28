@@ -118,6 +118,16 @@ export async function signIn(
 }
 
 export async function expectAccessible(page: Page) {
+  // Text that is still fading in has too little contrast for a moment.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (a) =>
+          a.playState !== 'running' ||
+          a.effect?.getTiming().iterations === Infinity,
+      ),
+  );
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(
     violations.map(({ id, nodes }) => ({ id, html: nodes.map((n) => n.html) })),

@@ -2,7 +2,12 @@ import { ArrowRight, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { NO_FILTERS, toParams, type Filters } from '@/lib/github/search';
 import { EMPTY_PROFILE, LEVELS, type Level, type Profile } from '@/lib/library';
-import { hasPreferences } from '@/lib/recommend';
+import {
+  askedFor,
+  hasPreferences,
+  type Recommendation,
+  type SignalKind,
+} from '@/lib/recommend';
 import { CATEGORIES } from '@/lib/topics';
 import { ChipOption, OptionGroup, toggle } from '../fields';
 import { explainError, formatCount } from '../format';
@@ -23,6 +28,7 @@ import {
   NoRecommendations,
   RepositoryItem,
   SavedElsewhere,
+  SIGNAL_COLORS,
   useRecommendations,
 } from '../Repositories';
 
@@ -46,7 +52,7 @@ export function Home({ scope, guest }: { scope: string; guest: boolean }) {
       <aside className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
         {hasPreferences(profile) && <ProfileSummary profile={profile} />}
         <SavedSummary guest={guest} />
-        <Presets profile={profile} />
+        <Presets profile={profile ?? EMPTY_PROFILE} />
       </aside>
     </div>
   );
@@ -80,25 +86,31 @@ function ForYou({ scope, profile }: { scope: string; profile: Profile }) {
   }
   return (
     <section aria-labelledby="for-you">
-      <div className="mb-3 flex items-end justify-between gap-6">
-        <div className="min-w-0">
-          <h2 id="for-you" className="text-base font-semibold">
-            For you
-          </h2>
-          <p className="text-[13px] text-muted">
-            {formatCount(result.compared)} repositories from GitHub, ordered by
-            how much of what you asked for they meet, then by latest push. Stars
-            do not affect the order.
-          </p>
+      <Panel className="mb-3.5 p-5">
+        <div className="flex items-start justify-between gap-6">
+          <div className="min-w-0">
+            <h2
+              id="for-you"
+              className="text-lg leading-tight font-semibold tracking-tight"
+            >
+              For you
+            </h2>
+            <p className="mt-1 max-w-lg text-[13px] leading-relaxed text-pretty text-muted">
+              {formatCount(result.compared)} repositories from GitHub, ordered
+              by how much of what you asked for they meet, then by latest push.
+              Stars do not affect the order.
+            </p>
+          </div>
+          <Button onClick={refresh} disabled={state.refreshing}>
+            <RefreshCw
+              aria-hidden="true"
+              className={`size-3.5 ${state.refreshing ? 'animate-spin' : ''}`}
+            />
+            {state.refreshing ? 'Refreshing' : 'Refresh'}
+          </Button>
         </div>
-        <Button onClick={refresh} disabled={state.refreshing}>
-          <RefreshCw
-            aria-hidden="true"
-            className={`size-3.5 ${state.refreshing ? 'animate-spin' : ''}`}
-          />
-          {state.refreshing ? 'Refreshing' : 'Refresh'}
-        </Button>
-      </div>
+        <Coverage items={result.items} profile={profile} />
+      </Panel>
       {result.stale ? (
         <div className="mb-3">
           <Notice title="Showing saved recommendations">
@@ -138,6 +150,58 @@ function ForYou({ scope, profile }: { scope: string; profile: Profile }) {
         </Button>
       )}
     </section>
+  );
+}
+
+const SIGNAL_NAMES: Record<SignalKind, string> = {
+  language: 'Language',
+  interest: 'Interests',
+  category: 'Kind of project',
+  opportunity: 'Asking for help',
+  activity: 'Recent pushes',
+};
+
+/** How many of the recommendations meet each thing asked for. Also the key to their colors. */
+function Coverage({
+  items,
+  profile,
+}: {
+  items: Recommendation[];
+  profile: Profile;
+}) {
+  return (
+    <ul
+      aria-label="How many recommendations meet each thing you asked for"
+      className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2.5"
+    >
+      {askedFor(profile).map((kind) => (
+        <li
+          key={kind}
+          className="flex items-center gap-3 rounded-control bg-sunken p-2.5 shadow-field"
+        >
+          <span
+            aria-hidden="true"
+            className="grid size-8 shrink-0 place-items-center rounded-lg bg-raised shadow-control"
+          >
+            <span
+              className={`size-2.5 rotate-45 rounded-[2px] ${SIGNAL_COLORS[kind]}`}
+            />
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs text-muted">{SIGNAL_NAMES[kind]}</p>
+            <p className="text-base leading-tight font-semibold tabular-nums">
+              {
+                items.filter((i) => i.signals.some((s) => s.kind === kind))
+                  .length
+              }{' '}
+              <span className="text-xs font-normal text-muted">
+                of {items.length}
+              </span>
+            </p>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -276,7 +340,7 @@ function ProfileSummary({ profile }: { profile: Profile }) {
   return (
     <Panel className="p-4">
       <div className="mb-2.5 flex items-center justify-between">
-        <h2 className="text-sm font-semibold">Matching against</h2>
+        <h2 className="text-base font-semibold">Matching against</h2>
         <LinkButton look="quiet" href="#/preferences" className="-my-1 -mr-2">
           Edit
         </LinkButton>
@@ -307,7 +371,7 @@ function SavedSummary({ guest }: { guest: boolean }) {
   return (
     <Panel className="p-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold">Saved</h2>
+        <h2 className="text-base font-semibold">Saved</h2>
         {saved.length > 0 && (
           <LinkButton look="quiet" href="#/saved" className="-my-1 -mr-2">
             View all
@@ -336,15 +400,23 @@ function SavedSummary({ guest }: { guest: boolean }) {
   );
 }
 
-function Presets({ profile }: { profile: Profile | null }) {
-  const language = profile?.languages[0];
-  const own = { ...NO_FILTERS, languages: language ? [language] : [] };
+const ownLanguage = ({ languages }: Profile): Filters => ({
+  ...NO_FILTERS,
+  languages: languages.slice(0, 1),
+});
+
+export const firstIssues = (profile: Profile): Filters => ({
+  ...ownLanguage(profile),
+  goodFirstIssues: true,
+  activity: 'month',
+});
+
+function Presets({ profile }: { profile: Profile }) {
+  const language = profile.languages[0];
+  const own = ownLanguage(profile);
   const suffix = language ? ` in ${language}` : '';
   const presets: [string, Filters][] = [
-    [
-      `Good first issues${suffix}`,
-      { ...own, goodFirstIssues: true, activity: 'month' },
-    ],
+    [`Good first issues${suffix}`, firstIssues(profile)],
     [
       `Asking for help${suffix}`,
       { ...own, helpWanted: true, activity: 'month', sort: 'help' },
@@ -356,7 +428,7 @@ function Presets({ profile }: { profile: Profile | null }) {
   ];
   return (
     <Panel className="p-4 pb-2">
-      <h2 className="mb-1 text-sm font-semibold">Start from a search</h2>
+      <h2 className="mb-1 text-base font-semibold">Start from a search</h2>
       <ul>
         {presets.map(([name, filters]) => (
           <li key={name} className="border-t border-line first:border-0">

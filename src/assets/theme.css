@@ -90,7 +90,7 @@
   }
 }
 
-/* The dot grid behind headings. It marks where the workspace itself ends and content begins. */
+/* The dot grid behind panels. Text sits on a panel or on the plain canvas, never on the dots. */
 @utility dots {
   background-image: radial-gradient(
     light-dark(oklch(0.2 0 0 / 0.17), oklch(1 0 0 / 0.13)) 1px,

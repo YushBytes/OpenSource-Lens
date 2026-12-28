@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { formatCount } from '../format';
 import { useLibrary } from '../library';
-import { Ago, EmptyState, FIELD, Loading, Panel, Select } from '../parts';
+import { Ago, EmptyState, Loading, Panel, Select } from '../parts';
 import { NothingSaved, RepositoryItem, SavedElsewhere } from '../Repositories';
 
 const SORTS = {
@@ -70,7 +70,7 @@ export function Saved({ guest }: { guest: boolean }) {
               onChange={(event) => {
                 setText(event.target.value);
               }}
-              className={`${FIELD} min-h-9 max-w-xs flex-1 px-3`}
+              className="min-h-9 max-w-xs flex-1 rounded-control bg-raised px-3 text-sm shadow-control"
             />
             <Select
               aria-label="Language"
@@ -97,7 +97,10 @@ export function Saved({ guest }: { guest: boolean }) {
                 </option>
               ))}
             </Select>
-            <p role="status" className="ml-auto text-[13px] text-muted">
+            <p
+              role="status"
+              className="ml-auto bg-canvas pl-3 text-[13px] text-muted"
+            >
               {formatCount(shown.length)} of {formatCount(saved.length)}
             </p>
           </div>

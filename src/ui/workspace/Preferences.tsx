@@ -155,7 +155,7 @@ function Form({
           />
         )}
         <Panel className="p-4 text-[13px] leading-relaxed">
-          <h2 className="text-sm font-semibold">How these are used</h2>
+          <h2 className="text-base font-semibold">How these are used</h2>
           <ul className="mt-2 space-y-2 text-muted">
             <li>
               Languages, interests and kinds of project decide what is looked up
@@ -191,7 +191,7 @@ function SuggestPanel({
   >('idle');
   return (
     <Panel className="p-4 text-[13px] leading-relaxed">
-      <h2 className="text-sm font-semibold">Suggest from my GitHub</h2>
+      <h2 className="text-base font-semibold">Suggest from my GitHub</h2>
       <p className="mt-1 text-muted">
         With your permission, this reads the languages and topics of your public
         repositories once and adds them to this form. Nothing is kept unless you

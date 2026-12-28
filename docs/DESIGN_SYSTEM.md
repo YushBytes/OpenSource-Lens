@@ -14,7 +14,7 @@ OpenSource Lens should look like a professional tool that someone paid for: mono
 
 ## Identity: a lens over a dot grid
 
-The logo is a commit on a branch, bent by a lens, as white lines on a black tile. The brand graphic (`LensField`) is a dot grid magnified by the same lens. The plain grid (`dots`) appears behind workspace headings and the welcome page. Use the graphic only where someone starts something for the first time.
+The logo is a commit on a branch, bent by a lens, as white lines on a black tile. The brand graphic (`LensField`) is a dot grid magnified by the same lens. The plain grid (`dots`) appears on the welcome page and behind the top of the workspace, where it fades out between the panels. Text never sits on the dots. Use the graphic only where someone starts something for the first time.
 
 **Voice** is plain and specific. State what is known, and say when something is not.
 
@@ -35,7 +35,7 @@ The logo is a commit on a branch, bent by a lens, as white lines on a black tile
 | `lilac`, `mint`, `amber`, `azure`, `rose` | Data only, always beside a text label                            |
 
 - **Themes:** each token has a light and a dark value. Dark mode is not an inversion: panels get lighter as they come forward, shadows become edges, and the accents are tuned again. The system setting applies unless the user picks a theme.
-- **Type:** Figtree (OFL-1.1), a geometric sans, bundled with the extension. Page titles are 26px, panel titles 14 to 16px, body 13 to 14px. Numbers use tabular figures.
+- **Type:** Figtree (OFL-1.1), a geometric sans, bundled with the extension. Page titles are 26px, workspace panel titles 16 to 18px, popup and side panel titles 14px, body 13 to 14px. Numbers use tabular figures.
 - **Data type:** the system monospace font, for versions, paths, identifiers and permissions.
 - **Font override:** Chrome injects its own `body` font into extension pages, so `theme.css` sets ours outside any cascade layer. Every new page must import it.
 - **Shape:** panels have an 18px radius (`rounded-panel`) and controls 10px (`rounded-control`).
@@ -63,6 +63,7 @@ Shared components are in `src/ui`. Reuse them before adding another.
 - **ChipInput, ChipOption, Select:** form controls. A selected option turns black and gains a check mark.
 - **RepositoryItem:** one repository, in lists and grids.
 - **Evidence:** one segment for each kind of match asked for, filled when proven, with the reasons in words. It is not a score.
+- **Coverage:** one tile for each kind of match asked for, with how many recommendations meet it. It is also the key to the colors in Evidence.
 - **Proportions:** shares of a whole, as one segmented bar with the values in text.
 - **Facts:** a label on the left, a value on the right, a line above.
 - **Missing data:** write "Unavailable" when GitHub did not answer, and "Not found" or "None" when it answered that nothing exists. Never leave a blank or show zero instead.

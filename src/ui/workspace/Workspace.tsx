@@ -6,11 +6,13 @@ import {
   SlidersHorizontal,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fromParams, NO_FILTERS, toParams } from '@/lib/github/search';
+import { hasPreferences } from '@/lib/recommend';
 import { navigate, useAccount, useHash, type AccountControls } from '../hooks';
-import { Mark, Tooltip } from '../parts';
-import { Home } from './Home';
+import { useLibrary } from '../library';
+import { LinkButton, Mark, Tooltip } from '../parts';
+import { firstIssues, Home } from './Home';
 import { Preferences } from './Preferences';
 import { Saved } from './Saved';
 import { SearchBox } from './SearchBox';
@@ -47,14 +49,19 @@ export function Workspace({ start }: { start: Path }) {
   return (
     <div className="flex min-h-dvh flex-col sm:flex-row">
       <Rail page={page} />
-      <div className="min-w-0 flex-1">
-        <header className="dots px-4 sm:px-7">
+      <div className="relative isolate min-w-0 flex-1">
+        <div
+          aria-hidden="true"
+          className="dots absolute inset-x-0 top-0 -z-10 h-128 mask-b-from-0%"
+        />
+        <header className="px-4 sm:px-7">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 py-5 sm:py-6">
             <h1 className="bg-canvas pr-4 text-[1.625rem] leading-none font-semibold tracking-tight">
               {PAGES[page].name}
             </h1>
             <div className="ml-auto flex w-full items-center gap-2.5 sm:w-auto">
               <GlobalSearch query={page === '/search' ? query : ''} />
+              {page === '/' && <FirstIssueLink />}
               <AccountLink controls={controls} />
             </div>
           </div>
@@ -147,6 +154,22 @@ function GlobalSearch({ query }: { query: string }) {
   );
 }
 
+/** The main action of Discover. Until there are preferences, that is the form below. */
+function FirstIssueLink() {
+  const profile = useLibrary().library?.profile ?? null;
+  if (!hasPreferences(profile)) return null;
+  return (
+    <LinkButton
+      look="primary"
+      size="md"
+      href={`#/search?${toParams(firstIssues(profile)).toString()}`}
+      className="max-sm:hidden"
+    >
+      Find a first issue
+    </LinkButton>
+  );
+}
+
 function AccountLink({ controls }: { controls: AccountControls }) {
   const account = controls.state?.account;
   if (!account) return null;
@@ -156,12 +179,33 @@ function AccountLink({ controls }: { controls: AccountControls }) {
       href="#/settings"
       className="flex min-h-10 shrink-0 items-center gap-2 rounded-control bg-raised px-3 text-[13px] font-medium shadow-control transition-colors duration-150 hover:bg-sunken"
     >
-      <span
-        aria-hidden="true"
-        className={`size-2 rounded-full ${connected ? 'bg-mint' : 'border-[1.5px] border-muted'}`}
-      />
+      {connected ? (
+        <Avatar key={account.login} login={account.login} />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="size-2 rounded-full border-[1.5px] border-muted"
+        />
+      )}
       <span className="sr-only">Account: </span>
       {connected ? account.login : 'Guest'}
     </a>
+  );
+}
+
+function Avatar({ login }: { login: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return <span aria-hidden="true" className="size-2 rounded-full bg-mint" />;
+  }
+  return (
+    <img
+      src={`https://avatars.githubusercontent.com/${login}?s=64`}
+      alt=""
+      className="-ml-1 size-7 rounded-lg bg-white"
+      onError={() => {
+        setFailed(true);
+      }}
+    />
   );
 }

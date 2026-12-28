@@ -106,7 +106,7 @@ function FilterPanel({
   return (
     <Panel className="space-y-5 p-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold">Filters</h2>
+        <h2 className="text-base font-semibold">Filters</h2>
         <Button
           look="quiet"
           className="-my-1 -mr-2"
@@ -313,7 +313,7 @@ function Results({
         ref={top}
         className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2"
       >
-        <p role="status" className="text-sm">
+        <p role="status" className="bg-canvas pr-3 text-sm">
           {shown && !waiting ? (
             <>
               <span className="font-semibold tabular-nums">
@@ -326,7 +326,7 @@ function Results({
             'Searching GitHub'
           )}
         </p>
-        <label className="flex items-center gap-2 text-[13px] text-muted">
+        <label className="flex items-center gap-2 bg-canvas pl-3 text-[13px] text-muted">
           Sort by
           <Select
             value={current.sort}

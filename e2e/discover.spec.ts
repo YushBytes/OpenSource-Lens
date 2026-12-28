@@ -22,6 +22,12 @@ test('recommends repositories with reasons, from preferences alone', async ({
   const first = home.getByRole('article').first();
   await expect(first.getByText('Mainly written in Rust')).toBeVisible();
   await expect(first.getByText('Listed under Developer tools')).toBeVisible();
+  const coverage = home.getByLabel('How many recommendations meet');
+  await expect(coverage.getByText('Language')).toBeVisible();
+  await expect(coverage.getByRole('listitem')).toHaveCount(4);
+  await expect(
+    home.getByRole('link', { name: 'Find a first issue' }),
+  ).toHaveAttribute('href', /language=Rust.*first=1/);
   const order = await names(home).allTextContents();
 
   // Kept on disk, and ranked the same way again.
@@ -218,6 +224,17 @@ test('the popup and side panel offer matches and saved repositories', async ({
   for (const surface of ['popup', 'sidepanel'] as const) {
     const page = await openBeside(github, open, surface);
     await expect(page.getByRole('heading', { name: 'demo' })).toBeVisible();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    const [message, footer] = await Promise.all([
+      page.getByText(/^Saved \S+\/demo/).boundingBox(),
+      page.getByRole('contentinfo').boundingBox(),
+    ]);
+    if (!message || !footer) throw new Error('Nothing to measure');
+    const clear =
+      message.y + message.height <= footer.y ||
+      message.y >= footer.y + footer.height;
+    expect(clear, 'the message must not cover the footer').toBe(true);
+    await page.getByRole('button', { name: 'Saved', exact: true }).click();
     await page.getByRole('tab', { name: 'This page' }).press('ArrowRight');
     await expect(page.getByRole('tab', { name: 'For you' })).toBeFocused();
     await expect(
