@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { LensError } from '@/lib/errors';
-import { explainError, formatAgo, formatDay } from './format';
+import { explainError, formatAgo, formatCount, formatDay } from './format';
 import { useNow } from './hooks';
 
 /** A commit on a branch, bent by a lens. */
@@ -451,5 +451,56 @@ export function LensField({ className = '' }: { className?: string }) {
         className="stroke-ink"
       />
     </svg>
+  );
+}
+
+/** Commits in each of the past weeks. Each bar names its week and value on hover. */
+export function WeekBars({ weeks }: { weeks: number[] }) {
+  const most = Math.max(...weeks, 1);
+  const total = weeks.reduce((sum, n) => sum + n, 0);
+  const weekName = (index: number) => {
+    const ago = weeks.length - 1 - index;
+    return ago === 0
+      ? 'This week'
+      : ago === 1
+        ? 'Last week'
+        : `${String(ago)} weeks ago`;
+  };
+  return (
+    <div>
+      <div
+        role="img"
+        aria-label={`${formatCount(total)} commits in ${String(weeks.length)} weeks. The busiest week had ${formatCount(Math.max(...weeks, 0))}.`}
+        className="flex h-24 items-stretch border-b border-line"
+      >
+        {weeks.map((count, index) => (
+          <div
+            key={index}
+            className="group/bar relative flex min-w-0 flex-1 items-end px-px"
+          >
+            <div
+              className="w-full rounded-t-[3px] bg-azure transition-opacity duration-150 group-hover/bar:opacity-65"
+              style={{
+                height: `${String((count / most) * 100)}%`,
+                minHeight: count > 0 ? 2 : 0,
+              }}
+            />
+            <span
+              className={`pointer-events-none absolute bottom-full z-10 mb-1.5 rounded-lg bg-action px-2 py-1 text-xs font-medium whitespace-nowrap text-on-action tabular-nums opacity-0 group-hover/bar:opacity-100 ${index < weeks.length / 2 ? 'left-0' : 'right-0'}`}
+            >
+              {weekName(index)}: {formatCount(count)}
+            </span>
+          </div>
+        ))}
+      </div>
+      <p
+        aria-hidden="true"
+        className="mt-1.5 flex justify-between text-xs text-muted"
+      >
+        <span>A year ago</span>
+        <span>6 months ago</span>
+        <span>Now</span>
+      </p>
+    </div>
   );
 }

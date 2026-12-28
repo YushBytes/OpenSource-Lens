@@ -56,6 +56,10 @@ export const Repository = v.object({
   has_issues: v.boolean(),
   fork: v.boolean(),
   created_at: Time,
+  /** Missing in copies saved by an earlier version. */
+  default_branch: v.optional(v.string(), 'HEAD'),
+  size: v.optional(Count),
+  parent: v.nullish(v.object({ full_name: v.string() }), null),
 });
 
 export const Languages = v.record(v.string(), Count);
@@ -75,6 +79,65 @@ export const Community = v.object({
 
 /** Pull request lists are requested only to count them. */
 export const PullRequestIds = v.array(v.object({ number: Count }));
+
+/** A file's contents. GitHub leaves them out when the file is over 1 MB. */
+export const File = v.object({
+  path: v.string(),
+  html_url: GitHubUrl,
+  size: Count,
+  encoding: v.string(),
+  content: v.string(),
+});
+
+/** What a folder holds. */
+export const Folder = v.array(
+  v.object({ name: v.string(), type: v.string(), html_url: GitHubUrl }),
+);
+
+export const Releases = v.array(
+  v.object({
+    tag_name: v.string(),
+    name: v.nullable(v.string()),
+    html_url: GitHubUrl,
+    prerelease: v.boolean(),
+    published_at: v.nullable(Time),
+  }),
+);
+
+/** Commits in each of the past 52 weeks, oldest first. */
+export const Participation = v.object({ all: v.array(Count) });
+
+export const ClosedPullRequests = v.array(
+  v.object({
+    number: Count,
+    created_at: Time,
+    closed_at: v.nullable(Time),
+    merged_at: v.nullable(Time),
+    author_association: v.string(),
+    user: v.nullable(v.object({ type: v.string() })),
+  }),
+);
+
+/** What a list needs to know about an issue. */
+export const IssueSummary = v.object({
+  id: Count,
+  number: Count,
+  title: v.string(),
+  html_url: GitHubUrl,
+  state: v.picklist(['open', 'closed']),
+  labels: Labels,
+  assignees: v.array(v.object({ login: v.string() })),
+  comments: Count,
+  created_at: Time,
+  updated_at: Time,
+});
+export type IssueSummary = v.InferOutput<typeof IssueSummary>;
+
+export const IssueResults = v.object({
+  total_count: Count,
+  incomplete_results: v.boolean(),
+  items: v.array(IssueSummary),
+});
 
 const Conversation = {
   number: Count,

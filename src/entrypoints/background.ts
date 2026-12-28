@@ -9,6 +9,7 @@ import {
 } from '@/lib/github/client';
 import { recommend, search, suggestProfile } from '@/lib/github/discover';
 import { loadPage } from '@/lib/github/load';
+import { research } from '@/lib/github/research';
 import {
   countElsewhere,
   importGuest,
@@ -69,6 +70,10 @@ export default defineBackground(() => {
     'page.load': ({ page, force }, signal) =>
       withGitHub(signal, (client, signal) =>
         loadPage(client, page, { signal, force }),
+      ),
+    'repository.research': ({ owner, repo, force }, signal) =>
+      withGitHub(signal, (client, signal) =>
+        research(client, `${owner}/${repo}`, { signal, force }),
       ),
     'discover.search': ({ filters, force }, signal) =>
       withGitHub(signal, (client, signal) =>

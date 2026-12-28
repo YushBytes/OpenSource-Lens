@@ -4,7 +4,7 @@ An intelligent open-source companion for discovering, understanding and contribu
 
 [![CI](https://github.com/YushBytes/OpenSource-Lens/actions/workflows/ci.yml/badge.svg)](https://github.com/YushBytes/OpenSource-Lens/actions/workflows/ci.yml)
 
-> **Status: Phase 2 complete.** You can build and load the extension today. It is not on any extension store, and there is no hosted sign-in service, so connecting a GitHub account needs the [local service](docs/LOCAL_SETUP.md).
+> **Status: in development.** You can build and load the extension today. It is not on any extension store, and there is no hosted sign-in service, so connecting a GitHub account needs the [local service](docs/LOCAL_SETUP.md).
 
 <img src="docs/images/discover.png" alt="Discover page with recommended repositories, each listing the reasons it matches" width="820" />
 
@@ -23,6 +23,7 @@ More: [search](docs/images/search.png), [saved](docs/images/saved.png), [prefere
 - Saves repositories on your device, in step across the popup, side panel and workspace.
 - Describes the public repository, issue, pull request or profile open in your GitHub tab.
 - Shows what a project expects from contributors: license, contributing guide, code of conduct and templates.
+- Researches a repository in depth: its purpose in its own words, what its guide asks for, commits, releases and how pull requests end, each with a link to the source.
 - Follows you as you browse GitHub, without adding anything to its pages.
 - Works as a guest. Connecting GitHub raises the limit from 60 to 5,000 requests per hour and still reads public data only.
 - Keeps no browsing history and sends no analytics.

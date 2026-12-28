@@ -48,7 +48,7 @@ The logo is a commit on a branch, bent by a lens, as white lines on a black tile
 | ---------- | ----------------------------------- | ------------------------------------------------------ |
 | Popup      | A quick answer or one action        | 380px wide, tabs, one column                           |
 | Side panel | Work beside the current GitHub page | Fluid from 320px, same tabs as the popup, more detail  |
-| Workspace  | Discovery, search, saved, settings  | Dark navigation rail, content up to 72rem, side column |
+| Workspace  | Discovery, search, research, saved  | Dark navigation rail, content up to 72rem, side column |
 | Welcome    | First run and connecting GitHub     | One panel and the brand graphic                        |
 
 The popup and side panel share `Companion`. The options page is the workspace opened at Settings. Below 640px the rail becomes a bar across the top.
@@ -65,6 +65,7 @@ Shared components are in `src/ui`. Reuse them before adding another.
 - **Evidence:** one segment for each kind of match asked for, filled when proven, with the reasons in words. It is not a score.
 - **Coverage:** one tile for each kind of match asked for, with how many recommendations meet it. It is also the key to the colors in Evidence.
 - **Proportions:** shares of a whole, as one segmented bar with the values in text.
+- **WeekBars:** one measure by week, as thin bars in one color. The heading gives the total, and each bar names its week and value on hover.
 - **Facts:** a label on the left, a value on the right, a line above.
 - **Missing data:** write "Unavailable" when GitHub did not answer, and "Not found" or "None" when it answered that nothing exists. Never leave a blank or show zero instead.
 - **Notice, EmptyState, Loading, toast:** what happened, then what to do next. Error wording is in `src/ui/format.ts`. A removal offers Undo in its toast.

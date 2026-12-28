@@ -34,6 +34,10 @@ e2e/             Browser tests, and a local stand-in for GitHub.
 
 **GitHub client.** Responses are validated and reduced to the fields we show before they are cached. The client handles timeouts, retries for server errors, pagination, `ETag` revalidation and rate limits. When GitHub cannot be reached it returns the saved copy, marked with the reason. Identical requests made at the same time share one answer, which is cancelled only when nobody waits for it.
 
+**Research.** The Research page reads one repository in depth (`src/lib/github/research.ts`): README, contributing guide, releases, weekly commits, closed pull requests, the `.github` folder and issues for newcomers. It asks for the repository first, so a wrong name costs four requests, and it uses the name GitHub answers with, so a renamed repository works. A full report costs 10 core requests and one search. The slow-moving parts are reused for an hour. Each part reports `none` when GitHub said it does not exist, and `unavailable` when GitHub did not answer.
+
+**Documents.** `src/lib/markdown.ts` turns a README or guide into plain text blocks with their line numbers. It never produces HTML. The interface quotes blocks and links each one to its line on GitHub. Input is cut to 100,000 characters, and each block to 1,000, so hostile text cannot stall the service worker.
+
 **Search.** Filters live in the workspace address, so Back, Reload and links from other surfaces work. `src/lib/github/search.ts` checks them and builds the GitHub query. The interface waits for a pause of 400ms before it searches. GitHub counts searches in their own per-minute limit, so that limit is tracked apart from the hourly one. GitHub serves only the first 1,000 results of any search.
 
 **Recommendations.** Deterministic and explained on every card. See [How recommendations work](RECOMMENDATIONS.md).

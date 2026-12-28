@@ -8,10 +8,11 @@ import type {
   Suggestion,
 } from './github/discover';
 import type { LoadedPage } from './github/load';
+import type { Research } from './github/research';
 import { RepositorySummary } from './github/schemas';
 import { FiltersSchema } from './github/search';
 import { ProfileSchema, type Library } from './library';
-import { GitHubPageSchema } from './page';
+import { GitHubPageSchema, Name } from './page';
 import type { Account } from './session';
 
 /** Everything an extension page can ask the service worker to do. */
@@ -22,6 +23,12 @@ export const MessageSchema = v.variant('type', [
   v.object({
     type: v.literal('page.load'),
     page: GitHubPageSchema,
+    force: v.boolean(),
+  }),
+  v.object({
+    type: v.literal('repository.research'),
+    owner: Name,
+    repo: Name,
     force: v.boolean(),
   }),
   v.object({
@@ -54,6 +61,7 @@ export interface Replies {
   'account.connect': Account;
   'account.disconnect': { revoked: boolean };
   'page.load': LoadedPage;
+  'repository.research': Research;
   'discover.search': SearchPage;
   /** `null` until there are preferences to work from. */
   'discover.recommend': Recommendations | null;

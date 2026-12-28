@@ -21,7 +21,7 @@ import {
   Unavailable,
 } from './parts';
 import { SaveButton } from './Repositories';
-import { workspaceUrl } from './workspace/address';
+import { researchPath, workspaceUrl } from './workspace/address';
 
 interface Summary {
   context: ReactNode;
@@ -215,6 +215,12 @@ function RepositoryActions({ data }: { data: RepositoryData }) {
         </LinkButton>
       )}
       <SaveButton repository={repository} labelled />
+      <LinkButton
+        href={workspaceUrl(researchPath(repository.full_name))}
+        target="_blank"
+      >
+        Research
+      </LinkButton>
       {(language ?? topics[0]) && (
         <LinkButton
           href={similarTo(language, topics[0])}
@@ -228,7 +234,7 @@ function RepositoryActions({ data }: { data: RepositoryData }) {
   );
 }
 
-const similarTo = (language: string | null, topic?: string) =>
+export const similarTo = (language: string | null, topic?: string) =>
   workspaceUrl(
     `/search?${toParams({
       ...NO_FILTERS,
@@ -281,13 +287,7 @@ function RepositoryDetails({ data }: { data: RepositoryData }) {
       <Section title="Before you contribute">
         <Facts>
           {summarizePage(data).guide}
-          <Fact label="License">
-            {repository.license?.spdx_id === 'NOASSERTION'
-              ? 'Not a standard license'
-              : (repository.license?.spdx_id ??
-                repository.license?.name ??
-                'Not found')}
-          </Fact>
+          <Fact label="License">{licenseText(repository.license)}</Fact>
           <Fact label="Code of conduct">
             <FileLink known={known} file={community?.code_of_conduct_file} />
           </Fact>
@@ -300,38 +300,8 @@ function RepositoryDetails({ data }: { data: RepositoryData }) {
         </Facts>
       </Section>
 
-      <Section title="Languages">
-        {languages === null ? (
-          <p className="text-[13px]">
-            <Unavailable />
-          </p>
-        ) : Object.keys(languages).length === 0 ? (
-          <p className="text-[13px] text-muted">
-            GitHub detected no languages.
-          </p>
-        ) : (
-          <Proportions parts={Object.entries(languages)} />
-        )}
-      </Section>
-
-      {repository.topics.length > 0 && (
-        <Section title="Topics">
-          <ul className="flex flex-wrap gap-1.5">
-            {repository.topics.map((topic) => (
-              <li key={topic}>
-                <a
-                  href={similarTo(null, topic)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block rounded-lg bg-sunken px-2 py-1 text-xs font-medium wrap-anywhere shadow-field transition-colors duration-150 hover:bg-raised"
-                >
-                  {topic}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
+      <LanguageSection languages={languages} />
+      <TopicSection topics={repository.topics} />
 
       <Section title="Owner">
         <p className="flex items-center gap-2.5 text-[13px]">
@@ -351,6 +321,48 @@ function RepositoryDetails({ data }: { data: RepositoryData }) {
         </p>
       </Section>
     </>
+  );
+}
+
+export function LanguageSection({
+  languages,
+}: {
+  languages: RepositoryData['languages'];
+}) {
+  return (
+    <Section title="Languages">
+      {languages === null ? (
+        <p className="text-[13px]">
+          <Unavailable />
+        </p>
+      ) : Object.keys(languages).length === 0 ? (
+        <p className="text-[13px] text-muted">GitHub detected no languages.</p>
+      ) : (
+        <Proportions parts={Object.entries(languages)} />
+      )}
+    </Section>
+  );
+}
+
+export function TopicSection({ topics }: { topics: string[] }) {
+  if (topics.length === 0) return null;
+  return (
+    <Section title="Topics">
+      <ul className="flex flex-wrap gap-1.5">
+        {topics.map((topic) => (
+          <li key={topic}>
+            <a
+              href={similarTo(null, topic)}
+              target="_blank"
+              rel="noreferrer"
+              className="block rounded-lg bg-sunken px-2 py-1 text-xs font-medium wrap-anywhere shadow-field transition-colors duration-150 hover:bg-raised"
+            >
+              {topic}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 
@@ -542,7 +554,7 @@ function ProfileDetails({ data }: { data: ProfileData }) {
   );
 }
 
-function FileLink({
+export function FileLink({
   known,
   file,
 }: {
@@ -557,6 +569,13 @@ function FileLink({
     'Provided'
   );
 }
+
+export const licenseText = (
+  license: RepositoryData['repository']['license'],
+) =>
+  license?.spdx_id === 'NOASSERTION'
+    ? 'Not a standard license'
+    : (license?.spdx_id ?? license?.name ?? 'Not found');
 
 const isOpen = (data: PageData) =>
   (data.kind === 'issue' && data.issue.state === 'open') ||

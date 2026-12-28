@@ -7,7 +7,7 @@ Each phase is a vertical slice. It ships the interface, logic, storage, integrat
 | 0     | Repository and engineering foundation    | Complete    |
 | 1     | Browser extension and GitHub integration | Complete    |
 | 2     | Open-source discovery engine             | Complete    |
-| 3     | Repository intelligence                  | Not started |
+| 3     | Repository intelligence                  | Complete    |
 | 4     | Intelligent issue matching               | Not started |
 | 5     | Contribution tracking                    | Not started |
 | 6     | Public MVP release                       | Not started |
@@ -16,6 +16,8 @@ Each phase is a vertical slice. It ships the interface, logic, storage, integrat
 | 9     | Open-source career intelligence          | Not started |
 | 10    | Notifications and retention              | Not started |
 | 11    | Scalability and full release             | Not started |
+
+Evidence for each phase is in [acceptance reports](acceptance/).
 
 ## A phase is complete when
 

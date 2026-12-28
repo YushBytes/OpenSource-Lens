@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 
-const Name = v.pipe(
+export const Name = v.pipe(
   v.string(),
   v.regex(/^[\w.-]{1,100}$/),
   v.check((name) => name !== '.' && name !== '..'),

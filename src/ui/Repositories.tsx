@@ -1,4 +1,11 @@
-import { Bookmark, CircleDot, GitFork, Scale, Star } from 'lucide-react';
+import {
+  Bookmark,
+  CircleDot,
+  GitFork,
+  Microscope,
+  Scale,
+  Star,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { RepositorySummary } from '@/lib/github/schemas';
 import type { Profile } from '@/lib/library';
@@ -21,7 +28,7 @@ import {
   Notice,
   Tooltip,
 } from './parts';
-import { workspaceUrl } from './workspace/address';
+import { researchPath, workspaceUrl } from './workspace/address';
 
 export function SaveButton({
   repository,
@@ -163,7 +170,18 @@ export function RepositoryItem({
             {name}
           </a>
         </h3>
-        <div className="-mt-0.5 -mr-1">
+        <div className="-mt-0.5 -mr-1 flex">
+          <Tooltip text="Research" side="left">
+            <LinkButton
+              look="quiet"
+              size="icon"
+              aria-label={`Research ${repository.full_name}`}
+              href={workspaceUrl(researchPath(repository.full_name))}
+              target={compact ? '_blank' : undefined}
+            >
+              <Microscope aria-hidden="true" className="size-4" />
+            </LinkButton>
+          </Tooltip>
           <SaveButton repository={repository} />
         </div>
       </div>

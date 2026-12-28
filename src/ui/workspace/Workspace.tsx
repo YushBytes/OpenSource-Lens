@@ -1,6 +1,7 @@
 import {
   Bookmark,
   Compass,
+  Microscope,
   Search as SearchIcon,
   Settings as SettingsIcon,
   SlidersHorizontal,
@@ -14,6 +15,7 @@ import { useLibrary } from '../library';
 import { LinkButton, Mark, Tooltip } from '../parts';
 import { firstIssues, Home } from './Home';
 import { Preferences } from './Preferences';
+import { ResearchPage } from './ResearchPage';
 import { Saved } from './Saved';
 import { SearchBox } from './SearchBox';
 import { SearchPage } from './SearchPage';
@@ -22,6 +24,7 @@ import { Settings } from './Settings';
 const PAGES = {
   '/': { name: 'Discover', icon: Compass },
   '/search': { name: 'Search', icon: SearchIcon },
+  '/repo': { name: 'Research', icon: Microscope },
   '/saved': { name: 'Saved', icon: Bookmark },
   '/preferences': { name: 'Preferences', icon: SlidersHorizontal },
   '/settings': { name: 'Settings', icon: SettingsIcon },
@@ -83,6 +86,9 @@ export function Workspace({ start }: { start: Path }) {
                     query={query}
                     limit={controls.state?.searchLimit ?? null}
                   />
+                )}
+                {page === '/repo' && (
+                  <ResearchPage scope={scope} query={query} />
                 )}
                 {page === '/saved' && (
                   <Saved guest={account.status === 'guest'} />

@@ -15,9 +15,22 @@ from app.services import SESSION_EXPIRED, ServicesDep, SessionDep, limit_api
 router = APIRouter()
 
 _NAME = r"(?!\.{1,2}(?:/|$))[A-Za-z0-9._-]{1,100}"
+# A file inside a repository. Nothing that could end the path or climb out of the repository.
+_FILE = r"(?:(?!\.{1,2}(?:/|$))[^/\\?#%\x00-\x1f\x7f]{1,200}(?:/(?=.)|$)){1,12}"
+_REPOSITORY = "|".join(
+    (
+        "languages",
+        "community/profile",
+        "readme",
+        "releases",
+        "stats/participation",
+        f"contents/{_FILE}",
+        r"(?:issues|pulls)(?:/\d{1,10})?",
+    )
+)
 ALLOWED_PATH = re.compile(
-    rf"user|search/repositories|users/{_NAME}(?:/(?:repos|events/public))?"
-    rf"|repos/{_NAME}/{_NAME}(?:/(?:languages|community/profile|(?:issues|pulls)(?:/\d{{1,10}})?))?"
+    rf"user|search/(?:repositories|issues)|users/{_NAME}(?:/(?:repos|events/public))?"
+    rf"|repos/{_NAME}/{_NAME}(?:/(?:{_REPOSITORY}))?"
 )
 ALLOWED_PARAMS = {"page", "per_page", "state", "sort", "direction", "q"}
 FORWARDED_HEADERS = {

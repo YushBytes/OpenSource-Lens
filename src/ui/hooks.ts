@@ -85,7 +85,13 @@ export function useActivePage(): ActivePage {
 
 type Request = Extract<
   Message,
-  { type: 'page.load' | 'discover.search' | 'discover.recommend' }
+  {
+    type:
+      | 'page.load'
+      | 'repository.research'
+      | 'discover.search'
+      | 'discover.recommend';
+  }
 >;
 type Value<T extends Request> = Replies[T['type']];
 

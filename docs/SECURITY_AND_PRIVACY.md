@@ -14,6 +14,7 @@ Chrome describes the last one as "Read and change your data on github.com", beca
 | Destination                     | When                                       | What is sent                                                             |
 | ------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------ |
 | `api.github.com`                | Guest opens the extension on a GitHub page | The public page's owner, name and number                                 |
+| `api.github.com`                | Guest opens the Research page              | The repository's owner and name                                          |
 | `api.github.com`                | Guest searches or opens recommendations    | Search words, filters and the languages and topics chosen as preferences |
 | `avatars.githubusercontent.com` | An avatar is shown                         | The image request                                                        |
 | The sign-in service             | Only after choosing to connect             | The same requests, with a session token                                  |
@@ -49,6 +50,7 @@ Nothing about the GitHub account is used for recommendations by default. "Read m
 | Database theft                                                  | GitHub tokens are encrypted with a key kept outside the database. Session tokens are hashed     |
 | A web page reading the session                                  | The session is in extension-only memory, no code runs in pages, and other senders are refused   |
 | Misuse of the user's token through the service                  | Read-only requests to an allowlist of public endpoints                                          |
+| Hostile text in a README or guide                               | Shown as plain text only, with links built from GitHub's own file address and bounded parsing   |
 | Mixed accounts                                                  | Cache keys include the account, and changing account cancels requests and clears the cache      |
 
 Users can disconnect in settings, which revokes the token at GitHub. If GitHub cannot be reached, the extension says so and links to [Authorized GitHub Apps](https://github.com/settings/apps/authorizations), where access can always be removed.

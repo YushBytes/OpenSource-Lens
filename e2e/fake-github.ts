@@ -65,6 +65,39 @@ const profile = (login: string) => ({
   created_at: time,
 });
 
+const file = (path: string, text: string) => ({
+  path,
+  html_url: `https://github.com/octo/demo/blob/main/${path}`,
+  size: text.length,
+  encoding: 'base64',
+  content: Buffer.from(text).toString('base64'),
+});
+/** Hostile on purpose: nothing in it may run, load or turn into markup. */
+const README = `<h1 align="center">Demo</h1>
+<!-- hidden comment -->
+[![build](https://evil.example/badge.svg)](https://evil.example)
+
+Demo is a small tool that **turns notes** into slides. <script>window.hacked = true</script><img src=x onerror="window.hacked = true">
+
+## Install
+
+Run it with one command.
+
+## [Usage](javascript:alert(1))
+`;
+const GUIDE = `# Contributing
+
+Please open an issue before you start on a large change.
+
+- Every change needs tests that pass.
+- Commit messages follow Conventional Commits.
+`;
+const issue = (number: number) => ({
+  ...conversation(number, 'issues'),
+  id: 5000 + number,
+  labels: [{ name: 'good first issue' }],
+});
+
 /** 45 made-up repositories, or whatever the search words ask for. */
 function search(query: string, page: number, perPage: number) {
   if (query.includes('nothing')) return { total_count: 0, items: [] };
@@ -118,7 +151,18 @@ function api(
       Number(params.get('page')),
       Number(params.get('per_page')),
     );
-    if (limited) send(403, {}, headers);
+    if (owner === 'issues') {
+      const none = query.includes('octo/bare');
+      send(
+        200,
+        {
+          total_count: none ? 0 : 2,
+          incomplete_results: false,
+          items: none ? [] : [issue(11), issue(12)],
+        },
+        headers,
+      );
+    } else if (limited) send(403, {}, headers);
     else if (query.includes('refused')) send(422, {}, headers);
     else send(200, { incomplete_results: false, ...found }, headers);
     return;
@@ -154,6 +198,35 @@ function api(
     send(401, {});
   } else if (name === 'partial' && detail) {
     send(403, {});
+  } else if (
+    name === 'bare' &&
+    /^(readme|contents|stats|releases|languages|community)/.test(detail)
+  ) {
+    // An empty repository: lists are empty and files are missing.
+    if (detail === 'languages') send(200, {});
+    else if (detail === 'releases') send(200, []);
+    else if (detail === 'community/profile') send(200, { files: {} });
+    else if (detail.startsWith('stats')) send(202, {});
+    else send(404, {});
+  } else if (detail === 'readme') {
+    send(200, file('README.md', README));
+  } else if (detail === 'contents/CONTRIBUTING.md') {
+    send(200, file('CONTRIBUTING.md', GUIDE));
+  } else if (detail === 'contents/.github') {
+    const html_url = 'https://github.com/octo/demo/tree/main/.github/workflows';
+    send(200, [{ name: 'workflows', type: 'dir', html_url }]);
+  } else if (detail === 'releases') {
+    send(200, [
+      {
+        tag_name: 'v2.0.0',
+        name: 'Second',
+        html_url: 'https://github.com/octo/demo/releases/tag/v2.0.0',
+        prerelease: false,
+        published_at: time,
+      },
+    ]);
+  } else if (detail === 'stats/participation') {
+    send(200, { all: Array.from({ length: 52 }, (_, week) => week % 7) });
   } else if (detail === 'languages') {
     send(200, { TypeScript: 750, CSS: 250 });
   } else if (detail === 'community/profile') {
@@ -161,6 +234,20 @@ function api(
       html_url: 'https://github.com/octo/demo/blob/main/CONTRIBUTING.md',
     };
     send(200, { files: { contributing } });
+  } else if (detail === 'pulls' && params.get('state') === 'closed') {
+    const closed = (number: number, merged: boolean, association: string) => ({
+      number,
+      created_at: '2026-11-29T10:00:00Z',
+      closed_at: time,
+      merged_at: merged ? time : null,
+      author_association: association,
+      user: { type: 'User' },
+    });
+    send(200, [
+      closed(1, true, 'MEMBER'),
+      closed(2, true, 'CONTRIBUTOR'),
+      closed(3, false, 'NONE'),
+    ]);
   } else if (detail === 'pulls') {
     const link = `<${ORIGIN}/x?state=open&per_page=1&page=4>; rel="last"`;
     send(200, [{ number: 1 }], { link });
@@ -180,6 +267,10 @@ function api(
       deletions: 30,
       changed_files: 5,
     });
+  } else if (name === 'old-name') {
+    send(200, repository('demo'));
+  } else if (name === 'bare') {
+    send(200, { ...repository(name), size: 0, archived: true });
   } else {
     send(200, repository(name));
   }
