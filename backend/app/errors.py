@@ -4,9 +4,15 @@ from cryptography.fernet import InvalidToken
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 log = logging.getLogger("lens")
+
+
+# More than the largest question an extension sends, with every line break escaped.
+MAX_BODY_BYTES = 256_000
 
 
 class ApiError(Exception):
@@ -20,6 +26,24 @@ class ApiError(Exception):
 
 def _body(code: str, message: str) -> dict[str, dict[str, str]]:
     return {"error": {"code": code, "message": message}}
+
+
+class BodyLimit:
+    """Refuses a large body before anything reads it."""
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            headers = Headers(scope=scope)
+            length = headers.get("content-length", "0")
+            # Without a length nobody knows how much will come. Browsers always send it.
+            unknown = "transfer-encoding" in headers or not length.isdigit()
+            if unknown or int(length) > MAX_BODY_BYTES:
+                refused = JSONResponse(_body("too_large", "The request is too large."), 413)
+                return await refused(scope, receive, send)
+        await self.app(scope, receive, send)
 
 
 def install_error_handlers(app: FastAPI) -> None:

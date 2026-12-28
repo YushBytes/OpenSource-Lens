@@ -25,7 +25,13 @@ const SORTS = {
 const TABS = { repositories: 'Repositories', issues: 'Issues' };
 
 export function Saved({ guest }: { guest: boolean }) {
-  const [tab, setTab] = useState<keyof typeof TABS>('repositories');
+  const { library } = useLibrary();
+  const [chosen, setTab] = useState<keyof typeof TABS | null>(null);
+  // Someone who saved only issues should not be told that nothing is saved.
+  const onlyIssues =
+    library?.saved.length === 0 &&
+    library.issues.some((i) => i.mark === 'saved');
+  const tab = chosen ?? (onlyIssues ? 'issues' : 'repositories');
   return (
     <Tabs
       label="Saved"

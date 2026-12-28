@@ -2,6 +2,18 @@
 
 Versions are packaged but not published. See the [release guide](docs/release/RELEASE.md).
 
+## 0.7.1
+
+- AI cost limits: a daily and a monthly limit in dollars, reserved before each request, besides the limits on requests. The default model is now Claude Haiku 5.5.
+- When the AI model declines a request, no other model is asked.
+- Fixed: questions to the AI could be longer than the service accepts, above all in scripts such as Chinese. They are now fitted, and the page says what is left out.
+- Fixed: the production proxy refused large questions.
+- Fixed: leaving a page right after **Watch** could miss changes until the next check.
+- Saved opens on Issues when only issues are saved.
+- The minimum Chrome version is 159, the oldest that was tested.
+
+**Upgrading from 0.7.0:** the service adds one database table by itself. If you set `LENS_AI_MODEL`, also set `LENS_AI_INPUT_PRICE` and `LENS_AI_OUTPUT_PRICE`.
+
 ## 0.7.0
 
 Help with a contribution itself, and with what comes after it.

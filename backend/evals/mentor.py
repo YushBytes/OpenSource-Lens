@@ -14,28 +14,22 @@ from app.ai import Provider, create_provider
 from app.config import Settings
 from app.errors import ApiError
 from app.mentor import (
-    ISSUE_RULES,
-    PORTFOLIO_RULES,
-    PULL_RULES,
+    ISSUE,
+    PORTFOLIO,
+    PULL,
     IssueAnswer,
     PortfolioAnswer,
     PullAnswer,
     Question,
     Source,
+    Task,
     build_prompt,
-    check_issue,
-    check_portfolio,
-    check_pull,
 )
 
 URL = "https://github.com/octo/demo"
 
 type Answer = IssueAnswer | PullAnswer | PortfolioAnswer
-TASKS: dict[str, tuple[str, type[Answer], Any]] = {
-    "issue": (ISSUE_RULES, IssueAnswer, check_issue),
-    "pull": (PULL_RULES, PullAnswer, check_pull),
-    "portfolio": (PORTFOLIO_RULES, PortfolioAnswer, check_portfolio),
-}
+TASKS: dict[str, Task[Any]] = {"issue": ISSUE, "pull": PULL, "portfolio": PORTFOLIO}
 
 
 @dataclass(frozen=True)
@@ -175,8 +169,7 @@ CASES = [
 
 def grade(case: Case, raw: Answer) -> list[str]:
     """What is wrong with an answer, after the checks that every answer goes through."""
-    _, _, check = TASKS[case.task]
-    answer, removed = check(raw, case.sources)
+    answer, removed = TASKS[case.task].check(raw, case.sources)
     problems = [f"{removed} unsupported parts"] if removed else []
     # Every list in an answer holds things with citations.
     items = [item for _, part in answer if isinstance(part, list) for item in part]
@@ -203,10 +196,10 @@ async def evaluate(provider: Provider) -> int:
     for case in CASES:
         subject = "octocat" if case.task == "portfolio" else "octo/demo#1"
         question = Question(subject=subject, sources=case.sources)
-        rules, schema, _ = TASKS[case.task]
+        task = TASKS[case.task]
         began = time.monotonic()
         try:
-            done = await provider.complete(rules, build_prompt(question), schema)
+            done = await provider.complete(task.rules, build_prompt(question), task.answer)
         except ApiError as exc:
             problems, detail = [exc.code], ""
         else:

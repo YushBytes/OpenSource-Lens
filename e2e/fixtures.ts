@@ -31,11 +31,15 @@ interface Fixtures {
   ) => Promise<Page>;
 }
 
+/** Another installed Chromium, to test the oldest supported version. */
+export const EXECUTABLE = process.env.LENS_E2E_CHROMIUM;
+
 export const test = base.extend<Fixtures>({
   build: [TEST_BUILD, { option: true }],
   context: async ({ build }, use) => {
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
+      executablePath: EXECUTABLE,
       args: [
         `--disable-extensions-except=${build}`,
         `--load-extension=${build}`,

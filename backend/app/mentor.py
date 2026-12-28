@@ -7,7 +7,9 @@ import re
 import secrets
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
-from datetime import UTC, datetime
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from math import ceil
 from typing import Annotated, Any
 
 from fastapi import APIRouter
@@ -15,9 +17,12 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncConnection
 
-from app.ai import Completion, Provider
-from app.db import ai_usage
+from app.ai import MAX_OUTPUT_TOKENS, Provider
+from app.config import Settings
+from app.db import ai_spending, ai_usage
 from app.errors import ApiError
 from app.services import Services, ServicesDep, SessionDep, limit_api
 
@@ -25,6 +30,10 @@ router = APIRouter(prefix="/mentor", dependencies=[limit_api])
 
 MAX_SOURCES = 12
 MAX_TOTAL_CHARS = 60_000
+# A token is at least one byte, so this many bytes are at most as many tokens.
+MAX_PROMPT_BYTES = 90_000
+# More than the rules and the schema of an answer take.
+MAX_RULES_TOKENS = 8_000
 MAX_ITEMS = 10
 MAX_TEXT_CHARS = 700
 MAX_CITED_LINES = 60
@@ -349,33 +358,65 @@ def check_portfolio(answer: PortfolioAnswer, sources: list[Source]) -> tuple[Por
     return checked, check.removed
 
 
-async def count_request(services: Services, github_id: int) -> None:
-    """Counts before asking, so that a failure can never lead to unlimited cost."""
+def cost(settings: Settings, input_tokens: int, output_tokens: int) -> int:
+    """In millionths of a US dollar."""
+    return ceil(input_tokens * settings.ai_input_price + output_tokens * settings.ai_output_price)
+
+
+async def reserve(services: Services, github_id: int, most: int) -> date:
+    """Counts a request and the most it can cost before asking, so that nothing can exceed a limit.
+
+    A request that fails keeps its reservation, because it may have cost something.
+    """
     settings = services.settings
-    today = datetime.now(UTC).date()
+    now = datetime.now(UTC)
+    today = now.date()
+    month = today.replace(day=1)
+    tomorrow = today + timedelta(days=1)
+    next_month = (month + timedelta(days=32)).replace(day=1)
     async with services.engine.begin() as db:
-        # One at a time, so that simultaneous requests cannot pass the shared limit together.
+        # One at a time, so that simultaneous requests cannot pass a shared limit together.
         await db.execute(text("SELECT pg_advisory_xact_lock(724001)"))
-        rows = (
-            await db.execute(
-                select(ai_usage.c.github_id, ai_usage.c.requests).where(ai_usage.c.day == today)
-            )
-        ).all()
+        rows = await db.execute(
+            select(ai_usage.c.github_id, ai_usage.c.requests).where(ai_usage.c.day == today)
+        )
         used: dict[int, int] = {row.github_id: row.requests for row in rows}
+        days = await db.execute(
+            select(ai_spending.c.day, ai_spending.c.micro_usd).where(ai_spending.c.day >= month)
+        )
+        spent: dict[date, int] = {row.day: row.micro_usd for row in days}
+        until = None
         if (
             used.get(github_id, 0) >= settings.ai_requests_per_day
             or sum(used.values()) >= settings.ai_total_requests_per_day
+            or spent.get(today, 0) + most > settings.ai_usd_per_day * 1_000_000
         ):
-            midnight = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-            wait = 86_400 - int((datetime.now(UTC) - midnight).total_seconds())
-            raise ApiError(429, "ai_limited", "Today's AI requests are used up.", wait)
-        statement = insert(ai_usage).values(github_id=github_id, day=today, requests=1)
+            until = tomorrow
+        if sum(spent.values()) + most > settings.ai_usd_per_month * 1_000_000:
+            until = next_month
+        if until:
+            wait = datetime(until.year, until.month, until.day, tzinfo=UTC) - now
+            seconds = ceil(wait.total_seconds())
+            raise ApiError(429, "ai_limited", "The limit for AI requests is reached.", seconds)
+        count = insert(ai_usage).values(github_id=github_id, day=today, requests=1)
         await db.execute(
-            statement.on_conflict_do_update(
+            count.on_conflict_do_update(
                 index_elements=[ai_usage.c.github_id, ai_usage.c.day],
                 set_={"requests": ai_usage.c.requests + 1},
             )
         )
+        await _spend(db, today, most)
+    return today
+
+
+async def _spend(db: AsyncConnection, day: date, micro_usd: int) -> None:
+    statement = insert(ai_spending).values(day=day, micro_usd=micro_usd)
+    await db.execute(
+        statement.on_conflict_do_update(
+            index_elements=[ai_spending.c.day],
+            set_={"micro_usd": ai_spending.c.micro_usd + micro_usd},
+        )
+    )
 
 
 @router.get("")
@@ -400,49 +441,30 @@ async def describe(services: ServicesDep, session: SessionDep) -> dict[str, Any]
     }
 
 
-type Work = Callable[[Provider, Question], Awaitable[dict[str, Any]]]
+@dataclass(frozen=True)
+class Task[T: BaseModel]:
+    rules: str
+    answer: type[T]
+    check: Callable[[T, list[Source]], tuple[T, int]]
 
 
-async def _explain_issue(provider: Provider, question: Question) -> dict[str, Any]:
-    done = await provider.complete(ISSUE_RULES, build_prompt(question), IssueAnswer)
-    return _describe(provider, done, *check_issue(done.answer, question.sources))
-
-
-async def _explain_pull(provider: Provider, question: Question) -> dict[str, Any]:
-    done = await provider.complete(PULL_RULES, build_prompt(question), PullAnswer)
-    return _describe(provider, done, *check_pull(done.answer, question.sources))
-
-
-async def _draft_portfolio(provider: Provider, question: Question) -> dict[str, Any]:
-    done = await provider.complete(PORTFOLIO_RULES, build_prompt(question), PortfolioAnswer)
-    return _describe(provider, done, *check_portfolio(done.answer, question.sources))
-
-
-def _describe(
-    provider: Provider, done: Completion[Any], answer: BaseModel, removed: int
-) -> dict[str, Any]:
-    return {
-        "answer": answer.model_dump(),
-        "removed": removed,
-        "provider": provider.name,
-        "model": done.model,
-        "input_tokens": done.input_tokens,
-        "output_tokens": done.output_tokens,
-    }
+ISSUE = Task(ISSUE_RULES, IssueAnswer, check_issue)
+PULL = Task(PULL_RULES, PullAnswer, check_pull)
+PORTFOLIO = Task(PORTFOLIO_RULES, PortfolioAnswer, check_portfolio)
 
 
 @router.post("/issue")
 async def explain_issue(
     question: Question, services: ServicesDep, session: SessionDep
 ) -> StreamingResponse:
-    return await _ask(services, session.github_id, question, _explain_issue)
+    return await _ask(services, session.github_id, question, ISSUE)
 
 
 @router.post("/pull")
 async def explain_pull(
     question: Question, services: ServicesDep, session: SessionDep
 ) -> StreamingResponse:
-    return await _ask(services, session.github_id, question, _explain_pull)
+    return await _ask(services, session.github_id, question, PULL)
 
 
 @router.post("/portfolio")
@@ -451,15 +473,20 @@ async def draft_portfolio(
 ) -> StreamingResponse:
     if question.subject.lower() != session.github_login.lower():
         raise ApiError(403, "not_yours", "Drafts are written only about your own account.")
-    return await _ask(services, session.github_id, question, _draft_portfolio)
+    return await _ask(services, session.github_id, question, PORTFOLIO)
 
 
-async def _ask(
-    services: Services, github_id: int, question: Question, work: Work
+async def _ask[T: BaseModel](
+    services: Services, github_id: int, question: Question, task: Task[T]
 ) -> StreamingResponse:
     provider = services.ai
     if not provider:
         raise ApiError(503, "ai_off", "This service has no AI provider.")
+    prompt = build_prompt(question)
+    size = len(prompt.encode())
+    if size > MAX_PROMPT_BYTES:
+        raise ApiError(413, "too_large", "The sources are too long.")
+    most = cost(services.settings, size + MAX_RULES_TOKENS, MAX_OUTPUT_TOKENS)
     now = time.monotonic()
     for account in [a for a, until in services.ai_busy.items() if until <= now]:
         del services.ai_busy[account]
@@ -469,13 +496,38 @@ async def _ask(
         raise ApiError(503, "ai_busy", "Too many people are asking right now.", 15)
     services.ai_busy[github_id] = now + services.settings.ai_timeout_seconds + 10
     try:
-        await count_request(services, github_id)
+        day = await reserve(services, github_id, most)
     except BaseException:
         services.ai_busy.pop(github_id, None)
         raise
-    return StreamingResponse(
-        _answer(services, work(provider, question), github_id), media_type="application/json"
-    )
+    work = _complete(services, provider, question, task, prompt, day, most)
+    return StreamingResponse(_answer(services, work, github_id), media_type="application/json")
+
+
+async def _complete[T: BaseModel](
+    services: Services,
+    provider: Provider,
+    question: Question,
+    task: Task[T],
+    prompt: str,
+    day: date,
+    most: int,
+) -> dict[str, Any]:
+    done = await provider.complete(task.rules, prompt, task.answer)
+    real = cost(services.settings, done.input_tokens, done.output_tokens)
+    # If this fails, the reservation stays, which is more than the real cost.
+    with contextlib.suppress(SQLAlchemyError, OSError):
+        async with services.engine.begin() as db:
+            await _spend(db, day, real - most)
+    answer, removed = task.check(done.answer, question.sources)
+    return {
+        "answer": answer.model_dump(),
+        "removed": removed,
+        "provider": provider.name,
+        "model": done.model,
+        "input_tokens": done.input_tokens,
+        "output_tokens": done.output_tokens,
+    }
 
 
 async def _limit(work: Awaitable[dict[str, Any]], seconds: float) -> dict[str, Any]:

@@ -16,7 +16,8 @@ export default defineConfig({
     name: 'OpenSource Lens',
     // The store refuses a key and gives the extension its own ID. See docs/release/RELEASE.md.
     ...(process.env.LENS_STORE !== '1' && { key: PUBLIC_KEY }),
-    minimum_chrome_version: '123',
+    // The oldest version that the browser tests passed on. See docs/release/RELEASE.md.
+    minimum_chrome_version: '159',
     // Every entry here needs a justification in docs/SECURITY_AND_PRIVACY.md.
     permissions: ['identity', 'storage', 'sidePanel', 'alarms'],
     // Asked for only when someone turns on messages for what they watch.

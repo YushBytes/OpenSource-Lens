@@ -3,7 +3,7 @@ import time
 from collections import Counter
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from cryptography.fernet import InvalidToken
@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.ai import Provider
 from app.config import Settings
-from app.db import ai_usage, login_attempts, sessions
+from app.db import ai_spending, ai_usage, login_attempts, sessions
 from app.errors import ApiError
 from app.github import GitHub
 from app.security import TokenCipher, digest
@@ -65,6 +65,8 @@ class Services:
                 .returning(sessions.c.github_token)
             )
             await db.execute(delete(ai_usage).where(ai_usage.c.day < now.date()))
+            old = now.date() - timedelta(days=62)
+            await db.execute(delete(ai_spending).where(ai_spending.c.day < old))
             tokens = expired.scalars().all()
         for token in tokens:
             try:

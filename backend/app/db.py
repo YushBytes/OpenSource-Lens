@@ -51,6 +51,14 @@ ai_usage = Table(
     Column("requests", Integer, nullable=False),
 )
 
+# What AI requests cost on a day, for everyone together, in millionths of a US dollar.
+ai_spending = Table(
+    "ai_spending",
+    metadata,
+    Column("day", Date, primary_key=True),
+    Column("micro_usd", BigInteger, nullable=False),
+)
+
 
 def create_engine(url: str) -> AsyncEngine:
     # hide_parameters keeps bound values, such as encrypted tokens, out of error messages.

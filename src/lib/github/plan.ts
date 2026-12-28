@@ -32,6 +32,10 @@ export interface Plan {
   digest: string;
 }
 
+/** What the service accepts at most, with room for what it adds. */
+const MAX_SOURCES = 12;
+const MAX_CHARS = 60_000;
+const MAX_BYTES = 80_000;
 const MAX_ISSUE = 10_000;
 const MAX_COMMENT = 2500;
 const MAX_COMMENTS = 3;
@@ -167,11 +171,13 @@ export async function loadPlan(
       );
   });
 
-  const usable = sources.filter((s) => s.text.trim());
+  const fitted = fitSources(
+    sources.filter((s) => s.text.trim()),
+    omitted,
+  );
   return {
     brief,
-    sources: usable,
-    omitted,
+    ...fitted,
     commands: (['setup', 'check'] as const).flatMap((kind) =>
       unique(
         commands.filter((c) => c.kind === kind),
@@ -179,7 +185,7 @@ export async function loadPlan(
       ).slice(0, 6),
     ),
     files: found,
-    digest: await digestOf(usable),
+    digest: await digestOf(fitted.sources),
   };
 }
 
@@ -194,6 +200,43 @@ async function readGuide(
   const [, owner, repo] = new URL(guide.url).pathname.split('/');
   const home = owner && repo ? `repos/${owner}/${repo}` : base;
   return part(client.get(`${home}/contents/${guide.path}`, File, options));
+}
+
+const bytes = (text: string) => new TextEncoder().encode(text).length;
+
+/**
+ * Keeps whole lines from the start, as far as an AI request may go. It counts bytes too, because
+ * text that is not Latin costs several times as much per character.
+ */
+export function fitSources(sources: Source[], omitted: string[]) {
+  let chars = 0;
+  let size = 0;
+  const kept: Source[] = [];
+  const cut: string[] = [];
+  for (const source of sources) {
+    if (kept.length === MAX_SOURCES) {
+      cut.push(`${source.title}: left out`);
+      continue;
+    }
+    const lines = source.text.split('\n');
+    size += bytes(source.title) + 100;
+    let count = 0;
+    for (const [i, line] of lines.entries()) {
+      // The service writes the number, a bar and a space before each line.
+      const more = bytes(line) + String(source.start + i).length + 3;
+      if (chars + line.length + 1 > MAX_CHARS || size + more > MAX_BYTES) break;
+      chars += line.length + 1;
+      size += more;
+      count++;
+    }
+    if (count > 0)
+      kept.push({ ...source, text: lines.slice(0, count).join('\n') });
+    if (count < lines.length)
+      cut.push(
+        `${source.title}: ${count === 0 ? 'left out' : 'only the first part is used'}`,
+      );
+  }
+  return { sources: kept, omitted: [...new Set([...omitted, ...cut])] };
 }
 
 export const digestOf = (sources: Source[]) => sha256(JSON.stringify(sources));

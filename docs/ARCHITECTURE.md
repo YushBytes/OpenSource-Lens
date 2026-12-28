@@ -92,11 +92,11 @@ Off unless the service has a provider and its key. Features use the `Provider` i
 
 - **Grounded.** The answer follows a schema, and `mentor.py` removes what the sources do not support before it is returned.
 - **Optional.** The Plan page is useful without it, and guests lose nothing else.
-- **Limited.** One request at a time per account, daily limits per account and in total, and answers are reused for the rest of the browser session. A failed request counts too, because it may have cost something.
+- **Limited.** One request at a time per account, daily limits per account and in total, a daily and a monthly limit for the cost, reserved before each request, and answers are reused for the rest of the browser session. A failed request counts too, because it may have cost something.
 - **Cancellable.** The service answers with blanks until the result is there, because browsers stop an extension's worker after 30 silent seconds. When the page closes, the connection ends and so does the provider's request.
 - **Measured.** `backend/evals/mentor.py` runs a fixed set of issues, changes and a contribution history, including injection attempts, against the configured provider.
 
-The Anthropic adapter lets Anthropic answer with a fallback model when the first one declines. The page shows the model that answered.
+The adapter asks one model once. When it declines, that is the answer: no other model is asked. [AI providers](AI_PROVIDERS.md) has the comparison and every limit.
 
 ### Why a GitHub App
 

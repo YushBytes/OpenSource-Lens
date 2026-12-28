@@ -123,9 +123,9 @@ export function explainError(error: Pick<LensError, 'code' | 'retryAt'>): {
       };
     case 'ai_limited':
       return {
-        title: 'Today’s AI requests are used up',
+        title: 'The limit for AI requests is reached',
         advice: error.retryAt
-          ? `You can ask again after ${formatClock(error.retryAt)}.`
+          ? `It protects this service from unexpected cost. You can ask again after ${formatDay(error.retryAt)}, ${formatClock(error.retryAt)}.`
           : 'Try again tomorrow.',
       };
     case 'ai_busy':

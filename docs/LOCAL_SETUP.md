@@ -52,13 +52,7 @@ Every page works without AI. To add explanations and drafts, the service needs a
 3. Restart the service with `docker compose up -d --build api`.
 4. To check the quality of the answers, run `uv run python -m evals.mentor` in `backend/`. It sends eight short made-up requests: issues, changes and a contribution history.
 
-| Setting                          | Default           | Meaning                                  |
-| -------------------------------- | ----------------- | ---------------------------------------- |
-| `LENS_AI_MODEL`                  | `claude-opus-5-6` | It requires 30-day data retention        |
-| `LENS_AI_REQUESTS_PER_DAY`       | 20                | Per account                              |
-| `LENS_AI_TOTAL_REQUESTS_PER_DAY` | 200               | For everyone together                    |
-| `LENS_AI_CONCURRENT_REQUESTS`    | 4                 | For everyone together                    |
-| `LENS_AI_TIMEOUT_SECONDS`        | 120               | The extension gives up after 150 seconds |
+The default model is Claude Haiku 5.5, with at most $1 a day and $10 a month. [AI providers](AI_PROVIDERS.md) explains the choice and every limit. One more setting: `LENS_AI_TIMEOUT_SECONDS`, 120 by default. The extension gives up after 150 seconds.
 
 ## Run the service without Docker
 

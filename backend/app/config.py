@@ -31,17 +31,27 @@ class Settings(BaseSettings):
     # AI is off unless a provider and its key are given. Requests cost the owner money.
     ai_provider: Literal["", "anthropic"] = ""
     ai_api_key: SecretStr | None = None
-    ai_model: str = "claude-opus-5-6"
+    ai_model: str = "claude-haiku-5-5"
+    # US dollars per million tokens, which is also millionths of a dollar per token.
+    ai_input_price: float = Field(default=0.10, gt=0)
+    ai_output_price: float = Field(default=0.50, gt=0)
     ai_base_url: str = "https://api.anthropic.com"
     ai_timeout_seconds: float = 120
-    ai_requests_per_day: int = 20
-    ai_total_requests_per_day: int = 200
+    # Per account, and for everyone together. Zero stops all requests.
+    ai_requests_per_day: int = Field(default=10, ge=0)
+    ai_total_requests_per_day: int = Field(default=200, ge=0)
+    ai_usd_per_day: float = Field(default=1, ge=0)
+    ai_usd_per_month: float = Field(default=10, ge=0)
     ai_concurrent_requests: int = 4
 
     @model_validator(mode="after")
     def _require_ai_key(self) -> "Settings":
         if self.ai_provider and not (self.ai_api_key and self.ai_api_key.get_secret_value()):
             raise ValueError("LENS_AI_API_KEY is required when LENS_AI_PROVIDER is set")
+        prices = {"ai_input_price", "ai_output_price"}
+        default = type(self).model_fields["ai_model"].default
+        if self.ai_model != default and not prices <= self.model_fields_set:
+            raise ValueError("another LENS_AI_MODEL needs LENS_AI_INPUT_PRICE and _OUTPUT_PRICE")
         return self
 
     @field_validator("public_url")

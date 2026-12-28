@@ -12,7 +12,7 @@
 
 **Cost.** The software is free. As of December 2026, the smallest shared servers cost roughly 6 euros a month ([example](https://www.hetzner.com/cloud/cost-optimized)). A domain name costs extra. Managed platforms also work if they give a container HTTPS, PostgreSQL and exactly one running instance. Check current prices before you choose; nothing has been bought.
 
-With AI turned on, each request is billed by the provider. With the default model at 4 US dollars per million input tokens and 20 per million output tokens (December 2026), one request costs at most about 0.40 dollars: up to 60,000 characters of sources, taken as 20,000 tokens, and at most 16,000 tokens of answer. The default limit of 200 requests a day then caps the cost at about 80 dollars a day. These are upper bounds from the limits in the code. Typical cost has not been measured, because no provider was connected. Lower `LENS_AI_TOTAL_REQUESTS_PER_DAY` to lower the cap.
+With AI turned on, each request is billed by the provider. The service stops at 1 US dollar a day and 10 a month by default, which you can change in `deploy/.env`. One request can cost at most about 0.014 dollars with the default model. Typical cost has not been measured, because no provider was connected. See [AI providers](../AI_PROVIDERS.md).
 
 ## 1. Create a production GitHub App
 
@@ -83,7 +83,7 @@ A dump contains encrypted tokens. Store it privately and delete it after a day. 
 
 ## Turn on AI explanations (optional)
 
-Set `LENS_AI_PROVIDER=anthropic` and `LENS_AI_API_KEY` in `deploy/.env`, then run `docker compose up -d`. Each request is billed to that key's account. The service stops at 200 requests a day for everyone together, but set a spending limit at the provider as well. [Local setup](../LOCAL_SETUP.md#optional-ai-explanations) explains the key and how to measure answers.
+Set `LENS_AI_PROVIDER=anthropic` and `LENS_AI_API_KEY` in `deploy/.env`, then run `docker compose up -d`. Each request is billed to that key's account. The service stops at the limits in [AI providers](../AI_PROVIDERS.md). Set a spending limit at the provider as well. [Local setup](../LOCAL_SETUP.md#optional-ai-explanations) explains the key and how to measure answers.
 
 ## Rotate secrets
 

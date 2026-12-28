@@ -433,8 +433,15 @@ function api(
   } else if (name === 'moving' && detail.startsWith('issues/')) {
     // Something happens between any two looks.
     looks++;
-    const html_url = 'https://github.com/octo/moving/issues/11';
-    send(200, { ...issue(11), html_url, comments: looks });
+    const number = Number(rest[1]);
+    const html_url = `https://github.com/octo/moving/issues/${String(number)}`;
+    const found = { ...issue(11), number, html_url, comments: looks };
+    // Slow enough to leave a page before the answer comes.
+    if (rest[1] === '12')
+      setTimeout(() => {
+        send(200, found);
+      }, 700);
+    else send(200, found);
   } else if (detail.startsWith('issues/')) {
     send(200, issue(Number(rest[1])));
   } else if (/^pulls\/\d+\/files/.test(detail)) {

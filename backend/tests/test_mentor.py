@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from datetime import date
 from typing import Any
 
+import anthropic
 import httpx
 import httpx2
 import pytest
@@ -11,12 +12,17 @@ from fastapi import FastAPI
 from pydantic import BaseModel, ValidationError
 from sqlalchemy import delete, func, select
 
-from app.ai import AnthropicProvider, Completion
+from app.ai import MAX_OUTPUT_TOKENS, AnthropicProvider, Completion
 from app.config import Settings
-from app.db import ai_usage
-from app.errors import ApiError
+from app.db import ai_spending, ai_usage
+from app.errors import MAX_BODY_BYTES, ApiError
 from app.main import create_app
 from app.mentor import (
+    ISSUE,
+    MAX_PROMPT_BYTES,
+    MAX_RULES_TOKENS,
+    PORTFOLIO,
+    PULL,
     IssueAnswer,
     PortfolioAnswer,
     PullAnswer,
@@ -26,6 +32,7 @@ from app.mentor import (
     check_issue,
     check_portfolio,
     check_pull,
+    reserve,
 )
 from evals.mentor import CASES, evaluate, grade
 from tests.conftest import FakeGitHub, Login
@@ -99,6 +106,7 @@ async def app(settings: Settings, github: FakeGitHub, ai: FakeProvider) -> Async
     async with app.router.lifespan_context(app):
         async with app.state.services.engine.begin() as db:
             await db.execute(delete(ai_usage))
+            await db.execute(delete(ai_spending))
         yield app
 
 
@@ -267,6 +275,95 @@ async def test_pull_requests_share_the_limits(
     assert (await client.post("/mentor/pull", json=QUESTION, headers=headers)).status_code == 429
 
 
+async def spent(app: FastAPI) -> int:
+    async with app.state.services.engine.connect() as db:
+        return int(await db.scalar(select(func.coalesce(func.sum(ai_spending.c.micro_usd), 0))))
+
+
+async def test_the_most_is_reserved_and_the_real_cost_kept(
+    app: FastAPI, client: httpx.AsyncClient, login: Login, ai: FakeProvider
+) -> None:
+    headers = await login.complete()
+    ai.wait = asyncio.Event()
+    asking = asyncio.create_task(client.post("/mentor/issue", json=QUESTION, headers=headers))
+    await ai.started.wait()
+    reserved = await spent(app)
+    assert reserved > (MAX_RULES_TOKENS * 0.1 + MAX_OUTPUT_TOKENS * 0.5)
+    ai.wait.set()
+    assert (await asking).status_code == 200
+    assert await spent(app) == 20  # 100 tokens in, 20 out.
+    # What a failure cost is unknown, so its reservation stays.
+    ai.error = ApiError(502, "ai_failed", "No.")
+    await client.post("/mentor/issue", json=QUESTION, headers=headers)
+    assert await spent(app) == 20 + reserved
+
+
+@pytest.mark.parametrize(
+    ("change", "days"),
+    [
+        ({"ai_usd_per_day": 0.0001}, 1),
+        ({"ai_usd_per_month": 0.0001}, 31),
+        ({"ai_usd_per_month": 0}, 31),
+        ({"ai_total_requests_per_day": 0}, 1),
+    ],
+)
+async def test_the_budget_is_never_exceeded(
+    app: FastAPI,
+    client: httpx.AsyncClient,
+    login: Login,
+    ai: FakeProvider,
+    change: dict[str, float],
+    days: int,
+) -> None:
+    app.state.services.settings = app.state.services.settings.model_copy(update=change)
+    response = await client.post("/mentor/issue", json=QUESTION, headers=await login.complete())
+    assert (response.status_code, response.json()["error"]["code"]) == (429, "ai_limited")
+    assert 0 < int(response.headers["retry-after"]) <= days * 86_400
+    assert not ai.prompts
+    assert await spent(app) == 0
+
+
+async def test_simultaneous_requests_share_one_budget(app: FastAPI) -> None:
+    services = app.state.services
+    services.settings = services.settings.model_copy(
+        update={"ai_total_requests_per_day": 100, "ai_usd_per_day": 0.003}
+    )
+    results = await asyncio.gather(
+        *(reserve(services, account, 1000) for account in range(10)), return_exceptions=True
+    )
+    assert sum(isinstance(r, ApiError) for r in results) == 7
+    assert await spent(app) == 3000
+
+
+async def test_long_text_is_measured_in_bytes(
+    client: httpx.AsyncClient, login: Login, ai: FakeProvider
+) -> None:
+    # Within the limits for characters, but far more tokens than Latin text of that length.
+    sources = [GUIDE.model_dump() | {"text": "\u6f22" * 15_000}] * 3
+    question = QUESTION | {"sources": sources}
+    response = await client.post("/mentor/issue", json=question, headers=await login.complete())
+    assert (response.status_code, response.json()["error"]["code"]) == (413, "too_large")
+    assert not ai.prompts
+
+
+def test_rules_fit_what_is_reserved_for_them() -> None:
+    for task in (ISSUE, PULL, PORTFOLIO):
+        schema = json.dumps(anthropic.transform_schema(task.answer))
+        assert len((task.rules + schema).encode()) < MAX_RULES_TOKENS
+    # Above 100,000 tokens the default model costs five times as much.
+    assert MAX_PROMPT_BYTES + MAX_RULES_TOKENS < 100_000
+
+
+async def test_large_bodies_are_refused_unread(client: httpx.AsyncClient) -> None:
+    async def endless() -> AsyncIterator[bytes]:
+        yield b"x"
+
+    big = await client.post("/mentor/issue", content=b"x" * (MAX_BODY_BYTES + 1))
+    unknown = await client.post("/mentor/issue", content=endless())
+    assert (big.status_code, unknown.status_code) == (413, 413)
+    assert big.json()["error"]["code"] == "too_large"
+
+
 async def test_unexpected_errors_are_not_described(
     client: httpx.AsyncClient, login: Login, ai: FakeProvider
 ) -> None:
@@ -334,13 +431,23 @@ def test_a_provider_needs_a_key(settings: Settings) -> None:
         Settings.model_validate(settings.model_dump() | {"ai_provider": "anthropic"})
 
 
+def test_another_model_needs_its_prices(settings: Settings) -> None:
+    given = settings.model_dump(exclude={"ai_input_price", "ai_output_price"})
+    with pytest.raises(ValidationError, match="LENS_AI_INPUT_PRICE"):
+        Settings.model_validate(given | {"ai_model": "claude-sonnet-5-6"})
+    prices = {"ai_input_price": 2, "ai_output_price": 10}
+    Settings.model_validate(given | {"ai_model": "claude-sonnet-5-6"} | prices)
+
+
 async def test_purges_old_counts(app: FastAPI) -> None:
     services = app.state.services
     async with services.engine.begin() as db:
         await db.execute(ai_usage.insert().values(github_id=1, day=date(2020, 1, 1), requests=1))
+        await db.execute(ai_spending.insert().values(day=date(2020, 1, 1), micro_usd=1))
     await services.purge_expired()
     async with services.engine.connect() as db:
         assert await db.scalar(select(func.count()).select_from(ai_usage)) == 0
+        assert await db.scalar(select(func.count()).select_from(ai_spending)) == 0
 
 
 def message(stop_reason: str = "end_turn", content: str | None = None) -> dict[str, Any]:
@@ -348,7 +455,7 @@ def message(stop_reason: str = "end_turn", content: str | None = None) -> dict[s
         "id": "msg_1",
         "type": "message",
         "role": "assistant",
-        "model": "claude-opus-5-6",
+        "model": "claude-haiku-5-5",
         "content": [{"type": "text", "text": json.dumps(EMPTY) if content is None else content}],
         "stop_reason": stop_reason,
         "stop_sequence": None,
@@ -374,15 +481,17 @@ async def test_the_anthropic_request(settings: Settings, monkeypatch: pytest.Mon
     seen: list[httpx2.Request] = []
     provider = anthropic_provider(settings, 200, message(), seen)
     done = await provider.complete("rules", "prompt", IssueAnswer)
-    assert (done.model, done.input_tokens, done.output_tokens) == ("claude-opus-5-6", 7, 3)
+    assert (done.model, done.input_tokens, done.output_tokens) == ("claude-haiku-5-5", 7, 3)
     [request] = seen
     assert request.url.host == "api.anthropic.com"
     assert request.headers["authorization"] == "Bearer test-key"
     sent = json.loads(request.content)
-    assert sent["model"] == "claude-opus-5-6"
+    assert sent["model"] == "claude-haiku-5-5"
     assert sent["output_config"]["effort"] == "medium"
     assert sent["output_config"]["format"]["type"] == "json_schema"
-    assert sent["fallbacks"] == "default"
+    assert sent["max_tokens"] == MAX_OUTPUT_TOKENS
+    assert "fallbacks" not in sent
+    assert "anthropic-beta" not in request.headers
     assert sent["messages"] == [{"role": "user", "content": "prompt"}]
     assert "tools" not in sent
     await provider.close()
@@ -403,10 +512,13 @@ async def test_the_anthropic_request(settings: Settings, monkeypatch: pytest.Mon
     ],
 )
 async def test_anthropic_failures(settings: Settings, status: int, body: object, code: str) -> None:
-    provider = anthropic_provider(settings, status, body, [])
+    seen: list[httpx2.Request] = []
+    provider = anthropic_provider(settings, status, body, seen)
     with pytest.raises(ApiError) as caught:
         await provider.complete("rules", "prompt", IssueAnswer)
     assert caught.value.code == code
+    # Never a second try, and never another model after a refusal.
+    assert len(seen) == 1
     assert "bad" not in caught.value.message
 
 

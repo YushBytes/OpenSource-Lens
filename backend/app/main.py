@@ -13,7 +13,7 @@ from app import auth, mentor, proxy
 from app.ai import Provider, create_provider
 from app.config import Settings
 from app.db import create_engine
-from app.errors import ApiError, install_error_handlers
+from app.errors import ApiError, BodyLimit, install_error_handlers
 from app.github import GitHub
 from app.observability import configure_logging, install_request_logging
 from app.security import TokenCipher
@@ -63,6 +63,7 @@ def create_app(
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     install_error_handlers(app)
+    app.add_middleware(BodyLimit)
     install_request_logging(app)
     app.add_middleware(
         CORSMiddleware,

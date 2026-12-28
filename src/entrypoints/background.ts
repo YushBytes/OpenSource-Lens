@@ -360,12 +360,13 @@ export default defineBackground(() => {
       nextCheck: await nextCheck(),
       canNotify: await canNotify(),
     }),
-    'watch.add': async ({ target }, signal) => {
+    'watch.add': async ({ target }) => {
       const account = await currentAccount();
       await watch(account, target);
       await plan();
       // The first look is what later ones are compared with. Without it, the next one is the first.
-      await withGitHub(signal, (client, signal) =>
+      // It goes on when the page is left, or changes until the next one would be missed.
+      await withGitHub(AbortSignal.timeout(20_000), (client, signal) =>
         checkWatched(client, account, { signal, limit: 1 }),
       ).catch(() => undefined);
       return null;

@@ -1,7 +1,7 @@
 import { cp, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium, expect, test } from '@playwright/test';
-import { EXTENSION_ID, PRODUCTION_BUILD } from './fixtures';
+import { EXECUTABLE, EXTENSION_ID, PRODUCTION_BUILD } from './fixtures';
 
 const page = (name: string) => `chrome-extension://${EXTENSION_ID}/${name}`;
 
@@ -10,6 +10,7 @@ test('an update keeps saved data and does not greet again, and removal works', a
   await cp(PRODUCTION_BUILD, build, { recursive: true });
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
+    executablePath: EXECUTABLE,
     args: [`--disable-extensions-except=${build}`, `--load-extension=${build}`],
   });
   const greetings = () =>

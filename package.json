@@ -1,6 +1,6 @@
 {
   "name": "opensource-lens",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "description": "An intelligent open-source companion for discovering, understanding and contributing to GitHub projects.",
   "license": "Apache-2.0",

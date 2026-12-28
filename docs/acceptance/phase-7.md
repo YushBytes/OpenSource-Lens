@@ -16,7 +16,7 @@
 - Off by default. The service needs a provider and a key in its environment, and only connected accounts can ask.
 - The service checks every answer: citations must exist, commands and files must stand in the lines they cite, and unknown links are removed. The page says how many parts were removed.
 - A request is counted before the provider is called, so failures cannot lead to unlimited cost.
-- Anthropic may answer with a fallback model when the first one declines. The page shows which model answered.
+- Anthropic may answer with a fallback model when the first one declines. The page shows which model answered. (Removed in 0.7.1 at the owner's request.)
 
 ## Evidence
 

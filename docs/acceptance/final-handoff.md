@@ -1,5 +1,7 @@
 # Final handoff, Phases 3 to 11
 
+> A record of version 0.7.0. The [pre-release report](pre-release.md) for 0.7.1 replaces it.
+
 Written on 2026-12-28 for version 0.7.0. **Nothing has been published, deployed or bought.** The extension is not in any store, and there is no hosted sign-in service.
 
 ## Verdicts

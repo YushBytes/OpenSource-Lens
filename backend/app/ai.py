@@ -10,13 +10,13 @@ from pydantic import BaseModel, ValidationError
 from app.config import Settings
 from app.errors import ApiError
 
-MAX_OUTPUT_TOKENS = 16_000
+# Thinking counts too. Together with the size of a question, this bounds what a request can cost.
+MAX_OUTPUT_TOKENS = 8_000
 
 
 @dataclass(frozen=True)
 class Completion[T: BaseModel]:
     answer: T
-    # The model that answered, which can be a fallback of the one that was asked.
     model: str
     input_tokens: int
     output_tokens: int
@@ -49,7 +49,8 @@ class AnthropicProvider:
             api_key=api_key,
             base_url=settings.ai_base_url,
             timeout=settings.ai_timeout_seconds,
-            max_retries=1,
+            # A second attempt could be billed on top of what was reserved for the first.
+            max_retries=0,
             http_client=httpx2.AsyncClient(transport=transport) if transport else None,
         )
 
@@ -58,7 +59,8 @@ class AnthropicProvider:
     ) -> Completion[T]:
         try:
             # No tools: the text in the prompt comes from strangers and must not cause actions.
-            message = await self._client.beta.messages.create(
+            # No fallback model either: when this one declines, that is the answer.
+            message = await self._client.messages.create(
                 model=self.model,
                 max_tokens=MAX_OUTPUT_TOKENS,
                 output_config={
@@ -70,8 +72,6 @@ class AnthropicProvider:
                 },
                 system=system,
                 messages=[{"role": "user", "content": prompt}],
-                betas=["server-side-fallback-2026-07-01"],
-                fallbacks="default",
             )
         except anthropic.APITimeoutError:
             raise ApiError(504, "ai_timeout", "The AI provider took too long.") from None

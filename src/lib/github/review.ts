@@ -1,7 +1,7 @@
 import type * as v from 'valibot';
 import type { LensErrorData } from '../errors';
 import type { GitHubClient } from './client';
-import { digestOf, sha256, type Source } from './plan';
+import { digestOf, fitSources, sha256, type Source } from './plan';
 import { part, type Part } from './research';
 import {
   ChangedFiles,
@@ -388,7 +388,7 @@ function chooseSources(
         ? '1 changed file is left out'
         : `${String(rest)} changed files are left out`,
     );
-  return { sources, omitted };
+  return fitSources(sources, omitted);
 }
 
 export interface Question {

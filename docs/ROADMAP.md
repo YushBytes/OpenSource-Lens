@@ -1,6 +1,6 @@
 # Roadmap
 
-Each phase is a vertical slice. It ships the interface, logic, storage, integrations, security and tests that its features need. For the owner-authorized autonomous run, follow [Phases 3–11 execution instructions](AUTONOMOUS_PHASES_3_11.md). Proceed after verified engineering gates without per-phase owner approval; external publication, credentials and paid services remain owner-only.
+Each phase is a vertical slice. It ships the interface, logic, storage, integrations, security and tests that its features need. All of them are built. What is left before a release is in the [pre-release report](acceptance/pre-release.md).
 
 | Phase | Outcome                                  | Status                    |
 | ----- | ---------------------------------------- | ------------------------- |
@@ -19,7 +19,7 @@ Each phase is a vertical slice. It ships the interface, logic, storage, integrat
 
 "Ready, not published" means that the engineering is verified and only owner actions remain. They are listed in the [release guide](release/RELEASE.md).
 
-"Built, AI not live-tested" means that everything is built and tested against a stand-in for the AI provider. No provider account was authorized, so answers from a real model have not been judged.
+"Built, AI not live-tested" means that everything is built, tested against a stand-in for the AI provider, and checked with a connected account without AI. Answers from a real model have not been judged, because that costs money. See [AI providers](AI_PROVIDERS.md).
 
 Evidence for each phase is in [acceptance reports](acceptance/).
 

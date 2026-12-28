@@ -2,7 +2,13 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { LensError } from '../errors';
 import { makeIssue, makeRepository } from '../testing';
 import type { GitHubClient } from './client';
-import { excerpts, findCommands, loadPlan, namedFiles } from './plan';
+import {
+  excerpts,
+  findCommands,
+  fitSources,
+  loadPlan,
+  namedFiles,
+} from './plan';
 
 const get = vi.fn();
 const client = { get } as unknown as GitHubClient;
@@ -17,6 +23,40 @@ const file = (path: string, text: string, repo = 'octo/demo') => ({
 
 beforeEach(() => {
   get.mockReset();
+});
+
+it('fits what an AI may receive, also in scripts that need more bytes', () => {
+  const source = (title: string, text: string) => ({
+    title,
+    url: 'https://github.com/octo/demo',
+    lines: true,
+    start: 1,
+    text,
+  });
+  const line = '漢'.repeat(99);
+  const long = Array.from({ length: 150 }, () => line).join('\n');
+  const { sources, omitted } = fitSources(
+    [source('a', long), source('b', long), source('c', long)],
+    ['Comments: not available'],
+  );
+  expect(sources.map((s) => s.title)).toEqual(['a', 'b']);
+  expect(sources[1]?.text.endsWith(line)).toBe(true);
+  const size = new TextEncoder().encode(
+    sources.map((s) => s.text).join(''),
+  ).length;
+  expect(size).toBeGreaterThan(75_000);
+  expect(size).toBeLessThan(80_000);
+  expect(omitted).toEqual([
+    'Comments: not available',
+    'b: only the first part is used',
+    'c: left out',
+  ]);
+
+  const many = Array.from({ length: 21 }, (_, i) => source(String(i), 'x'));
+  expect(fitSources(many, []).sources).toHaveLength(12);
+  expect(fitSources([source('a', '')], []).sources).toHaveLength(1);
+  const latin = fitSources([source('a', 'x\n'.repeat(40_000))], []);
+  expect(latin.sources[0]?.text.length).toBeLessThan(60_000);
 });
 
 it('finds files that a text names in the same repository', () => {

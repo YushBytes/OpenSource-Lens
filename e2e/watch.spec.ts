@@ -62,6 +62,23 @@ test('watches nothing until asked, then shows what changed', async ({
   await expect.poll(timers).toBe(0);
 });
 
+test('remembers the first state even when the page is left at once', async ({
+  open,
+}) => {
+  const page = await open(
+    'dashboard',
+    DESKTOP,
+    '/issue?name=octo%2Fmoving&number=12',
+  );
+  await page.getByRole('button', { name: 'Watch', exact: true }).click();
+  await page.waitForTimeout(250);
+  const inbox = page.url().replace(/#.*/, '#/inbox');
+  await page.goto('about:blank');
+  await page.waitForTimeout(1500);
+  await page.goto(inbox);
+  await expect(page.getByText(/^Checked/)).toBeVisible();
+});
+
 test('opens a long inbox in parts', async ({ open, worker }) => {
   await worker.evaluate(async () => {
     const events = Array.from({ length: 120 }, (_, i) => ({

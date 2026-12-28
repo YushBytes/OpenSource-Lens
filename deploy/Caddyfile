@@ -1,7 +1,7 @@
 {$LENS_HOST} {
 	header Strict-Transport-Security "max-age=31536000"
 	request_body {
-		max_size 64KB
+		max_size 256KB
 	}
 	reverse_proxy api:8000
 }

@@ -23,6 +23,10 @@ services:
       LENS_EXTENSION_IDS: ${LENS_EXTENSION_IDS:?Set it in deploy/.env}
       LENS_AI_PROVIDER: ${LENS_AI_PROVIDER:-}
       LENS_AI_API_KEY: ${LENS_AI_API_KEY:-}
+      LENS_AI_REQUESTS_PER_DAY: ${LENS_AI_REQUESTS_PER_DAY:-10}
+      LENS_AI_TOTAL_REQUESTS_PER_DAY: ${LENS_AI_TOTAL_REQUESTS_PER_DAY:-200}
+      LENS_AI_USD_PER_DAY: ${LENS_AI_USD_PER_DAY:-1}
+      LENS_AI_USD_PER_MONTH: ${LENS_AI_USD_PER_MONTH:-10}
       # Only Caddy can reach this container, and Caddy replaces the header that clients send.
       FORWARDED_ALLOW_IPS: '*'
     read_only: true
