@@ -11,9 +11,9 @@ function applyTheme(theme: Theme) {
 export async function mount(ui: ReactNode) {
   const root = document.getElementById('root');
   if (!root) throw new Error('Page root element is missing');
-  applyTheme((await preferences.getValue()).theme);
   preferences.watch(({ theme }) => {
     applyTheme(theme);
   });
+  applyTheme((await preferences.getValue()).theme);
   createRoot(root).render(<StrictMode>{ui}</StrictMode>);
 }

@@ -145,12 +145,13 @@ const THEME_NAMES: Record<Theme, string> = {
 function ThemeSettings() {
   const [theme, setTheme] = useState<Theme | null>(null);
   useEffect(() => {
+    const stop = preferences.watch((saved) => {
+      setTheme(saved.theme);
+    });
     void preferences.getValue().then((saved) => {
       setTheme(saved.theme);
     });
-    return preferences.watch((saved) => {
-      setTheme(saved.theme);
-    });
+    return stop;
   }, []);
 
   return (
@@ -190,8 +191,8 @@ function DataSettings() {
         setCount(usage.cachedResponses);
       });
     };
-    refresh();
     browser.storage.session.onChanged.addListener(refresh);
+    refresh();
     return () => {
       browser.storage.session.onChanged.removeListener(refresh);
     };

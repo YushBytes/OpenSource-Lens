@@ -25,7 +25,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "build:e2e": "wxt build --mode e2e"
+    "build:e2e": "node --env-file=.env.e2e node_modules/wxt/bin/wxt.mjs build --mode e2e"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^6.0.0",

@@ -34,6 +34,35 @@ test('describes each kind of page and follows in-page navigation', async ({
   ).toBeVisible();
 });
 
+test('notices a tab change while the panel is starting', async ({
+  context,
+  github,
+  open,
+}) => {
+  // Freezes the panel just after its first question about the active tab.
+  await context.addInitScript(() => {
+    if (!location.pathname.endsWith('/sidepanel.html')) return;
+    const query = chrome.tabs.query.bind(chrome.tabs);
+    let asked = false;
+    chrome.tabs.query = (info: Parameters<typeof query>[0]) => {
+      const answer = query(info);
+      if (!asked) {
+        asked = true;
+        console.log('asked');
+        const end = performance.now() + 700;
+        while (performance.now() < end);
+      }
+      return answer;
+    };
+  });
+  const asked = context.waitForEvent('console', (m) => m.text() === 'asked');
+  const opening = open('sidepanel');
+  await asked;
+  await github.bringToFront();
+  const panel = await opening;
+  await expect(panel.getByRole('heading', { name: 'demo' })).toBeVisible();
+});
+
 test('the popup opens the real side panel', async ({
   github,
   open,

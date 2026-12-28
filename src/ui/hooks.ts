@@ -29,8 +29,9 @@ export function useAccount() {
       if ('session' in changes || 'ended' in changes || 'rateLimit' in changes)
         refresh();
     };
-    refresh();
+    // Listen before asking, or a change in between would be missed.
     browser.storage.session.onChanged.addListener(onChange);
+    refresh();
     return () => {
       current = false;
       browser.storage.session.onChanged.removeListener(onChange);
@@ -69,9 +70,10 @@ export function useActivePage(): ActivePage {
           if (current) setAddress(tab?.url ?? null);
         });
     };
-    refresh();
+    // Listen before asking, or a tab change in between would be missed.
     browser.tabs.onActivated.addListener(refresh);
     browser.tabs.onUpdated.addListener(refresh);
+    refresh();
     return () => {
       current = false;
       browser.tabs.onActivated.removeListener(refresh);
