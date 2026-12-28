@@ -9,12 +9,8 @@ import {
 import type { ReactNode } from 'react';
 import type { RepositorySummary } from '@/lib/github/schemas';
 import type { Profile } from '@/lib/library';
-import {
-  askedFor,
-  hasPreferences,
-  type Recommendation,
-  type SignalKind,
-} from '@/lib/recommend';
+import type { IssueSignalKind } from '@/lib/match';
+import { askedFor, hasPreferences, type SignalKind } from '@/lib/recommend';
 import { formatCompact } from './format';
 import { useRequest } from './hooks';
 import { useLibrary } from './library';
@@ -74,24 +70,26 @@ export function SaveButton({
   );
 }
 
-export const SIGNAL_COLORS: Record<SignalKind, string> = {
+export const SIGNAL_COLORS: Record<SignalKind | IssueSignalKind, string> = {
   language: 'bg-lilac',
   interest: 'bg-mint',
   category: 'bg-rose',
   opportunity: 'bg-amber',
   activity: 'bg-azure',
+  free: 'bg-ink',
 };
 
 /** One segment for each kind of thing the person asked for, filled when there is proof of it. */
 export function Evidence({
-  item,
-  profile,
+  asked,
+  signals,
+  label = 'Why this is recommended',
 }: {
-  item: Recommendation;
-  profile: Profile;
+  asked: (SignalKind | IssueSignalKind)[];
+  signals: { kind: SignalKind | IssueSignalKind; reason: string }[];
+  label?: string;
 }) {
-  const asked = askedFor(profile);
-  const found = new Set(item.signals.map(({ kind }) => kind));
+  const found = new Set(signals.map(({ kind }) => kind));
   return (
     <div>
       <div className="flex items-center gap-2.5">
@@ -108,10 +106,10 @@ export function Evidence({
         </p>
       </div>
       <ul
-        aria-label="Why this is recommended"
+        aria-label={label}
         className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-xs"
       >
-        {item.signals.map(({ kind, reason }) => (
+        {signals.map(({ kind, reason }) => (
           <li key={kind} className="flex items-baseline gap-1.5">
             <span
               aria-hidden="true"
@@ -125,7 +123,13 @@ export function Evidence({
   );
 }
 
-function Meta({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
+export function Meta({
+  icon,
+  children,
+}: {
+  icon?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <li className="flex items-center gap-1 [&>svg]:size-3.25">
       {icon}
@@ -296,7 +300,7 @@ function QuickList({
       {items.slice(0, count).map((item) => (
         <li key={item.repository.id}>
           <RepositoryItem repository={item.repository} compact>
-            <Evidence item={item} profile={profile} />
+            <Evidence asked={askedFor(profile)} signals={item.signals} />
           </RepositoryItem>
         </li>
       ))}

@@ -9,10 +9,15 @@ import type {
 } from './github/discover';
 import type { LoadedPage } from './github/load';
 import type { Research } from './github/research';
-import { RepositorySummary } from './github/schemas';
+import {
+  IssueFiltersSchema,
+  type IssueBrief,
+  type IssuePage,
+} from './github/issues';
+import { IssueSummary, RepositorySummary } from './github/schemas';
 import { FiltersSchema } from './github/search';
-import { ProfileSchema, type Library } from './library';
-import { GitHubPageSchema, Name } from './page';
+import { MARKS, ProfileSchema, type Library } from './library';
+import { GitHubPageSchema, IssueNumber, Name } from './page';
 import type { Account } from './session';
 
 /** Everything an extension page can ask the service worker to do. */
@@ -37,10 +42,28 @@ export const MessageSchema = v.variant('type', [
     force: v.boolean(),
   }),
   v.object({ type: v.literal('discover.recommend'), force: v.boolean() }),
+  v.object({
+    type: v.literal('issues.search'),
+    filters: IssueFiltersSchema,
+    force: v.boolean(),
+  }),
+  v.object({
+    type: v.literal('issue.load'),
+    owner: Name,
+    repo: Name,
+    number: IssueNumber,
+    force: v.boolean(),
+  }),
   v.object({ type: v.literal('discover.suggest') }),
   v.object({ type: v.literal('library.get') }),
   v.object({ type: v.literal('library.save'), repository: RepositorySummary }),
   v.object({ type: v.literal('library.remove'), id: v.number() }),
+  v.object({
+    type: v.literal('library.markIssue'),
+    issue: IssueSummary,
+    repository: v.string(),
+    mark: v.nullable(v.picklist(MARKS)),
+  }),
   v.object({
     type: v.literal('library.setProfile'),
     profile: v.nullable(ProfileSchema),
@@ -66,11 +89,15 @@ export interface Replies {
   /** `null` until there are preferences to work from. */
   'discover.recommend': Recommendations | null;
   'discover.suggest': Suggestion;
+  /** `null` when the chosen scope has no repositories to search yet. */
+  'issues.search': IssuePage | null;
+  'issue.load': IssueBrief;
   'library.get': Library & {
     elsewhere: { guest: number; accounts: number };
   };
   'library.save': null;
   'library.remove': null;
+  'library.markIssue': null;
   'library.setProfile': null;
   'library.importGuest': null;
   'data.usage': { cachedResponses: number };

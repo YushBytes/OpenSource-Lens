@@ -133,7 +133,7 @@ function ForYou({ scope, profile }: { scope: string; profile: Profile }) {
           <li key={item.repository.id}>
             <Panel className="h-full">
               <RepositoryItem repository={item.repository}>
-                <Evidence item={item} profile={profile} />
+                <Evidence asked={askedFor(profile)} signals={item.signals} />
               </RepositoryItem>
             </Panel>
           </li>

@@ -2,7 +2,7 @@ import * as v from 'valibot';
 import { browser } from 'wxt/browser';
 import { LensError } from './errors';
 import { Language, Topic } from './github/search';
-import { RepositorySummary } from './github/schemas';
+import { IssueSummary, RepositorySummary } from './github/schemas';
 import { CATEGORIES, type Category } from './topics';
 
 /**
@@ -59,26 +59,46 @@ const SavedSchema = v.object({
 });
 export type SavedRepository = v.InferOutput<typeof SavedSchema>;
 
+export const MARKS = ['saved', 'ignored'] as const;
+const MarkedIssueSchema = v.object({
+  issue: IssueSummary,
+  /** `owner/name` */
+  repository: v.string(),
+  mark: v.picklist(MARKS),
+  markedAt: v.number(),
+});
+export type MarkedIssue = v.InferOutput<typeof MarkedIssueSchema>;
+
 export interface Library {
   /** Newest first. */
   saved: SavedRepository[];
+  /** Issues kept for later or hidden from results, newest first. */
+  issues: MarkedIssue[];
   profile: Profile | null;
 }
+
+/** One damaged entry must not hide the rest of the collection. */
+const readEach = <S extends v.GenericSchema>(schema: S, items: unknown[]) =>
+  items.flatMap((item): v.InferOutput<S>[] => {
+    const entry = v.safeParse(schema, item);
+    return entry.success ? [entry.output] : [];
+  });
 
 export async function readLibrary(account: string): Promise<Library> {
   const key = LIBRARY_KEY + account;
   const stored = v.safeParse(
-    v.object({ saved: v.array(v.unknown()), profile: v.unknown() }),
+    v.object({
+      saved: v.array(v.unknown()),
+      issues: v.optional(v.array(v.unknown()), []),
+      profile: v.unknown(),
+    }),
     (await browser.storage.local.get(key))[key],
   );
-  if (!stored.success) return { saved: [], profile: null };
+  if (!stored.success) return { saved: [], issues: [], profile: null };
   const profile = v.safeParse(ProfileSchema, stored.output.profile);
   return {
-    // One damaged entry must not hide the rest of the collection.
-    saved: stored.output.saved.flatMap((item) => {
-      const entry = v.safeParse(SavedSchema, item);
-      return entry.success ? [entry.output] : [];
-    }),
+    saved: readEach(SavedSchema, stored.output.saved),
+    issues: readEach(MarkedIssueSchema, stored.output.issues),
     profile: profile.success ? profile.output : null,
   };
 }
@@ -109,7 +129,10 @@ function update(account: string, change: (library: Library) => Library) {
   const next = writing.then(async () => {
     const library = change(await readLibrary(account));
     const key = LIBRARY_KEY + account;
-    if (library.saved.length === 0 && library.profile === null) {
+    const empty =
+      library.saved.length + library.issues.length === 0 &&
+      library.profile === null;
+    if (empty) {
       await browser.storage.local.remove(key);
     } else {
       await browser.storage.local.set({ [key]: library });
@@ -127,12 +150,12 @@ export const saveRepository = (
   repository: v.InferOutput<typeof RepositorySummary>,
   savedAt = Date.now(),
 ) =>
-  update(account, ({ saved, profile }) => {
+  update(account, ({ saved, ...library }) => {
     // GitHub's ID survives renames and transfers, so it is what identifies a duplicate.
     const others = saved.filter((s) => s.repository.id !== repository.id);
     if (others.length >= MAX_SAVED) throw new LensError('library_full');
     return {
-      profile,
+      ...library,
       saved: [{ repository, savedAt }, ...others].sort(
         (a, b) => b.savedAt - a.savedAt,
       ),
@@ -140,19 +163,47 @@ export const saveRepository = (
   });
 
 export const removeRepository = (account: string, id: number) =>
-  update(account, ({ saved, profile }) => ({
-    profile,
+  update(account, ({ saved, ...library }) => ({
+    ...library,
     saved: saved.filter((s) => s.repository.id !== id),
   }));
+
+/** Saves or hides an issue. `null` forgets it. */
+export const markIssue = (
+  account: string,
+  entry: Pick<MarkedIssue, 'issue' | 'repository'>,
+  mark: MarkedIssue['mark'] | null,
+  markedAt = Date.now(),
+) =>
+  update(account, ({ issues, ...library }) => {
+    const others = issues.filter((i) => i.issue.id !== entry.issue.id);
+    const alike = others.filter((i) => i.mark === mark);
+    if (mark === 'saved' && alike.length >= MAX_SAVED)
+      throw new LensError('library_full');
+    // Hiding never fails: the oldest hidden issue makes room.
+    const dropped = alike.length >= MAX_SAVED ? alike.at(-1) : null;
+    return {
+      ...library,
+      issues: [
+        ...(mark ? [{ ...entry, mark, markedAt }] : []),
+        ...others.filter((i) => i !== dropped),
+      ],
+    };
+  });
 
 /** Copies what was saved as a guest. Nothing already in the account is replaced. */
 export async function importGuest(account: string) {
   const guest = await readLibrary('guest');
-  await update(account, ({ saved, profile }) => {
+  await update(account, ({ saved, issues, profile }) => {
     const known = new Set(saved.map((s) => s.repository.id));
+    const marked = new Set(issues.map((i) => i.issue.id));
     const added = guest.saved.filter((s) => !known.has(s.repository.id));
     return {
       profile: profile ?? guest.profile,
+      issues: [
+        ...issues,
+        ...guest.issues.filter((i) => !marked.has(i.issue.id)),
+      ].slice(0, 2 * MAX_SAVED),
       saved: [...saved, ...added]
         .sort((a, b) => b.savedAt - a.savedAt)
         .slice(0, MAX_SAVED),

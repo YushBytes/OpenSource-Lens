@@ -27,7 +27,7 @@ test('recommends repositories with reasons, from preferences alone', async ({
   await expect(coverage.getByRole('listitem')).toHaveCount(4);
   await expect(
     home.getByRole('link', { name: 'Find a first issue' }),
-  ).toHaveAttribute('href', /language=Rust.*first=1/);
+  ).toHaveAttribute('href', '#/issues');
   const order = await names(home).allTextContents();
 
   // Kept on disk, and ranked the same way again.
@@ -265,6 +265,8 @@ for (const theme of ['light', 'dark'] as const) {
       .first()
       .click();
     for (const [link, ready] of [
+      ['Issues', 'Results'],
+      ['Research', 'Choose a repository'],
       ['Discover', 'For you'],
       ['Search', 'Filters'],
       ['Saved', 'Your collection'],

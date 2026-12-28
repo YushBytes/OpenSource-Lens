@@ -11,7 +11,7 @@ import {
 import { browser } from 'wxt/browser';
 import { LensError } from '@/lib/errors';
 import type { RepositorySummary } from '@/lib/github/schemas';
-import { LIBRARY_KEY, type Profile } from '@/lib/library';
+import { LIBRARY_KEY, type MarkedIssue, type Profile } from '@/lib/library';
 import { send, type Replies } from '@/lib/messages';
 import { explainError } from './format';
 import { TextButton } from './parts';
@@ -26,6 +26,11 @@ interface LibraryControls {
   library: Replies['library.get'] | null;
   save: (repository: RepositorySummary) => void;
   remove: (repository: RepositorySummary) => void;
+  /** Keeps an issue, hides it from results, or forgets it. Each can be undone from its message. */
+  markIssue: (
+    entry: Pick<MarkedIssue, 'issue' | 'repository'>,
+    mark: MarkedIssue['mark'] | null,
+  ) => void;
   setProfile: (profile: Profile | null) => Promise<boolean>;
   importGuest: () => void;
   notify: (toast: Toast) => void;
@@ -117,6 +122,26 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
             undo: () => void run({ type: 'library.save', repository }),
           },
         ),
+      markIssue: ({ issue, repository }, mark) => {
+        const before =
+          library?.issues.find((i) => i.issue.id === issue.id)?.mark ?? null;
+        const message = {
+          type: 'library.markIssue' as const,
+          issue,
+          repository,
+        };
+        void run(
+          { ...message, mark },
+          {
+            text: {
+              saved: 'Issue saved',
+              ignored: 'Issue hidden from your results',
+              null: 'Issue removed from your list',
+            }[mark ?? 'null'],
+            undo: () => void run({ ...message, mark: before }),
+          },
+        );
+      },
       setProfile: (profile) => run({ type: 'library.setProfile', profile }),
       importGuest: () =>
         void run(

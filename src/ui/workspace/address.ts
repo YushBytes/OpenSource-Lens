@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser';
+import { NO_ISSUE_FILTERS, toIssueParams } from '@/lib/github/issues';
 
 /** The address of a workspace page, for links from other parts of the extension. */
 export const workspaceUrl = (path: string) =>
@@ -6,3 +7,15 @@ export const workspaceUrl = (path: string) =>
 
 export const researchPath = (name: string) =>
   `/repo?${new URLSearchParams({ name }).toString()}`;
+
+export const issuePath = (repository: string, number: number) =>
+  `/issue?${new URLSearchParams({ name: repository, number: String(number) }).toString()}`;
+
+/** Issues for newcomers in one repository. */
+export const repositoryIssuesPath = (repo: string) =>
+  `/issues?${toIssueParams({
+    ...NO_ISSUE_FILTERS,
+    scope: 'repo',
+    repo,
+    labels: ['good first issue', 'help wanted'],
+  }).toString()}`;

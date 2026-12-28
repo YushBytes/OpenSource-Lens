@@ -51,3 +51,21 @@ Every kind counts the same. We have no evidence that one matters more, so there 
 - "Good first issue" means that the label exists on an open issue. The issue may already be taken.
 - Recent pushes show activity. They do not show whether maintainers answer newcomers.
 - Issue labels appear in the reasons only when a search required them, so a card may list one label when the project has both.
+
+## Issues
+
+Issue matching follows the same rules, in `src/lib/match.ts` and `src/lib/github/issues.ts`. The search filters choose the candidates. Each one is then checked against:
+
+| Match        | Proof                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------ |
+| Language     | Its project is mainly written in one of your languages                                     |
+| Interests    | One of your interests is a topic of the project, a label, or a whole word in the title     |
+| Contributing | A label asks for outside help, such as `good first issue`, `help wanted` or `up-for-grabs` |
+| Free         | It is open and nobody is assigned                                                          |
+| Activity     | It was updated in the past 30 days                                                         |
+
+The order is: most kinds of match, most interests matched, latest update, then issue ID. "Best match" compares the 50 most recently updated issues of each search and shows at most 3 per project, so that one busy project cannot fill the page. The page says how many were left out.
+
+- **Difficulty** is shown only when a label states it. Otherwise it is "not stated"; it is never guessed.
+- **Free** is not a promise. Before you start, the issue page also shows linked pull requests and comments that read like an offer to do the work. That recognition is by phrase, in English, and quotes the comment.
+- Hidden issues never appear. Someone else's comments, popularity and stars do not affect the order.

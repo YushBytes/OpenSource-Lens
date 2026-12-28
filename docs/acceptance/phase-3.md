@@ -42,3 +42,7 @@ Screenshots, live data: [ripgrep, dark](images/phase-3-research-dark.png), [jest
 - GitHub sometimes needs a moment to count commits. The page then says so and offers a refresh.
 - Requirements are recognized in English only.
 - Not checked with a live signed-in account. The same requests pass through the sign-in service in the backend tests.
+
+## Commit and hosted CI
+
+Commit `c70c57b3995038d33d44c6c76fe0e851e8b10157`. All three hosted jobs passed: [run 52248410866](https://github.com/YushBytes/OpenSource-Lens/actions/runs/52248410866).

@@ -8,11 +8,13 @@ import {
   searchLimitItem,
 } from '@/lib/github/client';
 import { recommend, search, suggestProfile } from '@/lib/github/discover';
+import { loadIssue, searchIssues } from '@/lib/github/issues';
 import { loadPage } from '@/lib/github/load';
 import { research } from '@/lib/github/research';
 import {
   countElsewhere,
   importGuest,
+  markIssue,
   readLibrary,
   removeRepository,
   saveProfile,
@@ -32,6 +34,8 @@ import {
 /** Searches per refresh. Guests get 10 a minute from GitHub, connected accounts 30. */
 const GUEST_SEARCHES = 4;
 const ACCOUNT_SEARCHES = 8;
+const searchesFor = (account: string) =>
+  account === 'guest' ? GUEST_SEARCHES : ACCOUNT_SEARCHES;
 
 /** Runs a request as the current account, and stops it if the account changes meanwhile. */
 async function withGitHub<T>(
@@ -83,11 +87,45 @@ export default defineBackground(() => {
       const account = await currentAccount();
       const { profile } = await readLibrary(account);
       if (!hasPreferences(profile)) return null;
-      const limit = account === 'guest' ? GUEST_SEARCHES : ACCOUNT_SEARCHES;
       return withGitHub(signal, (client, signal) =>
-        recommend(client, profile, limit, { signal, force }),
+        recommend(client, profile, searchesFor(account), { signal, force }),
       );
     },
+    'issues.search': async ({ filters, force }, signal) => {
+      const account = await currentAccount();
+      const { profile, saved, issues } = await readLibrary(account);
+      const ignored = new Set(
+        issues.filter((i) => i.mark === 'ignored').map((i) => i.issue.id),
+      );
+      return withGitHub(signal, async (client, signal) => {
+        const known =
+          filters.scope === 'saved'
+            ? saved.map((s) => s.repository)
+            : filters.scope !== 'recommended'
+              ? null
+              : hasPreferences(profile)
+                ? (
+                    await recommend(client, profile, searchesFor(account), {
+                      signal,
+                      force: false,
+                    })
+                  ).items.map((item) => item.repository)
+                : [];
+        if (known?.length === 0 || (filters.scope === 'repo' && !filters.repo))
+          return null;
+        return searchIssues(client, filters, {
+          signal,
+          force,
+          known,
+          profile,
+          ignored,
+        });
+      });
+    },
+    'issue.load': (issue, signal) =>
+      withGitHub(signal, (client, signal) =>
+        loadIssue(client, issue, { signal, force: issue.force }),
+      ),
     'discover.suggest': async (_, signal) => {
       const account = await getAccount();
       if (account.status !== 'connected')
@@ -109,6 +147,10 @@ export default defineBackground(() => {
     },
     'library.remove': async ({ id }) => {
       await removeRepository(await currentAccount(), id);
+      return null;
+    },
+    'library.markIssue': async ({ issue, repository, mark }) => {
+      await markIssue(await currentAccount(), { issue, repository }, mark);
       return null;
     },
     'library.setProfile': async ({ profile }) => {

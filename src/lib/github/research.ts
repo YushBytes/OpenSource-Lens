@@ -151,7 +151,7 @@ const map = <T extends object, U>(
 ): Part<U> => (typeof value === 'string' ? value : change(value));
 
 /** Like `optional`, but says whether GitHub answered that there is nothing. */
-async function part<T>(
+export async function part<T>(
   request: Promise<Fetched<T>>,
 ): Promise<Part<Fetched<T>>> {
   try {

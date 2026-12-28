@@ -1,5 +1,6 @@
 import {
   Bookmark,
+  CircleDot,
   Compass,
   Microscope,
   Search as SearchIcon,
@@ -13,7 +14,9 @@ import { hasPreferences } from '@/lib/recommend';
 import { navigate, useAccount, useHash, type AccountControls } from '../hooks';
 import { useLibrary } from '../library';
 import { LinkButton, Mark, Tooltip } from '../parts';
-import { firstIssues, Home } from './Home';
+import { Home } from './Home';
+import { IssuePage } from './IssuePage';
+import { IssuesPage } from './IssuesPage';
 import { Preferences } from './Preferences';
 import { ResearchPage } from './ResearchPage';
 import { Saved } from './Saved';
@@ -24,12 +27,16 @@ import { Settings } from './Settings';
 const PAGES = {
   '/': { name: 'Discover', icon: Compass },
   '/search': { name: 'Search', icon: SearchIcon },
+  '/issues': { name: 'Issues', icon: CircleDot },
+  '/issue': { name: 'Issue', icon: CircleDot },
   '/repo': { name: 'Research', icon: Microscope },
   '/saved': { name: 'Saved', icon: Bookmark },
   '/preferences': { name: 'Preferences', icon: SlidersHorizontal },
   '/settings': { name: 'Settings', icon: SettingsIcon },
 } satisfies Record<string, { name: string; icon: LucideIcon }>;
 type Path = keyof typeof PAGES;
+/** Pages reached from another page, which stays marked in the rail. */
+const PARENTS: Partial<Record<Path, Path>> = { '/issue': '/issues' };
 
 /** The full-page part of the extension. The options page opens it at Settings. */
 export function Workspace({ start }: { start: Path }) {
@@ -87,6 +94,14 @@ export function Workspace({ start }: { start: Path }) {
                     limit={controls.state?.searchLimit ?? null}
                   />
                 )}
+                {page === '/issues' && (
+                  <IssuesPage
+                    scope={scope}
+                    query={query}
+                    limit={controls.state?.searchLimit ?? null}
+                  />
+                )}
+                {page === '/issue' && <IssuePage scope={scope} query={query} />}
                 {page === '/repo' && (
                   <ResearchPage scope={scope} query={query} />
                 )}
@@ -110,14 +125,20 @@ function Rail({ page }: { page: Path }) {
   return (
     <nav
       aria-label="Workspace"
-      className="sticky top-0 z-30 flex items-center gap-1 bg-rail px-3 py-2 text-on-rail sm:h-dvh sm:w-17 sm:flex-col sm:px-0 sm:py-5"
+      className="sticky top-0 z-30 flex items-center gap-1 bg-rail px-3 py-2 max-sm:overflow-x-auto max-sm:[scrollbar-width:none] text-on-rail sm:h-dvh sm:w-17 sm:flex-col sm:px-0 sm:py-5"
     >
-      <span className="mr-3 [--color-action:white] [--color-on-action:#141516] sm:mr-0 sm:mb-6">
+      <span className="mr-3 max-sm:hidden [--color-action:white] [--color-on-action:#141516] sm:mr-0 sm:mb-6">
         <Mark className="size-8 sm:size-9" />
       </span>
-      {(Object.keys(PAGES) as Path[]).map((path) => (
-        <RailLink key={path} path={path} current={path === page} />
-      ))}
+      {(Object.keys(PAGES) as Path[])
+        .filter((path) => !PARENTS[path])
+        .map((path) => (
+          <RailLink
+            key={path}
+            path={path}
+            current={path === (PARENTS[page] ?? page)}
+          />
+        ))}
     </nav>
   );
 }
@@ -168,7 +189,7 @@ function FirstIssueLink() {
     <LinkButton
       look="primary"
       size="md"
-      href={`#/search?${toParams(firstIssues(profile)).toString()}`}
+      href="#/issues"
       className="max-sm:hidden"
     >
       Find a first issue

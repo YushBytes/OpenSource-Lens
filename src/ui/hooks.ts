@@ -90,7 +90,9 @@ type Request = Extract<
       | 'page.load'
       | 'repository.research'
       | 'discover.search'
-      | 'discover.recommend';
+      | 'discover.recommend'
+      | 'issues.search'
+      | 'issue.load';
   }
 >;
 type Value<T extends Request> = Replies[T['type']];

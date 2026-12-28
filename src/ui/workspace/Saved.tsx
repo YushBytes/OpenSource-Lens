@@ -1,7 +1,17 @@
 import { useState } from 'react';
 import { formatCount } from '../format';
 import { useLibrary } from '../library';
-import { Ago, EmptyState, Loading, Panel, Select } from '../parts';
+import { ChipOption, OptionGroup } from '../fields';
+import {
+  Ago,
+  EmptyState,
+  LinkButton,
+  Loading,
+  Panel,
+  Select,
+  Tabs,
+} from '../parts';
+import { IssueItem } from './IssuesPage';
 import { NothingSaved, RepositoryItem, SavedElsewhere } from '../Repositories';
 
 const SORTS = {
@@ -11,7 +21,82 @@ const SORTS = {
   pushed: 'Last push',
 };
 
+const TABS = { repositories: 'Repositories', issues: 'Issues' };
+
 export function Saved({ guest }: { guest: boolean }) {
+  const [tab, setTab] = useState<keyof typeof TABS>('repositories');
+  return (
+    <Tabs
+      label="Saved"
+      tabs={TABS}
+      selected={tab}
+      onSelect={setTab}
+      className="mb-4 max-w-xs"
+    >
+      {tab === 'issues' ? <SavedIssues /> : <SavedRepositories guest={guest} />}
+    </Tabs>
+  );
+}
+
+function SavedIssues() {
+  const { library } = useLibrary();
+  const [mark, setMark] = useState<'saved' | 'ignored'>('saved');
+  if (!library) {
+    return (
+      <Panel>
+        <Loading label="Reading saved issues" rows={4} />
+      </Panel>
+    );
+  }
+  const shown = library.issues.filter((i) => i.mark === mark);
+  return (
+    <Panel>
+      <h2 className="sr-only">Your issues</h2>
+      <div className="border-b border-line p-4">
+        <OptionGroup legend="Show">
+          {(['saved', 'ignored'] as const).map((key) => (
+            <ChipOption
+              key={key}
+              type="radio"
+              name="mark"
+              checked={mark === key}
+              onChange={() => {
+                setMark(key);
+              }}
+            >
+              {key === 'saved' ? 'Saved issues' : 'Hidden issues'}
+            </ChipOption>
+          ))}
+        </OptionGroup>
+      </div>
+      {shown.length === 0 ? (
+        <EmptyState
+          title={mark === 'saved' ? 'No saved issues' : 'No hidden issues'}
+          action={<LinkButton href="#/issues">Find issues</LinkButton>}
+        >
+          {mark === 'saved'
+            ? 'Save an issue from the results to come back to it here.'
+            : 'Issues you mark as not for you are listed here, so you can bring them back.'}
+        </EmptyState>
+      ) : (
+        <ul className="divide-y divide-line">
+          {shown.map(({ issue, repository, markedAt }) => (
+            <li key={issue.id}>
+              <IssueItem issue={issue} repository={repository}>
+                <p className="text-xs text-muted">
+                  {mark === 'saved' ? 'Saved' : 'Hidden'}{' '}
+                  <Ago time={markedAt} />. Its status may have changed since.
+                </p>
+              </IssueItem>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+function SavedRepositories({ guest }: { guest: boolean }) {
   const { library } = useLibrary();
   const [text, setText] = useState('');
   const [language, setLanguage] = useState('');

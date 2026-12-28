@@ -158,8 +158,34 @@ const Conversation = {
 
 export const Issue = v.object({
   ...Conversation,
+  id: Count,
+  body: v.nullish(v.string(), null),
   state_reason: v.nullish(v.string(), null),
 });
+
+/** Events and comments of an issue. Which fields are present depends on the kind of event. */
+export const Timeline = v.array(
+  v.object({
+    event: v.optional(v.string()),
+    created_at: v.nullish(Time),
+    html_url: v.nullish(v.string()),
+    author_association: v.nullish(v.string()),
+    user: v.nullish(v.object({ login: v.string() })),
+    body: v.nullish(v.string()),
+    source: v.nullish(
+      v.object({
+        issue: v.nullish(
+          v.object({
+            title: v.string(),
+            html_url: GitHubUrl,
+            state: v.picklist(['open', 'closed']),
+            pull_request: v.nullish(v.object({ merged_at: v.nullish(Time) })),
+          }),
+        ),
+      }),
+    ),
+  }),
+);
 
 export const PullRequest = v.object({
   ...Conversation,

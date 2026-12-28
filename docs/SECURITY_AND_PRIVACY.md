@@ -11,17 +11,19 @@
 
 Chrome describes the last one as "Read and change your data on github.com", because it has no narrower wording. A test fails if the built manifest gains any other access.
 
-| Destination                     | When                                       | What is sent                                                             |
-| ------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------ |
-| `api.github.com`                | Guest opens the extension on a GitHub page | The public page's owner, name and number                                 |
-| `api.github.com`                | Guest opens the Research page              | The repository's owner and name                                          |
-| `api.github.com`                | Guest searches or opens recommendations    | Search words, filters and the languages and topics chosen as preferences |
-| `avatars.githubusercontent.com` | An avatar is shown                         | The image request                                                        |
-| The sign-in service             | Only after choosing to connect             | The same requests, with a session token                                  |
+| Destination                     | When                                       | What is sent                                                                                            |
+| ------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `api.github.com`                | Guest opens the extension on a GitHub page | The public page's owner, name and number                                                                |
+| `api.github.com`                | Guest opens the Research page              | The repository's owner and name                                                                         |
+| `api.github.com`                | Guest searches or opens recommendations    | Search words, filters and the languages and topics chosen as preferences                                |
+| `api.github.com`                | Guest looks for issues or opens one        | Search words, filters, the names of saved or recommended repositories searched, and the issue's address |
+| `avatars.githubusercontent.com` | An avatar is shown                         | The image request                                                                                       |
+| The sign-in service             | Only after choosing to connect             | The same requests, with a session token                                                                 |
 
 | Stored data                                  | Where              | Kept until                                               |
 | -------------------------------------------- | ------------------ | -------------------------------------------------------- |
 | Theme                                        | Browser, on disk   | Deleted in settings or the extension is removed          |
+| Up to 500 saved and 500 hidden issues        | Browser, on disk   | Deleted by the user or the extension is removed          |
 | Preferences and up to 500 saved repositories | Browser, on disk   | Deleted by the user or the extension is removed          |
 | Session token, GitHub login and ID           | Browser, in memory | Disconnect, expiry (8 hours at most) or browser restart  |
 | Cached public responses                      | Browser, in memory | 24 hours, 150 entries, account change or browser restart |

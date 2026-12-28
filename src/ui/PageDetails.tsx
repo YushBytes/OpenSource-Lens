@@ -21,7 +21,12 @@ import {
   Unavailable,
 } from './parts';
 import { SaveButton } from './Repositories';
-import { researchPath, workspaceUrl } from './workspace/address';
+import {
+  issuePath,
+  repositoryIssuesPath,
+  researchPath,
+  workspaceUrl,
+} from './workspace/address';
 
 interface Summary {
   context: ReactNode;
@@ -207,9 +212,8 @@ function RepositoryActions({ data }: { data: RepositoryData }) {
       {repository.has_issues && !repository.archived && (
         <LinkButton
           look="primary"
-          href={`${repository.html_url}/contribute`}
+          href={workspaceUrl(repositoryIssuesPath(repository.full_name))}
           target="_blank"
-          rel="noreferrer"
         >
           Find a first issue
         </LinkButton>
@@ -249,6 +253,18 @@ export function PageDetails({ data }: { data: PageData }) {
       <Panel>
         <PageHeading data={data}>
           {data.kind === 'repository' && <RepositoryActions data={data} />}
+          {data.kind === 'issue' && (
+            <LinkButton
+              look="primary"
+              className="mt-3.5"
+              href={workspaceUrl(
+                issuePath(repositoryOf(data.issue.html_url), data.issue.number),
+              )}
+              target="_blank"
+            >
+              Should I take this?
+            </LinkButton>
+          )}
         </PageHeading>
       </Panel>
       {data.kind === 'repository' && <RepositoryDetails data={data} />}
@@ -584,5 +600,5 @@ const isOpen = (data: PageData) =>
 const listNames = (people: { login: string }[]) =>
   people.map(({ login }) => login).join(', ') || null;
 
-const repositoryOf = (url: string) =>
+export const repositoryOf = (url: string) =>
   new URL(url).pathname.split('/').slice(1, 3).join('/');

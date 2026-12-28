@@ -26,6 +26,7 @@ _REPOSITORY = "|".join(
         "stats/participation",
         f"contents/{_FILE}",
         r"(?:issues|pulls)(?:/\d{1,10})?",
+        r"issues/\d{1,10}/timeline",
     )
 )
 ALLOWED_PATH = re.compile(

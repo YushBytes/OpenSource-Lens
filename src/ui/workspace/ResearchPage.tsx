@@ -33,7 +33,7 @@ import {
   WeekBars,
 } from '../parts';
 import { SaveButton } from '../Repositories';
-import { researchPath } from './address';
+import { issuePath, repositoryIssuesPath, researchPath } from './address';
 
 /** Accepts a full address or `owner/name`. */
 export function parseRepository(text: string): string | null {
@@ -226,6 +226,13 @@ function Report({
               Open on GitHub
             </LinkButton>
             <SaveButton repository={repository} labelled />
+            {repository.has_issues && (
+              <LinkButton
+                href={`#${repositoryIssuesPath(repository.full_name)}`}
+              >
+                Find an issue
+              </LinkButton>
+            )}
             <p className="ml-auto text-xs text-muted">
               Read from GitHub <Ago time={data.fetchedAt} />.{' '}
               <TextButton onClick={onRefresh} disabled={refreshing}>
@@ -424,7 +431,7 @@ function Item({
   );
 }
 
-function Requirements({
+export function Requirements({
   guide,
 }: {
   guide: Exclude<Research['contributing'], string>;
@@ -632,9 +639,7 @@ function Starters({ data }: { data: Research }) {
             {starters.issues.map((issue) => (
               <li key={issue.id} className="border-t border-line py-2">
                 <a
-                  href={issue.html_url}
-                  target="_blank"
-                  rel="noreferrer"
+                  href={`#${issuePath(repository.full_name, issue.number)}`}
                   className="rounded-sm font-medium wrap-anywhere hover:underline"
                 >
                   {issue.title}

@@ -5,13 +5,14 @@ import {
   EMPTY_PROFILE,
   importGuest,
   LIBRARY_KEY,
+  markIssue,
   MAX_SAVED,
   readLibrary,
   removeRepository,
   saveProfile,
   saveRepository,
 } from './library';
-import { makeRepository } from './testing';
+import { makeIssue, makeRepository } from './testing';
 
 const ids = async (account: string) =>
   (await readLibrary(account)).saved.map((s) => s.repository.id);
@@ -100,4 +101,29 @@ it('copies guest data without replacing the account’s own', async () => {
   expect(saved.map((s) => s.repository.language)).toEqual(['Rust', null]);
   expect(profile?.languages).toEqual(['Go']);
   expect(await ids('guest')).toEqual([2, 1]);
+});
+
+it('keeps, hides and forgets issues, and copies them from the guest', async () => {
+  const entry = (id: number) => ({
+    issue: makeIssue(id),
+    repository: 'octo/repo-1',
+  });
+  const marks = async (account: string) =>
+    (await readLibrary(account)).issues.map((i) => [i.issue.id, i.mark]);
+  await markIssue('guest', entry(1), 'saved');
+  await markIssue('guest', entry(2), 'ignored');
+  await markIssue('guest', entry(1), 'ignored');
+  expect(await marks('guest')).toEqual([
+    [1, 'ignored'],
+    [2, 'ignored'],
+  ]);
+  await markIssue('user-1', entry(2), 'saved');
+  await importGuest('user-1');
+  expect(await marks('user-1')).toEqual([
+    [2, 'saved'],
+    [1, 'ignored'],
+  ]);
+  await markIssue('guest', entry(1), null);
+  await markIssue('guest', entry(2), null);
+  expect(await fakeBrowser.storage.local.get('library:v1:guest')).toEqual({});
 });

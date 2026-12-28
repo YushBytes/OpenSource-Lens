@@ -5,12 +5,22 @@ export const Name = v.pipe(
   v.regex(/^[\w.-]{1,100}$/),
   v.check((name) => name !== '.' && name !== '..'),
 );
-const Id = v.pipe(v.number(), v.integer(), v.minValue(1));
+export const IssueNumber = v.pipe(v.number(), v.integer(), v.minValue(1));
 
 export const GitHubPageSchema = v.variant('kind', [
   v.object({ kind: v.literal('repository'), owner: Name, repo: Name }),
-  v.object({ kind: v.literal('issue'), owner: Name, repo: Name, number: Id }),
-  v.object({ kind: v.literal('pull'), owner: Name, repo: Name, number: Id }),
+  v.object({
+    kind: v.literal('issue'),
+    owner: Name,
+    repo: Name,
+    number: IssueNumber,
+  }),
+  v.object({
+    kind: v.literal('pull'),
+    owner: Name,
+    repo: Name,
+    number: IssueNumber,
+  }),
   v.object({ kind: v.literal('profile'), login: Name }),
 ]);
 export type GitHubPage = v.InferOutput<typeof GitHubPageSchema>;

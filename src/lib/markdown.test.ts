@@ -11,6 +11,7 @@ import {
 describe('plainText', () => {
   it.each([
     ['**Bold**, _quiet_ and `code`', 'Bold, quiet and code'],
+    ['Use `rg <pattern>` and `a**b**c`', 'Use rg <pattern> and a**b**c'],
     ['[Read this](https://x.y) or [that][1]', 'Read this or that'],
     ['[![badge](a.svg)](https://x.y) Text', 'Text'],
     ['snake_case_name and 2 * 3 * 4', 'snake_case_name and 2 * 3 * 4'],

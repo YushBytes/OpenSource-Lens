@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { LensError } from '@/lib/errors';
+import type { Block } from '@/lib/markdown';
 import { explainError, formatAgo, formatCount, formatDay } from './format';
 import { useNow } from './hooks';
 
@@ -99,7 +100,7 @@ export function Tooltip({
       {children}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute z-40 rounded-lg bg-action px-2 py-1 text-xs font-medium whitespace-nowrap text-on-action opacity-0 transition-opacity delay-200 duration-150 group-has-[:focus-visible]/tip:opacity-100 group-has-[:hover]/tip:opacity-100 ${place}`}
+        className={`pointer-events-none absolute z-40 rounded-lg ${side === 'right' ? 'max-sm:hidden' : ''} bg-action px-2 py-1 text-xs font-medium whitespace-nowrap text-on-action opacity-0 transition-opacity delay-200 duration-150 group-has-[:focus-visible]/tip:opacity-100 group-has-[:hover]/tip:opacity-100 ${place}`}
       >
         {text}
       </span>
@@ -289,12 +290,15 @@ export function Tabs<T extends string>({
   tabs,
   selected,
   onSelect,
+  className = '',
   children,
 }: {
   label: string;
   tabs: Record<T, string>;
   selected: T;
   onSelect: (tab: T) => void;
+  /** For the row of tabs. */
+  className?: string;
   children: ReactNode;
 }) {
   const id = useId();
@@ -317,7 +321,7 @@ export function Tabs<T extends string>({
         role="tablist"
         aria-label={label}
         onKeyDown={move}
-        className="flex gap-0.5 rounded-xl bg-line/70 p-0.75"
+        className={`flex gap-0.5 rounded-xl bg-line/70 p-0.75 ${className}`}
       >
         {names.map((name) => (
           <button
@@ -501,6 +505,32 @@ export function WeekBars({ weeks }: { weeks: number[] }) {
         <span>6 months ago</span>
         <span>Now</span>
       </p>
+    </div>
+  );
+}
+
+/** A document as plain text: no markup, image, link or script in it can take effect. */
+export function DocumentText({ blocks }: { blocks: Block[] }) {
+  return (
+    <div className="max-w-prose space-y-2.5 text-sm leading-relaxed wrap-anywhere">
+      {blocks.map(({ kind, text, line }, index) =>
+        kind === 'heading' ? (
+          <h3 key={index} className="pt-1.5 text-sm font-semibold">
+            {text}
+          </h3>
+        ) : kind === 'code' ? (
+          <pre
+            key={index}
+            tabIndex={0}
+            aria-label={`Code from line ${String(line)}`}
+            className="max-h-72 overflow-auto rounded-control bg-sunken p-3 font-mono text-xs leading-relaxed whitespace-pre shadow-field"
+          >
+            {text}
+          </pre>
+        ) : (
+          <p key={index}>{text}</p>
+        ),
+      )}
     </div>
   );
 }

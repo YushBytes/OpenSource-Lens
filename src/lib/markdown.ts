@@ -49,20 +49,29 @@ const decode = (whole: string, name: string) => {
 };
 
 /** Removes the markup of one line or paragraph. */
-export function plainText(source: string): string {
+export const plainText = (source: string): string =>
+  source
+    .slice(0, MAX_TEXT_CHARS)
+    // What stands in backticks is shown as written, even when it looks like markup.
+    .split(/(`+[^`]+`+)/)
+    .map((piece, index) =>
+      index % 2 ? piece.replace(/^`+|`+$/g, '') : withoutMarkup(piece),
+    )
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+function withoutMarkup(source: string): string {
   return (
     source
-      .slice(0, MAX_TEXT_CHARS)
       // Images say nothing as text, and badges are images inside links.
       .replace(/!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])/g, '')
       .replace(/\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])/g, '$1')
       .replace(/<(https?:\/\/[^>\s]+)>/g, '$1')
       .replace(/<[^>]*>/g, '')
-      .replace(/(\*\*|__|~~|`+)(.+?)\1/g, '$2')
+      .replace(/(\*\*|__|~~)(.+?)\1/g, '$2')
       .replace(/(^|[\s(])[*_](\S(?:.*?\S)?)[*_](?=$|[\s).,;:!?])/g, '$1$2')
       .replace(/&(#\d{1,7}|#x[\da-f]{1,6}|[a-z]{2,8});/gi, decode)
-      .replace(/\s+/g, ' ')
-      .trim()
   );
 }
 

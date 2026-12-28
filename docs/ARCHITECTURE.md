@@ -42,7 +42,9 @@ e2e/             Browser tests, and a local stand-in for GitHub.
 
 **Recommendations.** Deterministic and explained on every card. See [How recommendations work](RECOMMENDATIONS.md).
 
-**Library.** Preferences and saved repositories are in `storage.local`, one entry per account. Only the service worker writes them, one change at a time, and every open surface listens for changes. A saved repository is identified by its GitHub ID, so a rename does not create a duplicate. It keeps the details GitHub gave when it was saved.
+**Issues.** Issue filters live in the address, like repository search. GitHub reads several `repo:` words as "any of these", so 24 repositories cost one search and at most three searches run (`src/lib/github/issues.ts`). Pull requests are removed by address. Ranking is in `src/lib/match.ts`. An issue's brief costs up to 6 core requests: the issue, its repository, the first and last page of its timeline, and the contributing guide.
+
+**Library.** Preferences, saved repositories and saved or hidden issues are in `storage.local`, one entry per account. Only the service worker writes them, one change at a time, and every open surface listens for changes. A saved repository is identified by its GitHub ID, so a rename does not create a duplicate. It keeps the details GitHub gave when it was saved.
 
 ## Sign-in service
 
