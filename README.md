@@ -4,7 +4,7 @@ An intelligent open-source companion for discovering, understanding and contribu
 
 [![CI](https://github.com/YushBytes/OpenSource-Lens/actions/workflows/ci.yml/badge.svg)](https://github.com/YushBytes/OpenSource-Lens/actions/workflows/ci.yml)
 
-> **Status: Phase 2 in review.** You can build and load the extension today. It is not on any extension store, and there is no hosted sign-in service, so connecting a GitHub account needs the [local service](docs/LOCAL_SETUP.md).
+> **Status: Phase 2 complete.** You can build and load the extension today. It is not on any extension store, and there is no hosted sign-in service, so connecting a GitHub account needs the [local service](docs/LOCAL_SETUP.md).
 
 <img src="docs/images/discover.png" alt="Discover page with recommended repositories, each listing the reasons it matches" width="820" />
 

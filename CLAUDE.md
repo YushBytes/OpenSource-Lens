@@ -2,7 +2,7 @@
 
 Browser extension (WXT, React, strict TypeScript, Tailwind, Manifest V3) that helps developers discover, understand and contribute to GitHub projects. Owner: Ayush Rahul Bidwai (YushBytes).
 
-**Current phase: 2, in review. Phases 0 and 1 are complete, and Phase 3 has not started.** Work only on the phase the owner has approved, then stop for review. Phases are in `docs/ROADMAP.md`.
+**Phases 0, 1 and 2 are complete. Phase 3 has not started.** Work only on the phase the owner has approved, then stop for review. Phases are in `docs/ROADMAP.md`.
 
 ## Commands
 
