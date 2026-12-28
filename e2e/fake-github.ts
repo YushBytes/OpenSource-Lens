@@ -99,7 +99,8 @@ Please open an issue before you start on a large change.
 - Every change needs tests that pass.
 - Commit messages follow Conventional Commits.
 `;
-let looks = 0;
+/** Per issue, so that tests running at the same time do not count for each other. */
+const looks = new Map<number, number>();
 const SHA = 'ab'.repeat(20);
 /** One of each kind: code with hostile text, a test, a moved file, a binary and a lockfile. */
 const FILES = [
@@ -439,10 +440,11 @@ function api(
     );
   } else if (name === 'moving' && detail.startsWith('issues/')) {
     // Something happens between any two looks.
-    looks++;
     const number = Number(rest[1]);
+    const comments = (looks.get(number) ?? 0) + 1;
+    looks.set(number, comments);
     const html_url = `https://github.com/octo/moving/issues/${String(number)}`;
-    const found = { ...issue(11), number, html_url, comments: looks };
+    const found = { ...issue(11), number, html_url, comments };
     // Slow enough to leave a page before the answer comes.
     if (rest[1] === '12')
       setTimeout(() => {
