@@ -74,6 +74,7 @@ async def test_proxy_reports_github_outages(
     "path",
     [
         "user",
+        "search/repositories",
         "users/octo-cat",
         "users/octo-cat/events/public",
         "users/a/repos",
@@ -91,6 +92,8 @@ def test_allowed_paths(path: str) -> None:
     "path",
     [
         "user/emails",
+        "search/code",
+        "search/users",
         "users/..",
         "repos/a/..",
         "repos/../user/emails",

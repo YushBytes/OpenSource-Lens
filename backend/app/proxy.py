@@ -16,10 +16,10 @@ router = APIRouter()
 
 _NAME = r"(?!\.{1,2}(?:/|$))[A-Za-z0-9._-]{1,100}"
 ALLOWED_PATH = re.compile(
-    rf"user|users/{_NAME}(?:/(?:repos|events/public))?"
+    rf"user|search/repositories|users/{_NAME}(?:/(?:repos|events/public))?"
     rf"|repos/{_NAME}/{_NAME}(?:/(?:languages|community/profile|(?:issues|pulls)(?:/\d{{1,10}})?))?"
 )
-ALLOWED_PARAMS = {"page", "per_page", "state", "sort", "direction"}
+ALLOWED_PARAMS = {"page", "per_page", "state", "sort", "direction", "q"}
 FORWARDED_HEADERS = {
     "content-type",
     "etag",
