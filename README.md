@@ -14,7 +14,7 @@ An intelligent open-source companion for discovering, understanding and contribu
   <img src="docs/images/side-panel-dark.png" alt="Side panel recommendations in dark mode" width="270" />
 </p>
 
-More: [search](docs/images/search.png), [saved](docs/images/saved.png), [preferences](docs/images/preferences.png), [settings](docs/images/settings.png), [welcome](docs/images/welcome.png), [dark theme](docs/images/discover-dark.png).
+More: [issues](docs/release/images/2-issues.png), [research](docs/release/images/3-research.png), [activity](docs/release/images/4-activity.png), [search](docs/images/search.png), [saved](docs/images/saved.png), [preferences](docs/images/preferences.png), [settings](docs/images/settings.png), [welcome](docs/images/welcome.png), [dark theme](docs/images/discover-dark.png).
 
 ## What it does
 
@@ -53,6 +53,10 @@ Then load it in Chrome or another Chromium browser:
 `npm run dev` starts a development build that reloads as you edit. Load `.output/chrome-mv3-dev` the same way.
 
 To connect a GitHub account, follow the [local setup guide](docs/LOCAL_SETUP.md).
+
+## Releases
+
+Nothing is published yet. `npm run package` makes a checked, reproducible ZIP. See the [release guide](docs/release/RELEASE.md), [deployment guide](docs/release/DEPLOYMENT.md), [changelog](CHANGELOG.md) and [privacy policy](PRIVACY.md).
 
 ## Documentation
 

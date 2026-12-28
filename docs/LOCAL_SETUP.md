@@ -57,10 +57,4 @@ Keep `--no-access-log`. Uvicorn's own log would record sign-in codes from callba
 
 ## Deploy the service
 
-There is no hosted service yet. A deployment needs:
-
-- HTTPS, with `LENS_PUBLIC_URL` set to the public address and the same callback URL in the GitHub App.
-- `LENS_EXTENSION_IDS` set to the published extension's ID.
-- An extension built with `WXT_API_URL` set to that address.
-- `FORWARDED_ALLOW_IPS` set to the proxy's address, so rate limits see real client addresses.
-- One worker process. Rate limits are counted in memory; see `RateLimiter` before scaling out.
+See [Deploy the sign-in service](release/DEPLOYMENT.md).

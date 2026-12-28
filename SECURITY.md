@@ -10,6 +10,6 @@ This is a volunteer project, so there is no guaranteed response time. We will cr
 
 ## Supported versions
 
-There are no releases yet. Fixes go to `main`.
+Nothing is published yet. Fixes go to `main`.
 
 The project's threat model and data rules are in [docs/SECURITY_AND_PRIVACY.md](docs/SECURITY_AND_PRIVACY.md).

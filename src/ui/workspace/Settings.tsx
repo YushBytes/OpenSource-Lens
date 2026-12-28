@@ -292,10 +292,12 @@ function AccessSettings() {
       </dl>
       <p className="mt-4 text-muted">
         Version {manifest.version}.{' '}
-        <TextLink
-          href={`${REPOSITORY_URL}/blob/main/docs/SECURITY_AND_PRIVACY.md`}
-        >
+        <TextLink href={`${REPOSITORY_URL}/blob/main/PRIVACY.md`}>
           Read how your data is handled
+        </TextLink>
+        , or the{' '}
+        <TextLink href="/THIRD_PARTY_NOTICES.txt">
+          licenses of included software
         </TextLink>
       </p>
     </>

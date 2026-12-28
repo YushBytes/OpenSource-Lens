@@ -6,7 +6,7 @@ Browser extension (WXT, React, strict TypeScript, Tailwind, Manifest V3) that he
 
 ## Commands
 
-`npm run dev` | `build` | `format` | `format:check` | `lint` | `typecheck` | `test` | `test:e2e` (needs a build first)
+`npm run dev` | `build` | `package` | `format` | `format:check` | `lint` | `typecheck` | `test` | `test:e2e` (needs a build first)
 
 Run `npm run build:e2e` before `test:e2e` too. End-to-end tests need `docker compose up -d db` and uv.
 

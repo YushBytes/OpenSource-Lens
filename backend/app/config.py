@@ -1,6 +1,7 @@
 from functools import cached_property
+from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,6 +26,15 @@ class Settings(BaseSettings):
     session_ttl_seconds: int = 8 * 60 * 60
     auth_requests_per_minute: int = 20
     api_requests_per_minute: int = 300
+
+    @field_validator("public_url")
+    @classmethod
+    def _require_https(cls, url: str) -> str:
+        parts = urlsplit(url)
+        local = parts.hostname in {"localhost", "127.0.0.1"}
+        if parts.scheme != "https" and not (local and parts.scheme == "http"):
+            raise ValueError("must use https:// unless it is on this computer")
+        return url.rstrip("/")
 
     @cached_property
     def extension_redirects(self) -> frozenset[str]:

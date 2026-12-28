@@ -1,0 +1,56 @@
+# One small server: HTTPS, the sign-in service and its database. See docs/release/DEPLOYMENT.md.
+name: opensource-lens
+services:
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      LENS_HOST: ${LENS_HOST:?Set it in deploy/.env}
+    ports: ['${LENS_HTTP_PORT:-80}:80', '${LENS_HTTPS_PORT:-443}:443']
+    volumes: ['./Caddyfile:/etc/caddy/Caddyfile:ro', 'certificates:/data']
+    depends_on:
+      api: { condition: service_healthy }
+
+  api:
+    build: ../backend
+    restart: unless-stopped
+    environment:
+      LENS_PUBLIC_URL: https://${LENS_HOST}
+      LENS_DATABASE_URL: postgresql+asyncpg://lens:${LENS_DB_PASSWORD:?Set it in deploy/.env}@db:5432/lens
+      LENS_GITHUB_CLIENT_ID: ${LENS_GITHUB_CLIENT_ID:?Set it in deploy/.env}
+      LENS_GITHUB_CLIENT_SECRET: ${LENS_GITHUB_CLIENT_SECRET:?Set it in deploy/.env}
+      LENS_TOKEN_KEYS: ${LENS_TOKEN_KEYS:?Set it in deploy/.env}
+      LENS_EXTENSION_IDS: ${LENS_EXTENSION_IDS:?Set it in deploy/.env}
+      # Only Caddy can reach this container, and Caddy replaces the header that clients send.
+      FORWARDED_ALLOW_IPS: '*'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)
+      interval: 30s
+      start_period: 30s
+      start_interval: 1s
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lens
+      POSTGRES_PASSWORD: ${LENS_DB_PASSWORD}
+      POSTGRES_DB: lens
+    volumes: ['database:/var/lib/postgresql']
+    healthcheck:
+      test: [CMD, pg_isready, -U, lens]
+      interval: 5s
+      retries: 12
+
+volumes:
+  certificates:
+  database:

@@ -243,3 +243,21 @@ async def test_only_the_extension_origin_gets_cors(client: httpx.AsyncClient) ->
     assert await allowed(f"chrome-extension://{EXTENSION_ID}") is not None
     assert await allowed("https://github.com") is None
     assert await allowed(f"chrome-extension://{'b' * 32}") is None
+
+
+@pytest.mark.parametrize(
+    ("url", "valid"),
+    [
+        ("https://lens.example.org/", True),
+        ("http://localhost:8321", True),
+        ("http://lens.example.org", False),
+        ("http://localhost.example.org", False),
+    ],
+)
+def test_a_public_address_needs_https(settings: Settings, url: str, valid: bool) -> None:
+    values = settings.model_dump() | {"public_url": url}
+    if valid:
+        assert Settings.model_validate(values).public_url == url.rstrip("/")
+    else:
+        with pytest.raises(ValueError, match="https"):
+            Settings.model_validate(values)

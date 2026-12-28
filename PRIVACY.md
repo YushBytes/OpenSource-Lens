@@ -1,0 +1,50 @@
+# Privacy policy
+
+Last changed: 28 December 2026. This policy covers the OpenSource Lens browser extension and the optional sign-in service it can connect to.
+
+## In short
+
+- No analytics, advertising, tracking or browsing history.
+- Without an account, the extension talks only to GitHub.
+- Your preferences, saved items and goals stay in your browser.
+- Your data is never sold, or shared for any purpose that is not described here.
+
+## What the extension reads
+
+The address of the GitHub tab in front of you, to recognize the repository, issue, pull request or profile it shows. It adds nothing to the page and reads nothing from it. Addresses on other sites are not visible to the extension.
+
+## What it sends, and where
+
+| To                                       | When                                                                                                                                   | What                                                                                                                                            |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub (`api.github.com`)                | You open the extension on a GitHub page, search, open recommendations, research a repository, look for issues or look up contributions | The public name, number, username, search words and filters that the request is about. Recommendations send the languages and topics you chose. |
+| GitHub (`avatars.githubusercontent.com`) | A profile picture is shown                                                                                                             | The request for the picture                                                                                                                     |
+| The sign-in service                      | Only if you connect a GitHub account                                                                                                   | The same requests, which the service passes to GitHub with your authorization                                                                   |
+
+GitHub receives your IP address, as any website does, and handles it under [its own privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+## What is stored
+
+| Data                                                                   | Where                   | Until                                               |
+| ---------------------------------------------------------------------- | ----------------------- | --------------------------------------------------- |
+| Theme, preferences, saved repositories, saved and hidden issues, goals | Your browser, on disk   | You delete them, or remove the extension            |
+| Copies of public GitHub answers                                        | Your browser, in memory | 24 hours, or the browser closes                     |
+| Your session and GitHub username                                       | Your browser, in memory | You disconnect, 8 hours pass, or the browser closes |
+| Your GitHub username and ID, and an encrypted GitHub token             | The sign-in service     | You disconnect, or 8 hours pass                     |
+
+The service's log holds the time, the kind of request, its result and its duration. It holds no addresses, usernames, search words, pages or tokens. IP addresses are used in memory for one minute at most, to limit misuse.
+
+## Your choices
+
+- Use everything as a guest, without connecting an account.
+- Disconnect in Settings. This deletes the service's copy and revokes the token at GitHub.
+- Select "Delete all local data" in Settings to remove everything from your browser.
+- Remove access at any time under [Authorized GitHub Apps](https://github.com/settings/apps/authorizations).
+
+## Limited use
+
+The use of information received by OpenSource Lens complies with the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements. Data is used only for the features described above. It is not used for advertising or credit decisions, and no person reads it.
+
+## Changes and questions
+
+Changes are published here, with their history in the public repository. Ask questions by opening a [GitHub issue](https://github.com/YushBytes/OpenSource-Lens/issues). For anything sensitive, use the [private report form](https://github.com/YushBytes/OpenSource-Lens/security/advisories/new).

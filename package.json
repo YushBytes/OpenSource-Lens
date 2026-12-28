@@ -1,6 +1,6 @@
 {
   "name": "opensource-lens",
-  "version": "0.1.0",
+  "version": "0.6.0",
   "private": true,
   "description": "An intelligent open-source companion for discovering, understanding and contributing to GitHub projects.",
   "license": "Apache-2.0",
@@ -18,7 +18,7 @@
     "postinstall": "wxt prepare",
     "dev": "wxt",
     "build": "wxt build",
-    "zip": "wxt zip",
+    "package": "node scripts/package.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",

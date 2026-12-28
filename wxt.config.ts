@@ -14,7 +14,8 @@ export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   manifest: ({ mode }) => ({
     name: 'OpenSource Lens',
-    key: PUBLIC_KEY,
+    // The store refuses a key and gives the extension its own ID. See docs/release/RELEASE.md.
+    ...(process.env.LENS_STORE !== '1' && { key: PUBLIC_KEY }),
     minimum_chrome_version: '123',
     // Every entry here needs a justification in docs/SECURITY_AND_PRIVACY.md.
     permissions: ['identity', 'storage', 'sidePanel'],

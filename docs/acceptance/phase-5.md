@@ -41,3 +41,7 @@ Screenshots, live data: [light](images/phase-5-activity.png), [dark](images/phas
 - Guests see states for the newest 200 of each kind, connected accounts for 500. Shorter periods show everything.
 - Details are loaded for the 48 busiest repositories. The rest are listed without a language.
 - A renamed repository appears under the name GitHub's search returns now.
+
+## Commit and hosted CI
+
+Commit `3772874fbd8476c9f18db48ce78f744be4b527a3`. All three hosted jobs passed: [run 52253406734](https://github.com/YushBytes/OpenSource-Lens/actions/runs/52253406734).
