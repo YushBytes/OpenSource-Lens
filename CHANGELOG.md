@@ -2,7 +2,9 @@
 
 Versions are packaged but not published. See the [release guide](docs/release/RELEASE.md).
 
-## Unreleased
+## 0.7.0
+
+Help with a contribution itself, and with what comes after it.
 
 - Plan: what you need to start on an issue, with its sources, commands and a draft you can edit.
 - Optional AI explanation of an issue, with the lines behind each statement. It sends public text to the provider that the page names, only when you press the button.
@@ -10,7 +12,13 @@ Versions are packaged but not published. See the [release guide](docs/release/RE
 - Portfolio: a text about public contributions to edit and save, with its sources, limits and possible next steps.
 - Inbox: watch repositories, issues and pull requests, and see what changed. Automatic checks and browser notifications are off until you turn them on.
 
+- Long lists open in parts. A full list of 500 saved repositories opens in 0.3 seconds instead of 1.0.
+- Fixed: after many large pages, the browser's storage for saved copies could fill up, and new pages then failed to load.
+- Fixed: a GitHub token whose encryption key was removed no longer stops the service from cleaning up others.
+
 **New permissions:** `alarms`, which shows no warning, and `notifications`, which the browser asks about only when you turn notifications on.
+
+**Upgrading from 0.6.0:** nothing to do in the extension. Saved data is kept. The service adds one database table by itself when it starts. Update the service before the extension: an older service does not know the pages that Plan and Review need.
 
 ## 0.6.0
 

@@ -14,6 +14,13 @@ This builds the extension, checks permissions, content policy, remote code, secr
 - `opensource-lens-<version>-local.zip`, to unpack and load by hand. It connects to a service on `localhost`.
 - its SHA-256 checksum.
 
+To list every component with its license, for a security review, write a CycloneDX bill of materials for each part:
+
+```sh
+npm sbom --omit dev --sbom-format cyclonedx > .output/release/extension.cdx.json
+cd backend && uv export --no-dev --frozen --format cyclonedx1.5 -o ../.output/release/service.cdx.json
+```
+
 The same commit gives the same file on the same Node.js version. CI runs these checks on every push. It uploads nothing.
 
 For the store, name the deployed service:
@@ -43,7 +50,7 @@ To load a development build under the published ID, copy the public key from the
 1. Raise `version` in `package.json` and describe the change in `CHANGELOG.md`.
 2. Run every check in [Development standards](../DEVELOPMENT_STANDARDS.md), then make the store package.
 3. Deploy the service first if it changed. It must keep working with the version people have, because browsers update over days.
-4. Upload the ZIP under **Package** and submit. A new permission disables the extension until each person accepts it, so avoid that.
+4. Upload the ZIP under **Package** and submit. A new permission that shows a warning disables the extension until each person accepts it, so avoid that. An optional permission, asked for when it is needed, does not.
 
 To go back, use the dashboard's rollback, or submit the old code with a higher version number.
 
@@ -56,8 +63,10 @@ Uploads can be automated later with the [Chrome Web Store API](https://developer
 3. Set preferences. Discover and Issues show matches with reasons.
 4. Save a repository and an issue, restart the browser, and find both under Saved.
 5. Open Activity for your username and export a CSV.
-6. Connect GitHub, check that the name appears, and disconnect.
-7. Select **Delete all local data**. Saved is empty.
+6. Plan an issue, review a pull request, and write a portfolio.
+7. Watch a pull request. In the Inbox, choose a pace, allow notifications and select **Check now**. Then turn watching off.
+8. Connect GitHub, check that the name appears, and disconnect.
+9. Select **Delete all local data**. Saved and the Inbox are empty.
 
 ## Supported browsers
 

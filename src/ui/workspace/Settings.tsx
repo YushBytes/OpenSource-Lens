@@ -275,6 +275,8 @@ const ACCESS_REASONS: Record<string, string> = {
     'Keeps your theme, preferences, goals, saved items, watched items, kept AI answers, session and cached responses.',
   alarms:
     'Runs the checks of what you watch, if you choose to have them. Without that it does nothing.',
+  notifications:
+    'Not granted by default. Your browser asks you if you turn on notifications in the Inbox.',
   sidePanel: 'Shows details beside the page.',
   'https://github.com/*':
     'Reads the address of GitHub tabs to know which page you are on. Nothing is added to the page.',

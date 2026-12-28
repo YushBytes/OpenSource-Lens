@@ -15,7 +15,7 @@ Each phase is a vertical slice. It ships the interface, logic, storage, integrat
 | 8     | Pull request intelligence                | Built, AI not live-tested |
 | 9     | Open-source career intelligence          | Built, AI not live-tested |
 | 10    | Notifications and retention              | Complete                  |
-| 11    | Scalability and full release             | Not started               |
+| 11    | Scalability and full release             | Ready, not published      |
 
 "Ready, not published" means that the engineering is verified and only owner actions remain. They are listed in the [release guide](release/RELEASE.md).
 

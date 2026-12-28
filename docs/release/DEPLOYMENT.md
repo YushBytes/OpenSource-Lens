@@ -12,6 +12,8 @@
 
 **Cost.** The software is free. As of December 2026, the smallest shared servers cost roughly 6 euros a month ([example](https://www.hetzner.com/cloud/cost-optimized)). A domain name costs extra. Managed platforms also work if they give a container HTTPS, PostgreSQL and exactly one running instance. Check current prices before you choose; nothing has been bought.
 
+With AI turned on, each request is billed by the provider. With the default model at 4 US dollars per million input tokens and 20 per million output tokens (December 2026), one request costs at most about 0.40 dollars: up to 60,000 characters of sources, taken as 20,000 tokens, and at most 16,000 tokens of answer. The default limit of 200 requests a day then caps the cost at about 80 dollars a day. These are upper bounds from the limits in the code. Typical cost has not been measured, because no provider was connected. Lower `LENS_AI_TOTAL_REQUESTS_PER_DAY` to lower the cap.
+
 ## 1. Create a production GitHub App
 
 Follow [Local setup, step 1](../LOCAL_SETUP.md#1-register-a-github-app) for a second app, with these differences:
@@ -55,7 +57,7 @@ git pull
 docker compose up -d --build
 ```
 
-People stay signed in. Requests fail for a few seconds while the service restarts.
+People stay signed in. Requests fail for a few seconds while the service restarts. The extension then says that the service could not be reached, and works again by itself.
 
 ## Roll back
 
@@ -85,7 +87,7 @@ Set `LENS_AI_PROVIDER=anthropic` and `LENS_AI_API_KEY` in `deploy/.env`, then ru
 
 ## Rotate secrets
 
-- **Token key:** put a new key first in `LENS_TOKEN_KEYS`, keep the old one second, and run `docker compose up -d`. Remove the old key after 8 hours.
+- **Token key:** put a new key first in `LENS_TOKEN_KEYS`, keep the old one second, and run `docker compose up -d`. Remove the old key after 8 hours. If you remove it earlier, the sessions it protected end and people connect again.
 - **GitHub client secret:** add a second secret in the GitHub App, change `.env`, run `docker compose up -d`, then delete the old secret.
 - **After a leak:** revoke all user tokens in the GitHub App's settings, rotate both, and delete the database volume.
 
@@ -95,4 +97,6 @@ Set `LENS_AI_PROVIDER=anthropic` and `LENS_AI_API_KEY` in `deploy/.env`, then ru
 
 ## Limits
 
-Run exactly one `api` container, because rate limits are counted in its memory.
+Run exactly one `api` container, because rate limits are counted in its memory. With several, each would count alone, so the limits would multiply. AI requests per day are counted in the database and stay correct.
+
+One container is enough for a long time. On a laptop with a stand-in for GitHub, it answered about 200 requests a second with 50 at a time, half of them within 0.23 seconds, with 100,000 sessions stored. Each person may send 300 a minute. If you outgrow it, move the counts in `backend/app/services.py` to PostgreSQL first.

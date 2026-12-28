@@ -31,7 +31,7 @@
 >
 > OpenSource Lens is an independent project and is not affiliated with GitHub.
 
-**Images** in `docs/release/images`, all with live public data: `1-discover.png`, `2-issues.png`, `3-research.png`, `4-activity.png` (1280×800) and `promo-440x280.png`. The store icon is `public/icon/128.png`.
+**Images** in `docs/release/images`, all with live public data: `1-discover.png`, `2-issues.png`, `3-research.png`, `4-activity.png`, `5-review.png` (1280×800) and `promo-440x280.png`. The store icon is `public/icon/128.png`.
 
 ## Privacy practices
 

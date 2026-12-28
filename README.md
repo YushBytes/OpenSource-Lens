@@ -64,6 +64,7 @@ Nothing is published yet. `npm run package` makes a checked, reproducible ZIP. S
 
 ## Documentation
 
+- [User guide](docs/USER_GUIDE.md), with help when something does not work
 - [Local setup](docs/LOCAL_SETUP.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [How recommendations work](docs/RECOMMENDATIONS.md)
