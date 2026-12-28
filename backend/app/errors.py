@@ -1,5 +1,6 @@
 import logging
 
+from cryptography.fernet import InvalidToken
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -25,6 +26,13 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def api_error(_: Request, exc: ApiError) -> JSONResponse:
         return JSONResponse(_body(exc.code, exc.message), exc.status, exc.headers)
+
+    @app.exception_handler(InvalidToken)
+    async def unreadable_token(_: Request, exc: InvalidToken) -> JSONResponse:
+        # Its key was removed. Connecting again stores a token that the current key can read.
+        log.warning("token_unreadable")
+        message = "Your session has ended. Connect GitHub again."
+        return JSONResponse(_body("session_expired", message), 401)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(_: Request, exc: RequestValidationError) -> JSONResponse:

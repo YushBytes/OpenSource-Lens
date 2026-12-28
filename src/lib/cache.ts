@@ -12,6 +12,8 @@ export const FRESH_MS = 5 * 60_000;
 export const MAX_AGE_MS = 24 * 60 * 60_000;
 export const MAX_ENTRIES = 150;
 const MAX_ENTRY_CHARS = 200_000;
+/** The browser allows 10 MB in all, and refuses to store anything more after that. */
+export const MAX_TOTAL_CHARS = 5_000_000;
 
 const EntrySchema = v.object({
   body: v.unknown(),
@@ -44,22 +46,44 @@ export async function writeCache(
   entry: CacheEntry,
 ) {
   if (JSON.stringify(entry).length > MAX_ENTRY_CHARS) return;
-  await browser.storage.session.set({ [keyFor(account, path)]: entry });
+  try {
+    await browser.storage.session.set({ [keyFor(account, path)]: entry });
+  } catch {
+    // Full. A page must not fail because its copy could not be kept.
+    await clearCache();
+    return;
+  }
+  // Reading everything is slow when much is stored, so writes at the same time share one round.
+  cleaning ??= clean().finally(() => {
+    cleaning = null;
+  });
+  await cleaning;
+}
 
+let cleaning: Promise<void> | null = null;
+
+/** Keeps the newest entries, within the number and the total size. */
+async function clean() {
   const oldest = Date.now() - MAX_AGE_MS;
-  const all = (await entries())
+  let total = 0;
+  const remove = (await entries())
     .map(([key, value]) => ({
       key,
       at: v.is(EntrySchema, value) ? value.fetchedAt : 0,
+      size: JSON.stringify(value).length,
     }))
-    .sort((a, b) => b.at - a.at);
-  const remove = all.filter(
-    ({ key, at }, index) =>
-      index >= MAX_ENTRIES ||
-      at < oldest ||
-      !key.startsWith(`${ROOT}${VERSION}:`),
-  );
-  await browser.storage.session.remove(remove.map(({ key }) => key));
+    .sort((a, b) => b.at - a.at)
+    .filter(({ key, at, size }, index) => {
+      total += size;
+      return (
+        index >= MAX_ENTRIES ||
+        total > MAX_TOTAL_CHARS ||
+        at < oldest ||
+        !key.startsWith(`${ROOT}${VERSION}:`)
+      );
+    });
+  if (remove.length > 0)
+    await browser.storage.session.remove(remove.map(({ key }) => key));
 }
 
 export async function clearCache() {

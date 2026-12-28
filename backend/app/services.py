@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Annotated
 
+from cryptography.fernet import InvalidToken
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import delete, or_, select
@@ -66,7 +67,11 @@ class Services:
             await db.execute(delete(ai_usage).where(ai_usage.c.day < now.date()))
             tokens = expired.scalars().all()
         for token in tokens:
-            await self.github.revoke(self.cipher.decrypt(token))
+            try:
+                await self.github.revoke(self.cipher.decrypt(token))
+            except InvalidToken:
+                # Its key was removed, so it can no longer be revoked. GitHub ends it by itself.
+                log.warning("token_unreadable")
         if tokens:
             log.info("sessions_purged", extra={"count": len(tokens)})
 

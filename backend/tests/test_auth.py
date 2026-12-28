@@ -123,6 +123,23 @@ async def test_expired_session_is_rejected_and_purged(
     assert login.github.issued[0] in login.github.revoked[0]
 
 
+async def test_token_whose_key_was_removed_ends_only_its_own_session(
+    client: httpx.AsyncClient, github: FakeGitHub, services: Services
+) -> None:
+    unreadable = await Login(client, github).complete()
+    async with services.engine.begin() as db:
+        await db.execute(update(sessions).values(github_token=b"written with another key"))
+    response = await client.get("/github/user", headers=unreadable)
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "session_expired"
+
+    await Login(client, github).complete()
+    async with services.engine.begin() as db:
+        await db.execute(update(sessions).values(expires_at=PAST))
+    await services.purge_expired()
+    assert len(github.revoked) == 1
+
+
 async def test_logout_ends_the_session_and_revokes_the_token(
     client: httpx.AsyncClient, login: Login
 ) -> None:
