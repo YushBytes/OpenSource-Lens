@@ -23,8 +23,8 @@ test('asks before sending, checks the answer and keeps it only on request', asyn
   open,
 }) => {
   const options = await open('options');
-  await signIn(context, options, 'Authorize as octocat');
-  await expect(options.getByText('Connected as octocat')).toBeVisible();
+  await signIn(context, options, 'Authorize as planner');
+  await expect(options.getByText('Connected as planner')).toBeVisible();
   const page = await open('dashboard', DESKTOP, plan());
   const ai = page.locator('section', {
     has: page.getByRole('heading', { name: 'AI explanation' }),
@@ -69,8 +69,8 @@ test('asks before sending, checks the answer and keeps it only on request', asyn
 
 test('can be cancelled, and explains a refusal', async ({ context, open }) => {
   const options = await open('options');
-  await signIn(context, options, 'Authorize as octocat');
-  await expect(options.getByText('Connected as octocat')).toBeVisible();
+  await signIn(context, options, 'Authorize as waiter');
+  await expect(options.getByText('Connected as waiter')).toBeVisible();
   const page = await open('dashboard', DESKTOP, plan('octo/waits'));
   const send = page.getByRole('button', { name: 'Send to Anthropic' });
   await send.click();

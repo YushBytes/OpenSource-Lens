@@ -7,7 +7,14 @@ import { createServer, type ServerResponse } from 'node:http';
 
 const PORT = 8766;
 const ORIGIN = `http://127.0.0.1:${String(PORT)}`;
-const USERS: Record<string, number> = { octocat: 1, hubot: 2 };
+// An account can ask the AI once at a time, so each test that asks has its own.
+const USERS: Record<string, number> = {
+  octocat: 1,
+  hubot: 2,
+  planner: 3,
+  reviewer: 4,
+  waiter: 5,
+};
 const challenges = new Map<string, { challenge: string; login: string }>();
 const revoked = new Set<string>();
 const time = '2026-12-01T10:00:00Z';

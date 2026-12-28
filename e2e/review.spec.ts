@@ -61,8 +61,8 @@ test('points AI remarks at the lines of the change', async ({
   open,
 }) => {
   const options = await open('options');
-  await signIn(context, options, 'Authorize as octocat');
-  await expect(options.getByText('Connected as octocat')).toBeVisible();
+  await signIn(context, options, 'Authorize as reviewer');
+  await expect(options.getByText('Connected as reviewer')).toBeVisible();
   const page = await open('dashboard', DESKTOP, review());
   await page.getByText('List what is sent').click();
   await expect(page.getByText('3 changed files are left out')).toBeVisible();
