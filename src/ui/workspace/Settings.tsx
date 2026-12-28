@@ -199,13 +199,13 @@ function DataSettings() {
       </p>
       <p className="mt-1 text-muted">
         Cached responses and your session stay in memory and disappear when the
-        browser closes. Your theme, preferences and saved repositories stay on
-        this device until you delete them. OpenSource Lens collects no analytics
-        and no browsing history.
+        browser closes. Your theme, preferences and saved items stay on this
+        device until you delete them. OpenSource Lens collects no analytics and
+        no browsing history.
       </p>
       {confirming && (
         <p className="mt-4 font-medium">
-          This also deletes the preferences and saved repositories of every
+          This also deletes the preferences, goals and saved items of every
           account used in this browser. It cannot be undone.
         </p>
       )}
@@ -271,7 +271,7 @@ function DataSettings() {
 const ACCESS_REASONS: Record<string, string> = {
   identity: 'Opens the GitHub sign-in window when you choose to connect.',
   storage:
-    'Keeps your theme, preferences, saved repositories, session and cached responses.',
+    'Keeps your theme, preferences, goals, saved items, session and cached responses.',
   sidePanel: 'Shows details beside the page.',
   'https://github.com/*':
     'Reads the address of GitHub tabs to know which page you are on. Nothing is added to the page.',

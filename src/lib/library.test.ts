@@ -6,6 +6,8 @@ import {
   importGuest,
   LIBRARY_KEY,
   markIssue,
+  removeMilestone,
+  saveMilestone,
   MAX_SAVED,
   readLibrary,
   removeRepository,
@@ -126,4 +128,23 @@ it('keeps, hides and forgets issues, and copies them from the guest', async () =
   await markIssue('guest', entry(1), null);
   await markIssue('guest', entry(2), null);
   expect(await fakeBrowser.storage.local.get('library:v1:guest')).toEqual({});
+});
+
+it('keeps goals per account, up to a limit', async () => {
+  const goal = (n: number) => ({
+    id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+    login: 'octocat',
+    kind: 'merged' as const,
+    target: 3,
+    since: '2026-12-01',
+  });
+  for (let n = 1; n <= 20; n++) await saveMilestone('user-1', goal(n));
+  await expect(saveMilestone('user-1', goal(21))).rejects.toMatchObject({
+    code: 'library_full',
+  });
+  expect((await readLibrary('user-2')).milestones).toEqual([]);
+  await removeMilestone('user-1', goal(1).id);
+  expect((await readLibrary('user-1')).milestones).toHaveLength(19);
+  for (let n = 2; n <= 20; n++) await removeMilestone('user-1', goal(n).id);
+  expect(await fakeBrowser.storage.local.get('library:v1:user-1')).toEqual({});
 });

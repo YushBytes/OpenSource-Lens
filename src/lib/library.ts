@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import { browser } from 'wxt/browser';
 import { LensError } from './errors';
+import { MilestoneSchema, type Milestone } from './github/activity';
 import { Language, Topic } from './github/search';
 import { IssueSummary, RepositorySummary } from './github/schemas';
 import { CATEGORIES, type Category } from './topics';
@@ -74,6 +75,8 @@ export interface Library {
   saved: SavedRepository[];
   /** Issues kept for later or hidden from results, newest first. */
   issues: MarkedIssue[];
+  /** What someone wants to reach, newest first. */
+  milestones: Milestone[];
   profile: Profile | null;
 }
 
@@ -90,15 +93,18 @@ export async function readLibrary(account: string): Promise<Library> {
     v.object({
       saved: v.array(v.unknown()),
       issues: v.optional(v.array(v.unknown()), []),
+      milestones: v.optional(v.array(v.unknown()), []),
       profile: v.unknown(),
     }),
     (await browser.storage.local.get(key))[key],
   );
-  if (!stored.success) return { saved: [], issues: [], profile: null };
+  if (!stored.success)
+    return { saved: [], issues: [], milestones: [], profile: null };
   const profile = v.safeParse(ProfileSchema, stored.output.profile);
   return {
     saved: readEach(SavedSchema, stored.output.saved),
     issues: readEach(MarkedIssueSchema, stored.output.issues),
+    milestones: readEach(MilestoneSchema, stored.output.milestones),
     profile: profile.success ? profile.output : null,
   };
 }
@@ -130,8 +136,10 @@ function update(account: string, change: (library: Library) => Library) {
     const library = change(await readLibrary(account));
     const key = LIBRARY_KEY + account;
     const empty =
-      library.saved.length + library.issues.length === 0 &&
-      library.profile === null;
+      library.saved.length +
+        library.issues.length +
+        library.milestones.length ===
+        0 && library.profile === null;
     if (empty) {
       await browser.storage.local.remove(key);
     } else {
@@ -191,15 +199,37 @@ export const markIssue = (
     };
   });
 
+export const MAX_MILESTONES = 20;
+
+/** Adds a goal, or puts one back that was removed. */
+export const saveMilestone = (account: string, milestone: Milestone) =>
+  update(account, ({ milestones, ...library }) => {
+    const others = milestones.filter((m) => m.id !== milestone.id);
+    if (others.length >= MAX_MILESTONES) throw new LensError('library_full');
+    return { ...library, milestones: [milestone, ...others] };
+  });
+
+export const removeMilestone = (account: string, id: string) =>
+  update(account, ({ milestones, ...library }) => ({
+    ...library,
+    milestones: milestones.filter((m) => m.id !== id),
+  }));
+
 /** Copies what was saved as a guest. Nothing already in the account is replaced. */
 export async function importGuest(account: string) {
   const guest = await readLibrary('guest');
-  await update(account, ({ saved, issues, profile }) => {
+  await update(account, ({ saved, issues, milestones, profile }) => {
     const known = new Set(saved.map((s) => s.repository.id));
     const marked = new Set(issues.map((i) => i.issue.id));
     const added = guest.saved.filter((s) => !known.has(s.repository.id));
     return {
       profile: profile ?? guest.profile,
+      milestones: [
+        ...milestones,
+        ...guest.milestones.filter(
+          (m) => !milestones.some((own) => own.id === m.id),
+        ),
+      ].slice(0, MAX_MILESTONES),
       issues: [
         ...issues,
         ...guest.issues.filter((i) => !marked.has(i.issue.id)),

@@ -24,6 +24,7 @@ More: [search](docs/images/search.png), [saved](docs/images/saved.png), [prefere
 - Describes the public repository, issue, pull request or profile open in your GitHub tab.
 - Shows what a project expects from contributors: license, contributing guide, code of conduct and templates.
 - Finds open issues in the projects you saved or were recommended, says why each one matches, and shows whether someone is already on it.
+- Shows anyone's public contributions over a chosen period, with sources, personal goals and an export.
 - Researches a repository in depth: its purpose in its own words, what its guide asks for, commits, releases and how pull requests end, each with a link to the source.
 - Follows you as you browse GitHub, without adding anything to its pages.
 - Works as a guest. Connecting GitHub raises the limit from 60 to 5,000 requests per hour and still reads public data only.

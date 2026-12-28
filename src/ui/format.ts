@@ -12,7 +12,14 @@ const clock = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
 export const formatCount = (n: number) => number.format(n);
 export const formatCompact = (n: number) =>
   n < 10_000 ? number.format(n) : compact.format(n);
-export const formatDay = (time: string | number) => day.format(new Date(time));
+export const formatDay = (time: string | number | Date) =>
+  day.format(new Date(time));
+const month = new Intl.DateTimeFormat(undefined, {
+  month: 'long',
+  year: 'numeric',
+});
+export const formatMonth = (time: string | number | Date) =>
+  month.format(new Date(time));
 export const formatClock = (time: number) => clock.format(new Date(time));
 
 const UNITS = [
@@ -76,7 +83,7 @@ export function explainError(error: Pick<LensError, 'code' | 'retryAt'>): {
     case 'library_full':
       return {
         title: 'Your collection is full',
-        advice: 'It holds 500 repositories. Remove some to save more.',
+        advice: 'Remove something you no longer need to make room.',
       };
     case 'not_found':
       return {

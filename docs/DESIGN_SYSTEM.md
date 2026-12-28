@@ -65,7 +65,7 @@ Shared components are in `src/ui`. Reuse them before adding another.
 - **Evidence:** one segment for each kind of match asked for, filled when proven, with the reasons in words. It is not a score.
 - **Coverage:** one tile for each kind of match asked for, with how many recommendations meet it. It is also the key to the colors in Evidence.
 - **Proportions:** shares of a whole, as one segmented bar with the values in text.
-- **WeekBars:** one measure by week, as thin bars in one color. The heading gives the total, and each bar names its week and value on hover.
+- **Bars:** one measure over time, as thin bars in one color, with its message in words for screen readers. Each bar names its time and value on hover. If part of the time was not loaded completely, say so below the chart. `WeekBars` is the version for commits.
 - **Facts:** a label on the left, a value on the right, a line above.
 - **Missing data:** write "Unavailable" when GitHub did not answer, and "Not found" or "None" when it answered that nothing exists. Never leave a blank or show zero instead.
 - **Notice, EmptyState, Loading, toast:** what happened, then what to do next. Error wording is in `src/ui/format.ts`. A removal offers Undo in its toast.

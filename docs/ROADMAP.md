@@ -9,7 +9,7 @@ Each phase is a vertical slice. It ships the interface, logic, storage, integrat
 | 2     | Open-source discovery engine             | Complete    |
 | 3     | Repository intelligence                  | Complete    |
 | 4     | Intelligent issue matching               | Complete    |
-| 5     | Contribution tracking                    | Not started |
+| 5     | Contribution tracking                    | Complete    |
 | 6     | Public MVP release                       | Not started |
 | 7     | AI contribution mentor                   | Not started |
 | 8     | Pull request intelligence                | Not started |

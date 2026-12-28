@@ -2,6 +2,12 @@ import * as v from 'valibot';
 import { browser, type Browser } from 'wxt/browser';
 import { LensError, LensErrorSchema } from './errors';
 import type { RateLimit } from './github/client';
+import {
+  Login,
+  MilestoneSchema,
+  Period,
+  type ActivityReport,
+} from './github/activity';
 import type {
   Recommendations,
   SearchPage,
@@ -55,6 +61,17 @@ export const MessageSchema = v.variant('type', [
     force: v.boolean(),
   }),
   v.object({ type: v.literal('discover.suggest') }),
+  v.object({
+    type: v.literal('activity.load'),
+    login: Login,
+    period: Period,
+    force: v.boolean(),
+  }),
+  v.object({
+    type: v.literal('library.saveMilestone'),
+    milestone: MilestoneSchema,
+  }),
+  v.object({ type: v.literal('library.removeMilestone'), id: v.string() }),
   v.object({ type: v.literal('library.get') }),
   v.object({ type: v.literal('library.save'), repository: RepositorySummary }),
   v.object({ type: v.literal('library.remove'), id: v.number() }),
@@ -92,6 +109,9 @@ export interface Replies {
   /** `null` when the chosen scope has no repositories to search yet. */
   'issues.search': IssuePage | null;
   'issue.load': IssueBrief;
+  'activity.load': ActivityReport;
+  'library.saveMilestone': null;
+  'library.removeMilestone': null;
   'library.get': Library & {
     elsewhere: { guest: number; accounts: number };
   };

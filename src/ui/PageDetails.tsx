@@ -22,6 +22,7 @@ import {
 } from './parts';
 import { SaveButton } from './Repositories';
 import {
+  activityPath,
   issuePath,
   repositoryIssuesPath,
   researchPath,
@@ -253,6 +254,16 @@ export function PageDetails({ data }: { data: PageData }) {
       <Panel>
         <PageHeading data={data}>
           {data.kind === 'repository' && <RepositoryActions data={data} />}
+          {data.kind === 'profile' && data.profile.type === 'User' && (
+            <LinkButton
+              look="primary"
+              className="mt-3.5"
+              href={workspaceUrl(activityPath(data.profile.login))}
+              target="_blank"
+            >
+              Public contributions
+            </LinkButton>
+          )}
           {data.kind === 'issue' && (
             <LinkButton
               look="primary"

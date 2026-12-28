@@ -267,6 +267,7 @@ for (const theme of ['light', 'dark'] as const) {
     for (const [link, ready] of [
       ['Issues', 'Results'],
       ['Research', 'Choose a repository'],
+      ['Activity', 'Whose contributions?'],
       ['Discover', 'For you'],
       ['Search', 'Filters'],
       ['Saved', 'Your collection'],

@@ -40,3 +40,7 @@ Screenshots, live data: [results](images/phase-4-issues.png), [one issue, dark](
 - For issues with more than 200 events, only the first and last 100 are read. The page says so.
 - Offers and requests for help are recognized in English only.
 - Not checked with a live signed-in account. The new endpoints are covered by the service's allowlist tests.
+
+## Commit and hosted CI
+
+Commit `e9541b95e62289955cef06cfab6fcd161c30c803`. All three hosted jobs passed: [run 52251940567](https://github.com/YushBytes/OpenSource-Lens/actions/runs/52251940567).

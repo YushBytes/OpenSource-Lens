@@ -17,19 +17,21 @@ Chrome describes the last one as "Read and change your data on github.com", beca
 | `api.github.com`                | Guest opens the Research page              | The repository's owner and name                                                                         |
 | `api.github.com`                | Guest searches or opens recommendations    | Search words, filters and the languages and topics chosen as preferences                                |
 | `api.github.com`                | Guest looks for issues or opens one        | Search words, filters, the names of saved or recommended repositories searched, and the issue's address |
+| `api.github.com`                | Guest looks up someone's contributions     | The username, a date range and the names of repositories found                                          |
 | `avatars.githubusercontent.com` | An avatar is shown                         | The image request                                                                                       |
 | The sign-in service             | Only after choosing to connect             | The same requests, with a session token                                                                 |
 
-| Stored data                                  | Where              | Kept until                                               |
-| -------------------------------------------- | ------------------ | -------------------------------------------------------- |
-| Theme                                        | Browser, on disk   | Deleted in settings or the extension is removed          |
-| Up to 500 saved and 500 hidden issues        | Browser, on disk   | Deleted by the user or the extension is removed          |
-| Preferences and up to 500 saved repositories | Browser, on disk   | Deleted by the user or the extension is removed          |
-| Session token, GitHub login and ID           | Browser, in memory | Disconnect, expiry (8 hours at most) or browser restart  |
-| Cached public responses                      | Browser, in memory | 24 hours, 150 entries, account change or browser restart |
-| Rate limit status                            | Browser, in memory | Account change or browser restart                        |
-| Encrypted GitHub token, GitHub login and ID  | Service database   | Disconnect or expiry (8 hours at most)                   |
-| Sign-in in progress                          | Service database   | Used once, or 10 minutes                                 |
+| Stored data                                      | Where              | Kept until                                               |
+| ------------------------------------------------ | ------------------ | -------------------------------------------------------- |
+| Theme                                            | Browser, on disk   | Deleted in settings or the extension is removed          |
+| Up to 20 goals, with the username they are about | Browser, on disk   | Deleted by the user or the extension is removed          |
+| Up to 500 saved and 500 hidden issues            | Browser, on disk   | Deleted by the user or the extension is removed          |
+| Preferences and up to 500 saved repositories     | Browser, on disk   | Deleted by the user or the extension is removed          |
+| Session token, GitHub login and ID               | Browser, in memory | Disconnect, expiry (8 hours at most) or browser restart  |
+| Cached public responses                          | Browser, in memory | 24 hours, 150 entries, account change or browser restart |
+| Rate limit status                                | Browser, in memory | Account change or browser restart                        |
+| Encrypted GitHub token, GitHub login and ID      | Service database   | Disconnect or expiry (8 hours at most)                   |
+| Sign-in in progress                              | Service database   | Used once, or 10 minutes                                 |
 
 There is no telemetry. Service logs record the time, the endpoint's template, the status and the duration. They never include the page viewed, query strings, addresses, tokens or codes.
 

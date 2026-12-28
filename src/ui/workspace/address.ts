@@ -11,6 +11,9 @@ export const researchPath = (name: string) =>
 export const issuePath = (repository: string, number: number) =>
   `/issue?${new URLSearchParams({ name: repository, number: String(number) }).toString()}`;
 
+export const activityPath = (login: string, period?: string) =>
+  `/activity?${new URLSearchParams({ login, ...(period && { period }) }).toString()}`;
+
 /** Issues for newcomers in one repository. */
 export const repositoryIssuesPath = (repo: string) =>
   `/issues?${toIssueParams({

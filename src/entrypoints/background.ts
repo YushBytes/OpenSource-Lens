@@ -7,6 +7,7 @@ import {
   rateLimitItem,
   searchLimitItem,
 } from '@/lib/github/client';
+import { loadActivity } from '@/lib/github/activity';
 import { recommend, search, suggestProfile } from '@/lib/github/discover';
 import { loadIssue, searchIssues } from '@/lib/github/issues';
 import { loadPage } from '@/lib/github/load';
@@ -16,7 +17,9 @@ import {
   importGuest,
   markIssue,
   readLibrary,
+  removeMilestone,
   removeRepository,
+  saveMilestone,
   saveProfile,
   saveRepository,
 } from '@/lib/library';
@@ -34,6 +37,9 @@ import {
 /** Searches per refresh. Guests get 10 a minute from GitHub, connected accounts 30. */
 const GUEST_SEARCHES = 4;
 const ACCOUNT_SEARCHES = 8;
+/** Pages of 100 for each of three kinds of work, plus two searches for repositories. */
+const GUEST_ACTIVITY_PAGES = 2;
+const ACCOUNT_ACTIVITY_PAGES = 5;
 const searchesFor = (account: string) =>
   account === 'guest' ? GUEST_SEARCHES : ACCOUNT_SEARCHES;
 
@@ -134,6 +140,21 @@ export default defineBackground(() => {
         suggestProfile(client, account.login, { signal, force: false }),
       );
     },
+    'activity.load': ({ login, period, force }, signal) =>
+      withGitHub(signal, async (client, signal) =>
+        loadActivity(
+          client,
+          { login, period },
+          {
+            signal,
+            force,
+            maxPages:
+              (await currentAccount()) === 'guest'
+                ? GUEST_ACTIVITY_PAGES
+                : ACCOUNT_ACTIVITY_PAGES,
+          },
+        ),
+      ),
     'library.get': async () => {
       const account = await currentAccount();
       return {
@@ -151,6 +172,14 @@ export default defineBackground(() => {
     },
     'library.markIssue': async ({ issue, repository, mark }) => {
       await markIssue(await currentAccount(), { issue, repository }, mark);
+      return null;
+    },
+    'library.saveMilestone': async ({ milestone }) => {
+      await saveMilestone(await currentAccount(), milestone);
+      return null;
+    },
+    'library.removeMilestone': async ({ id }) => {
+      await removeMilestone(await currentAccount(), id);
       return null;
     },
     'library.setProfile': async ({ profile }) => {

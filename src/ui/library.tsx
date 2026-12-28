@@ -11,6 +11,7 @@ import {
 import { browser } from 'wxt/browser';
 import { LensError } from '@/lib/errors';
 import type { RepositorySummary } from '@/lib/github/schemas';
+import type { Milestone } from '@/lib/github/activity';
 import { LIBRARY_KEY, type MarkedIssue, type Profile } from '@/lib/library';
 import { send, type Replies } from '@/lib/messages';
 import { explainError } from './format';
@@ -31,6 +32,8 @@ interface LibraryControls {
     entry: Pick<MarkedIssue, 'issue' | 'repository'>,
     mark: MarkedIssue['mark'] | null,
   ) => void;
+  saveMilestone: (milestone: Milestone) => Promise<boolean>;
+  removeMilestone: (milestone: Milestone) => void;
   setProfile: (profile: Profile | null) => Promise<boolean>;
   importGuest: () => void;
   notify: (toast: Toast) => void;
@@ -142,6 +145,16 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           },
         );
       },
+      saveMilestone: (milestone) =>
+        run({ type: 'library.saveMilestone', milestone }, { text: 'Goal set' }),
+      removeMilestone: (milestone) =>
+        void run(
+          { type: 'library.removeMilestone', id: milestone.id },
+          {
+            text: 'Goal removed',
+            undo: () => void run({ type: 'library.saveMilestone', milestone }),
+          },
+        ),
       setProfile: (profile) => run({ type: 'library.setProfile', profile }),
       importGuest: () =>
         void run(

@@ -1,5 +1,6 @@
 import {
   Bookmark,
+  ChartNoAxesColumn,
   CircleDot,
   Compass,
   Microscope,
@@ -14,6 +15,7 @@ import { hasPreferences } from '@/lib/recommend';
 import { navigate, useAccount, useHash, type AccountControls } from '../hooks';
 import { useLibrary } from '../library';
 import { LinkButton, Mark, Tooltip } from '../parts';
+import { ActivityPage } from './ActivityPage';
 import { Home } from './Home';
 import { IssuePage } from './IssuePage';
 import { IssuesPage } from './IssuesPage';
@@ -30,6 +32,7 @@ const PAGES = {
   '/issues': { name: 'Issues', icon: CircleDot },
   '/issue': { name: 'Issue', icon: CircleDot },
   '/repo': { name: 'Research', icon: Microscope },
+  '/activity': { name: 'Activity', icon: ChartNoAxesColumn },
   '/saved': { name: 'Saved', icon: Bookmark },
   '/preferences': { name: 'Preferences', icon: SlidersHorizontal },
   '/settings': { name: 'Settings', icon: SettingsIcon },
@@ -104,6 +107,15 @@ export function Workspace({ start }: { start: Path }) {
                 {page === '/issue' && <IssuePage scope={scope} query={query} />}
                 {page === '/repo' && (
                   <ResearchPage scope={scope} query={query} />
+                )}
+                {page === '/activity' && (
+                  <ActivityPage
+                    scope={scope}
+                    query={query}
+                    account={
+                      account.status === 'connected' ? account.login : null
+                    }
+                  />
                 )}
                 {page === '/saved' && (
                   <Saved guest={account.status === 'guest'} />

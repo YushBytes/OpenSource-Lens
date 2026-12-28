@@ -44,7 +44,9 @@ e2e/             Browser tests, and a local stand-in for GitHub.
 
 **Issues.** Issue filters live in the address, like repository search. GitHub reads several `repo:` words as "any of these", so 24 repositories cost one search and at most three searches run (`src/lib/github/issues.ts`). Pull requests are removed by address. Ranking is in `src/lib/match.ts`. An issue's brief costs up to 6 core requests: the issue, its repository, the first and last page of its timeline, and the contributing guide.
 
-**Library.** Preferences, saved repositories and saved or hidden issues are in `storage.local`, one entry per account. Only the service worker writes them, one change at a time, and every open surface listens for changes. A saved repository is identified by its GitHub ID, so a rename does not create a duplicate. It keeps the details GitHub gave when it was saved.
+**Activity.** `src/lib/github/activity.ts` asks three searches about one person (pull requests opened, issues opened, pull requests reviewed), up to 200 results each for guests and 500 for connected accounts. One more search per 24 repositories, at most two, returns their IDs, languages and whether they are forks. Periods are whole days in the person's time zone. Every number says what it covers: totals come from GitHub, and states come from what was loaded. Goals show progress only over time that was loaded completely. Exports are made in the page and never uploaded.
+
+**Library.** Preferences, goals, saved repositories and saved or hidden issues are in `storage.local`, one entry per account. Only the service worker writes them, one change at a time, and every open surface listens for changes. A saved repository is identified by its GitHub ID, so a rename does not create a duplicate. It keeps the details GitHub gave when it was saved.
 
 ## Sign-in service
 

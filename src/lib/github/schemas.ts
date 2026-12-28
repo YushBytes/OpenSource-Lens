@@ -139,6 +139,34 @@ export const IssueResults = v.object({
   items: v.array(IssueSummary),
 });
 
+/** Issues and pull requests of one person. */
+export const ActivityResults = v.object({
+  total_count: Count,
+  incomplete_results: v.boolean(),
+  items: v.array(
+    v.object({
+      id: Count,
+      title: v.string(),
+      html_url: GitHubUrl,
+      state: v.picklist(['open', 'closed']),
+      draft: v.optional(v.boolean(), false),
+      created_at: Time,
+      pull_request: v.nullish(v.object({ merged_at: v.nullish(Time) })),
+    }),
+  ),
+});
+export const ActivityRepositories = v.object({
+  items: v.array(
+    v.object({
+      id: Count,
+      full_name: v.string(),
+      fork: v.boolean(),
+      language: v.nullable(v.string()),
+      topics: v.optional(v.array(v.string()), []),
+    }),
+  ),
+});
+
 const Conversation = {
   number: Count,
   title: v.string(),

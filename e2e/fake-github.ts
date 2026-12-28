@@ -106,6 +106,34 @@ const issues = () => [
   { ...issue(27), html_url: 'https://github.com/octo/demo/pull/27' },
 ];
 
+/** 130 pull requests in two repositories, one issue, no reviews. Hubot has done nothing. */
+function activity(query: string, page: number) {
+  const login = /(?:author|reviewed-by):([\w-]+)/.exec(query)?.[1] ?? '';
+  const pulls = Array.from({ length: 130 }, (_, index) => {
+    const mine = index % 10 === 0;
+    const name = mine ? `${login}/notes` : 'octo/demo';
+    return {
+      id: 9000 - index,
+      title: index === 0 ? '=1+1 <b>newest</b>' : `Change ${String(index)}`,
+      html_url: `https://github.com/${name}/pull/${String(9000 - index)}`,
+      state: index % 2 ? 'closed' : 'open',
+      draft: false,
+      created_at: new Date(Date.now() - index * 3_600_000).toISOString(),
+      pull_request: { merged_at: index % 2 ? time : null },
+    };
+  });
+  const work =
+    login === 'hubot' || query.includes('reviewed-by')
+      ? []
+      : query.includes('is:pr')
+        ? pulls
+        : [{ ...pulls[1], id: 1, pull_request: undefined }];
+  return {
+    total_count: work.length,
+    items: work.slice((page - 1) * 100, page * 100),
+  };
+}
+
 /** 45 made-up repositories, or whatever the search words ask for. */
 function search(query: string, page: number, perPage: number) {
   if (query.includes('nothing')) return { total_count: 0, items: [] };
@@ -159,7 +187,14 @@ function api(
       Number(params.get('page')),
       Number(params.get('per_page')),
     );
-    if (owner === 'issues') {
+    if (owner === 'issues' && /author:|reviewed-by:/.test(query)) {
+      const page = Number(params.get('page'));
+      send(
+        200,
+        { incomplete_results: false, ...activity(query, page) },
+        headers,
+      );
+    } else if (owner === 'issues') {
       const items = /octo\/bare|nothing/.test(query)
         ? []
         : query.includes('repo:octo/demo')
@@ -170,6 +205,15 @@ function api(
         { total_count: items.length, incomplete_results: false, items },
         headers,
       );
+    } else if (query.startsWith('repo:')) {
+      const items = query
+        .split(' ')
+        .filter((word) => word.startsWith('repo:'))
+        .map((word) => ({
+          ...repository(word.split('/')[1] ?? ''),
+          full_name: word.slice(5),
+        }));
+      send(200, { total_count: items.length, items }, headers);
     } else if (limited) send(403, {}, headers);
     else if (query.includes('refused')) send(422, {}, headers);
     else send(200, { incomplete_results: false, ...found }, headers);
@@ -190,7 +234,8 @@ function api(
       send(200, [event]);
       return;
     }
-    send(200, profile(owner));
+    if (owner === 'nobody') send(404, {});
+    else send(200, profile(owner));
     return;
   }
   if (kind !== 'repos') {
