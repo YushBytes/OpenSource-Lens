@@ -1,7 +1,8 @@
 from functools import cached_property
+from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,6 +27,22 @@ class Settings(BaseSettings):
     session_ttl_seconds: int = 8 * 60 * 60
     auth_requests_per_minute: int = 20
     api_requests_per_minute: int = 300
+
+    # AI is off unless a provider and its key are given. Requests cost the owner money.
+    ai_provider: Literal["", "anthropic"] = ""
+    ai_api_key: SecretStr | None = None
+    ai_model: str = "claude-opus-5-6"
+    ai_base_url: str = "https://api.anthropic.com"
+    ai_timeout_seconds: float = 120
+    ai_requests_per_day: int = 20
+    ai_total_requests_per_day: int = 200
+    ai_concurrent_requests: int = 4
+
+    @model_validator(mode="after")
+    def _require_ai_key(self) -> "Settings":
+        if self.ai_provider and not (self.ai_api_key and self.ai_api_key.get_secret_value()):
+            raise ValueError("LENS_AI_API_KEY is required when LENS_AI_PROVIDER is set")
+        return self
 
     @field_validator("public_url")
     @classmethod

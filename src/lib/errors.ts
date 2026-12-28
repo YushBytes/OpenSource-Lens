@@ -2,6 +2,12 @@ import * as v from 'valibot';
 
 export const LensErrorSchema = v.object({
   code: v.picklist([
+    'ai_busy',
+    'ai_failed',
+    'ai_limited',
+    'ai_off',
+    'ai_refused',
+    'ai_timeout',
     'cancelled',
     'forbidden',
     'internal',
@@ -16,6 +22,7 @@ export const LensErrorSchema = v.object({
     'service_unavailable',
     'session_expired',
     'sign_in_failed',
+    'sources_changed',
     'timeout',
   ]),
   /** When a rate limit ends, in epoch milliseconds. */

@@ -79,6 +79,10 @@ docker compose start api
 
 A dump contains encrypted tokens. Store it privately and delete it after a day. **Do keep a copy of `.env`** in a password manager.
 
+## Turn on AI explanations (optional)
+
+Set `LENS_AI_PROVIDER=anthropic` and `LENS_AI_API_KEY` in `deploy/.env`, then run `docker compose up -d`. Each request is billed to that key's account. The service stops at 200 requests a day for everyone together, but set a spending limit at the provider as well. [Local setup](../LOCAL_SETUP.md#optional-ai-explanations) explains the key and how to measure answers.
+
 ## Rotate secrets
 
 - **Token key:** put a new key first in `LENS_TOKEN_KEYS`, keep the old one second, and run `docker compose up -d`. Remove the old key after 8 hours.

@@ -46,6 +46,8 @@ e2e/             Browser tests, and a local stand-in for GitHub.
 
 **Activity.** `src/lib/github/activity.ts` asks three searches about one person (pull requests opened, issues opened, pull requests reviewed), up to 200 results each for guests and 500 for connected accounts. One more search per 24 repositories, at most two, returns their IDs, languages and whether they are forks. Periods are whole days in the person's time zone. Every number says what it covers: totals come from GitHub, and states come from what was loaded. Goals show progress only over time that was loaded completely. Exports are made in the page and never uploaded.
 
+**Plan.** `src/lib/github/plan.ts` collects what someone needs to start on an issue: its text, the latest comments by the team and the author, the contributing guide, the README and up to three files that the issue names. It uses up to 12 core requests, most of them shared with the issue page. Each source keeps its line numbers, and what was left out is listed. Commands, named files and a first plan come from these sources without AI. The digest of the sources ties an AI request to exactly what was on the page.
+
 **Library.** Preferences, goals, saved repositories and saved or hidden issues are in `storage.local`, one entry per account. Only the service worker writes them, one change at a time, and every open surface listens for changes. A saved repository is identified by its GitHub ID, so a rename does not create a duplicate. It keeps the details GitHub gave when it was saved.
 
 ## Sign-in service
@@ -54,22 +56,39 @@ e2e/             Browser tests, and a local stand-in for GitHub.
 backend/app/
   auth.py            Sign-in, session and sign-out endpoints
   proxy.py           Read-only allowlist of GitHub endpoints
+  mentor.py          Explains an issue with AI: limits, prompt and checks of the answer
+  ai.py              The AI provider interface and its Anthropic adapter
   services.py        Rate limits, session lookup, expiry
   github.py          Calls to GitHub
   security.py        Hashing, proof keys, token encryption
   observability.py   Structured logs limited to safe fields
 backend/migrations/  Alembic migrations
+backend/evals/       Measures a real AI provider. Costs money, so it is run by hand
 ```
 
-| Endpoint                    | Purpose                                               |
-| --------------------------- | ----------------------------------------------------- |
-| `GET /health`               | Service and database status                           |
-| `GET /auth/github/start`    | Begin sign-in and redirect to GitHub                  |
-| `GET /auth/github/callback` | Receive GitHub's answer and redirect to the extension |
-| `POST /auth/session`        | Swap a one-time code for a session                    |
-| `GET /auth/session`         | Read the current session                              |
-| `DELETE /auth/session`      | End the session and revoke the GitHub token           |
-| `GET /github/{path}`        | Read an allowed GitHub endpoint with the user's token |
+| Endpoint                    | Purpose                                                            |
+| --------------------------- | ------------------------------------------------------------------ |
+| `GET /health`               | Service and database status                                        |
+| `GET /auth/github/start`    | Begin sign-in and redirect to GitHub                               |
+| `GET /auth/github/callback` | Receive GitHub's answer and redirect to the extension              |
+| `POST /auth/session`        | Swap a one-time code for a session                                 |
+| `GET /auth/session`         | Read the current session                                           |
+| `DELETE /auth/session`      | End the session and revoke the GitHub token                        |
+| `GET /github/{path}`        | Read an allowed GitHub endpoint with the user's token              |
+| `GET /mentor`               | Whether AI is available, from whom, and how many requests are left |
+| `POST /mentor/issue`        | Explain an issue from the sources in the request                   |
+
+### AI
+
+Off unless the service has a provider and its key. Features use the `Provider` interface in `ai.py`, so another vendor needs one more class there.
+
+- **Grounded.** The answer follows a schema, and `mentor.py` removes what the sources do not support before it is returned.
+- **Optional.** The Plan page is useful without it, and guests lose nothing else.
+- **Limited.** One request at a time per account, daily limits per account and in total, and answers are reused for the rest of the browser session. A failed request counts too, because it may have cost something.
+- **Cancellable.** The service answers with blanks until the result is there, because browsers stop an extension's worker after 30 silent seconds. When the page closes, the connection ends and so does the provider's request.
+- **Measured.** `backend/evals/mentor.py` runs a fixed set of issues, including an injection attempt, against the configured provider.
+
+The Anthropic adapter lets Anthropic answer with a fallback model when the first one declines. The page shows the model that answered.
 
 ### Why a GitHub App
 
@@ -89,33 +108,22 @@ The [security document](SECURITY_AND_PRIVACY.md#sign-in-threats) lists what each
 
 ## Decisions
 
-| Choice                  | Reason                                                                                        |
-| ----------------------- | --------------------------------------------------------------------------------------------- |
-| WXT                     | Generates the Manifest V3 manifest and bundles each entrypoint on top of Vite.                |
-| Explicit imports        | WXT auto-imports are off, so each file shows what it depends on.                              |
-| TypeScript 6.0          | `typescript-eslint` does not support TypeScript 7 yet.                                        |
-| Tailwind CSS 4          | Design tokens live in one CSS file, with no runtime styling cost.                             |
-| Bundled font            | Manifest V3 pages should work offline and make no third-party requests.                       |
-| Playwright's Chromium   | Branded Chrome and Edge no longer accept the flags that load an unpacked extension.           |
-| npm                     | It ships with Node.js, so contributors install nothing extra.                                 |
-| No content script       | Tab events already report GitHub navigation, so page code would add risk without benefit.     |
-| Valibot                 | Validates messages, stored values and API data. Its unused parts are removed from the bundle. |
-| Fixed extension ID      | A public key in the manifest keeps the ID stable, which the sign-in service checks.           |
-| Guests skip the service | GitHub's API allows direct browser requests, so guest data never passes through our server.   |
-| No library on a server  | Saved items need no account and no database table. The cost is no sync between devices.       |
-| Lucide icons            | One consistent open-licensed set. Only the icons in use are bundled.                          |
-| Chromium browsers only  | One target is tested today. WXT can also build for Firefox when we are ready to test it.      |
-
-## Planned, not built
-
-These are directions, not commitments. Each is added in the phase that first needs it.
-
-### AI
-
-- **Provider-agnostic.** Features depend on one small interface, not on a vendor SDK.
-- **Source-grounded.** Answers cite the repository content they came from. Unsupported claims are not shown.
-- **Testable.** Prompts are versioned and checked against recorded cases without live calls.
-- **Cost-conscious.** Deterministic logic comes first. Calls start from a user action, have size limits and are cached.
-- **Optional.** Every AI feature has a useful fallback.
+| Choice                  | Reason                                                                                                          |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------- |
+| WXT                     | Generates the Manifest V3 manifest and bundles each entrypoint on top of Vite.                                  |
+| Explicit imports        | WXT auto-imports are off, so each file shows what it depends on.                                                |
+| TypeScript 6.0          | `typescript-eslint` does not support TypeScript 7 yet.                                                          |
+| Tailwind CSS 4          | Design tokens live in one CSS file, with no runtime styling cost.                                               |
+| Bundled font            | Manifest V3 pages should work offline and make no third-party requests.                                         |
+| Playwright's Chromium   | Branded Chrome and Edge no longer accept the flags that load an unpacked extension.                             |
+| npm                     | It ships with Node.js, so contributors install nothing extra.                                                   |
+| No content script       | Tab events already report GitHub navigation, so page code would add risk without benefit.                       |
+| Valibot                 | Validates messages, stored values and API data. Its unused parts are removed from the bundle.                   |
+| Fixed extension ID      | A public key in the manifest keeps the ID stable, which the sign-in service checks.                             |
+| Guests skip the service | GitHub's API allows direct browser requests, so guest data never passes through our server.                     |
+| No library on a server  | Saved items need no account and no database table. The cost is no sync between devices.                         |
+| Anthropic's Python SDK  | Apache-2.0 licensed and maintained by the provider. Handles retries, timeouts and errors. Not in the extension. |
+| Lucide icons            | One consistent open-licensed set. Only the icons in use are bundled.                                            |
+| Chromium browsers only  | One target is tested today. WXT can also build for Firefox when we are ready to test it.                        |
 
 Security rules for AI are in [Security and privacy](SECURITY_AND_PRIVACY.md#ai-and-untrusted-content).

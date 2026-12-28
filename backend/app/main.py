@@ -9,7 +9,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app import auth, proxy
+from app import auth, mentor, proxy
+from app.ai import Provider, create_provider
 from app.config import Settings
 from app.db import create_engine
 from app.errors import ApiError, install_error_handlers
@@ -32,7 +33,9 @@ async def _purge_forever(services: Services) -> None:
 
 
 def create_app(
-    settings: Settings | None = None, transport: httpx.AsyncBaseTransport | None = None
+    settings: Settings | None = None,
+    transport: httpx.AsyncBaseTransport | None = None,
+    ai: Provider | None = None,
 ) -> FastAPI:
     settings = settings or Settings()  # type: ignore[call-arg]  # read from the environment
     configure_logging()
@@ -45,6 +48,7 @@ def create_app(
             GitHub(settings, transport),
             TokenCipher(settings.token_keys),
             RateLimiter(),
+            ai or create_provider(settings),
         )
         app.state.services = services
         purge = asyncio.create_task(_purge_forever(services))
@@ -53,6 +57,8 @@ def create_app(
         with contextlib.suppress(asyncio.CancelledError):
             await purge
         await services.github.close()
+        if services.ai:
+            await services.ai.close()
         await services.engine.dispose()
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -75,6 +81,7 @@ def create_app(
     )
     app.include_router(auth.router)
     app.include_router(proxy.router)
+    app.include_router(mentor.router)
 
     @app.get("/health")
     async def health(services: ServicesDep) -> dict[str, str]:

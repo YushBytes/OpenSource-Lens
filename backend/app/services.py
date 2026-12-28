@@ -11,8 +11,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.ai import Provider
 from app.config import Settings
-from app.db import login_attempts, sessions
+from app.db import ai_usage, login_attempts, sessions
 from app.errors import ApiError
 from app.github import GitHub
 from app.security import TokenCipher, digest
@@ -48,6 +49,10 @@ class Services:
     github: GitHub
     cipher: TokenCipher
     limiter: RateLimiter
+    ai: Provider | None = None
+    # Accounts whose AI request is running, and when that must be over.
+    # shortcut: kept in this process, move it to PostgreSQL when running several workers.
+    ai_busy: dict[int, float] = field(default_factory=dict)
 
     async def purge_expired(self) -> None:
         now = datetime.now(UTC)
@@ -58,6 +63,7 @@ class Services:
                 .where(or_(sessions.c.expires_at <= now, sessions.c.handoff_expires_at <= now))
                 .returning(sessions.c.github_token)
             )
+            await db.execute(delete(ai_usage).where(ai_usage.c.day < now.date()))
             tokens = expired.scalars().all()
         for token in tokens:
             await self.github.revoke(self.cipher.decrypt(token))

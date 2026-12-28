@@ -24,6 +24,7 @@ import { SaveButton } from './Repositories';
 import {
   activityPath,
   issuePath,
+  planPath,
   repositoryIssuesPath,
   researchPath,
   workspaceUrl,
@@ -265,16 +266,31 @@ export function PageDetails({ data }: { data: PageData }) {
             </LinkButton>
           )}
           {data.kind === 'issue' && (
-            <LinkButton
-              look="primary"
-              className="mt-3.5"
-              href={workspaceUrl(
-                issuePath(repositoryOf(data.issue.html_url), data.issue.number),
-              )}
-              target="_blank"
-            >
-              Should I take this?
-            </LinkButton>
+            <div className="mt-3.5 flex flex-wrap gap-2">
+              <LinkButton
+                look="primary"
+                href={workspaceUrl(
+                  issuePath(
+                    repositoryOf(data.issue.html_url),
+                    data.issue.number,
+                  ),
+                )}
+                target="_blank"
+              >
+                Should I take this?
+              </LinkButton>
+              <LinkButton
+                href={workspaceUrl(
+                  planPath(
+                    repositoryOf(data.issue.html_url),
+                    data.issue.number,
+                  ),
+                )}
+                target="_blank"
+              >
+                Plan the work
+              </LinkButton>
+            </div>
           )}
         </PageHeading>
       </Panel>

@@ -1,6 +1,7 @@
+import * as v from 'valibot';
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
-import { clearCache, countCache } from '@/lib/cache';
+import { clearCache, countCache, readCache, writeCache } from '@/lib/cache';
 import { LensError } from '@/lib/errors';
 import {
   GitHubClient,
@@ -10,6 +11,7 @@ import {
 import { loadActivity } from '@/lib/github/activity';
 import { recommend, search, suggestProfile } from '@/lib/github/discover';
 import { loadIssue, searchIssues } from '@/lib/github/issues';
+import { loadPlan } from '@/lib/github/plan';
 import { loadPage } from '@/lib/github/load';
 import { research } from '@/lib/github/research';
 import {
@@ -24,6 +26,14 @@ import {
   saveRepository,
 } from '@/lib/library';
 import { hasPreferences } from '@/lib/recommend';
+import {
+  askMentor,
+  forgetAnswers,
+  keepAnswer,
+  MentorReplySchema,
+  mentorStatus,
+  readKept,
+} from '@/lib/mentor';
 import { serve } from '@/lib/messages';
 import {
   accountSignal,
@@ -55,6 +65,33 @@ async function withGitHub<T>(
     if (LensError.from(error).code === 'session_expired') await endSession();
     throw error;
   }
+}
+
+interface Subject {
+  owner: string;
+  repo: string;
+  number: number;
+  digest: string;
+}
+const subjectOf = ({ owner, repo, number }: Subject) =>
+  `${owner}/${repo}#${String(number)}`;
+
+/** The same question about the same sources is answered, and paid for, once per browser session. */
+async function readAnswer(account: string, target: Subject) {
+  const cached = await readCache(account, `mentor/${target.digest}`);
+  const reply = v.safeParse(MentorReplySchema, cached?.body);
+  return reply.success ? reply.output : null;
+}
+
+/** Fails when the sources are no longer the ones that the person saw. */
+async function planFor(
+  client: GitHubClient,
+  target: Subject,
+  signal: AbortSignal,
+) {
+  const plan = await loadPlan(client, target, { signal, force: false });
+  if (plan.digest !== target.digest) throw new LensError('sources_changed');
+  return plan;
 }
 
 const currentAccount = async () => (await getAccess()).account;
@@ -132,6 +169,54 @@ export default defineBackground(() => {
       withGitHub(signal, (client, signal) =>
         loadIssue(client, issue, { signal, force: issue.force }),
       ),
+    'plan.load': (issue, signal) =>
+      withGitHub(signal, (client, signal) =>
+        loadPlan(client, issue, { signal, force: issue.force }),
+      ),
+    'mentor.status': (_, signal) =>
+      withGitHub(signal, async (_, signal) =>
+        mentorStatus(await getAccess(), signal),
+      ),
+    'mentor.ask': (target, signal) =>
+      withGitHub(signal, async (client, signal) => {
+        const access = await getAccess();
+        const known = await readAnswer(access.account, target);
+        if (known && !target.force) return known;
+        const { sources } = await planFor(client, target, signal);
+        const reply = await askMentor(
+          access,
+          subjectOf(target),
+          sources,
+          signal,
+        );
+        if (signal.aborted) throw new LensError('cancelled');
+        await writeCache(access.account, `mentor/${target.digest}`, {
+          body: reply,
+          etag: null,
+          nextPage: null,
+          lastPage: null,
+          fetchedAt: Date.now(),
+        });
+        return reply;
+      }),
+    'mentor.kept': async () => readKept(await currentAccount()),
+    'mentor.keep': (target, signal) =>
+      withGitHub(signal, async (client, signal) => {
+        const account = await currentAccount();
+        const reply = await readAnswer(account, target);
+        if (!reply) throw new LensError('sources_changed');
+        const { sources } = await planFor(client, target, signal);
+        await keepAnswer(account, {
+          subject: subjectOf(target),
+          reply,
+          sources,
+        });
+        return null;
+      }),
+    'mentor.forget': async ({ subject }) => {
+      await forgetAnswers(await currentAccount(), subject);
+      return null;
+    },
     'discover.suggest': async (_, signal) => {
       const account = await getAccount();
       if (account.status !== 'connected')

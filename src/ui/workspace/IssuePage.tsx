@@ -24,7 +24,7 @@ import {
   Unavailable,
 } from '../parts';
 import { PageHeading, repositoryOf } from '../PageDetails';
-import { repositoryIssuesPath, researchPath } from './address';
+import { planPath, repositoryIssuesPath, researchPath } from './address';
 import { parseRepository, Requirements } from './ResearchPage';
 
 export function IssuePage({ scope, query }: { scope: string; query: string }) {
@@ -138,6 +138,9 @@ function Brief({
               />
               {saved ? 'Saved' : 'Save'}
             </Button>
+            <LinkButton href={`#${planPath(repository, issue.number)}`}>
+              Plan the work
+            </LinkButton>
             <LinkButton href={`#${researchPath(repository)}`}>
               Research {repository.split('/')[1]}
             </LinkButton>
@@ -331,7 +334,7 @@ function Line({
   );
 }
 
-function Guide({ guide }: { guide: IssueBrief['guide'] }) {
+export function Guide({ guide }: { guide: IssueBrief['guide'] }) {
   return (
     <Section
       title="What the project asks for"

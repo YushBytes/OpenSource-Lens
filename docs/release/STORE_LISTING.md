@@ -40,7 +40,7 @@
 | Permission             | Justification                                                                                                                                                     |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `identity`             | Opens GitHub's sign-in window, only when the user chooses to connect an account.                                                                                  |
-| `storage`              | Keeps the user's theme, preferences, saved repositories and issues, goals and session, and short-lived copies of public GitHub data.                              |
+| `storage`              | Keeps the user's theme, preferences, saved repositories and issues, goals, kept AI answers and session, and short-lived copies of public GitHub data.             |
 | `sidePanel`            | Shows details about the current GitHub page beside it.                                                                                                            |
 | `https://github.com/*` | Reads the address of the GitHub tab in front to recognize the repository, issue, pull request or profile. No script runs in the page and its content is not read. |
 
@@ -48,6 +48,7 @@
 
 - _Personally identifiable information / authentication information:_ if a user connects, the service stores a GitHub username, ID and encrypted token for up to 8 hours.
 - _Web history:_ no. Only the address of the GitHub tab in front is read, to show that page. It is kept in memory for up to 24 hours as the key of a cached answer.
+- _Website content:_ only if the service has an AI provider and a user presses "Send", public text from GitHub goes to that provider through the service. The service does not store it.
 - _Everything else:_ not collected.
 
 ## Steps for reviewers
@@ -56,4 +57,5 @@
 2. Select **Research** to see the sources.
 3. In the workspace, open **Preferences**, choose a language and an interest, and save. **Discover** and **Issues** then show matches with reasons.
 4. Open **Activity** and enter any GitHub username.
-5. No account is needed. To test sign-in, open **Settings** and select **Connect GitHub** with any GitHub account.
+5. On any issue in **Issues**, open it and select **Plan the work** to see its sources and commands.
+6. No account is needed. To test sign-in, open **Settings** and select **Connect GitHub** with any GitHub account.

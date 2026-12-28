@@ -5,6 +5,7 @@ description = "Sign-in and session service for the OpenSource Lens extension"
 requires-python = ">=3.13"
 dependencies = [
   "alembic>=1.20",
+  "anthropic>=2.25.0",
   "asyncpg>=0.32",
   "cryptography>=51",
   "fastapi>=0.168",
@@ -29,7 +30,7 @@ select = ["E", "F", "I", "UP", "B", "S", "ASYNC", "RUF"]
 
 [tool.mypy]
 strict = true
-files = ["app", "tests"]
+files = ["app", "evals", "tests"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

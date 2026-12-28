@@ -39,3 +39,7 @@ The rehearsal used throwaway secrets, a certificate from Caddy's local authority
 
 - One service instance only, because rate limits are counted in memory.
 - Only Chromium is tested.
+
+## Commit and hosted CI
+
+`5212773171632538f616e99cb210ae37719e07f8`: [all three jobs passed](https://github.com/YushBytes/OpenSource-Lens/actions/runs/52255473656).

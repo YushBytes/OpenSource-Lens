@@ -43,6 +43,23 @@ Build and load the extension as described in the [README](../README.md#run-it-lo
 
 To remove access, select **Disconnect**, or revoke the app under [Authorized GitHub Apps](https://github.com/settings/apps/authorizations).
 
+## Optional: AI explanations
+
+The Plan page works without AI. To add explanations, the service needs an account with a provider. Anthropic is the one supported today. Requests are billed to that account.
+
+1. Create an API key in the [Claude Console](https://platform.claude.com/settings/keys), and set a spending limit there.
+2. In `backend/.env`, set `LENS_AI_PROVIDER=anthropic` and `LENS_AI_API_KEY`.
+3. Restart the service with `docker compose up -d --build api`.
+4. To check the quality of the answers, run `uv run python -m evals.mentor` in `backend/`. It sends five short made-up issues.
+
+| Setting                          | Default           | Meaning                                  |
+| -------------------------------- | ----------------- | ---------------------------------------- |
+| `LENS_AI_MODEL`                  | `claude-opus-5-6` | It requires 30-day data retention        |
+| `LENS_AI_REQUESTS_PER_DAY`       | 20                | Per account                              |
+| `LENS_AI_TOTAL_REQUESTS_PER_DAY` | 200               | For everyone together                    |
+| `LENS_AI_CONCURRENT_REQUESTS`    | 4                 | For everyone together                    |
+| `LENS_AI_TIMEOUT_SECONDS`        | 120               | The extension gives up after 150 seconds |
+
 ## Run the service without Docker
 
 ```sh

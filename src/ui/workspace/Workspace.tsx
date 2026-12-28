@@ -19,6 +19,7 @@ import { ActivityPage } from './ActivityPage';
 import { Home } from './Home';
 import { IssuePage } from './IssuePage';
 import { IssuesPage } from './IssuesPage';
+import { PlanPage } from './PlanPage';
 import { Preferences } from './Preferences';
 import { ResearchPage } from './ResearchPage';
 import { Saved } from './Saved';
@@ -31,6 +32,7 @@ const PAGES = {
   '/search': { name: 'Search', icon: SearchIcon },
   '/issues': { name: 'Issues', icon: CircleDot },
   '/issue': { name: 'Issue', icon: CircleDot },
+  '/plan': { name: 'Plan', icon: CircleDot },
   '/repo': { name: 'Research', icon: Microscope },
   '/activity': { name: 'Activity', icon: ChartNoAxesColumn },
   '/saved': { name: 'Saved', icon: Bookmark },
@@ -39,7 +41,10 @@ const PAGES = {
 } satisfies Record<string, { name: string; icon: LucideIcon }>;
 type Path = keyof typeof PAGES;
 /** Pages reached from another page, which stays marked in the rail. */
-const PARENTS: Partial<Record<Path, Path>> = { '/issue': '/issues' };
+const PARENTS: Partial<Record<Path, Path>> = {
+  '/issue': '/issues',
+  '/plan': '/issues',
+};
 
 /** The full-page part of the extension. The options page opens it at Settings. */
 export function Workspace({ start }: { start: Path }) {
@@ -105,6 +110,7 @@ export function Workspace({ start }: { start: Path }) {
                   />
                 )}
                 {page === '/issue' && <IssuePage scope={scope} query={query} />}
+                {page === '/plan' && <PlanPage scope={scope} query={query} />}
                 {page === '/repo' && (
                   <ResearchPage scope={scope} query={query} />
                 )}

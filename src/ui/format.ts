@@ -116,6 +116,43 @@ export function explainError(error: Pick<LensError, 'code' | 'retryAt'>): {
         title: 'GitHub sign-in did not work',
         advice: 'Nothing was connected. Try again in a moment.',
       };
+    case 'ai_off':
+      return {
+        title: 'AI is not available',
+        advice: 'Everything else on this page works without it.',
+      };
+    case 'ai_limited':
+      return {
+        title: 'Today’s AI requests are used up',
+        advice: error.retryAt
+          ? `You can ask again after ${formatClock(error.retryAt)}.`
+          : 'Try again tomorrow.',
+      };
+    case 'ai_busy':
+      return {
+        title: 'The AI is busy',
+        advice: 'Wait a few seconds, then try again.',
+      };
+    case 'ai_refused':
+      return {
+        title: 'The AI declined to answer',
+        advice: 'The sources on this page are still there to read.',
+      };
+    case 'ai_timeout':
+      return {
+        title: 'The AI took too long',
+        advice: 'Try again. The sources on this page are still there to read.',
+      };
+    case 'ai_failed':
+      return {
+        title: 'The AI gave no usable answer',
+        advice: 'Try again. The sources on this page are still there to read.',
+      };
+    case 'sources_changed':
+      return {
+        title: 'The sources have changed',
+        advice: 'Refresh the page to see them, then try again.',
+      };
     case 'invalid_response':
       return {
         title: 'GitHub sent data this version cannot read',

@@ -6,6 +6,7 @@ Last changed: 28 December 2026. This policy covers the OpenSource Lens browser e
 
 - No analytics, advertising, tracking or browsing history.
 - Without an account, the extension talks only to GitHub.
+- An AI provider receives something only when you press the button that sends it, and only public text.
 - Your preferences, saved items and goals stay in your browser.
 - Your data is never sold, or shared for any purpose that is not described here.
 
@@ -20,6 +21,7 @@ The address of the GitHub tab in front of you, to recognize the repository, issu
 | GitHub (`api.github.com`)                | You open the extension on a GitHub page, search, open recommendations, research a repository, look for issues or look up contributions | The public name, number, username, search words and filters that the request is about. Recommendations send the languages and topics you chose. |
 | GitHub (`avatars.githubusercontent.com`) | A profile picture is shown                                                                                                             | The request for the picture                                                                                                                     |
 | The sign-in service                      | Only if you connect a GitHub account                                                                                                   | The same requests, which the service passes to GitHub with your authorization                                                                   |
+| An AI provider, through the service      | You press "Send" on a Plan page. The page names the provider first                                                                     | The public text shown on that page: the issue, comments, and parts of the project's files. Not your name, account, preferences or IP address    |
 
 GitHub receives your IP address, as any website does, and handles it under [its own privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
@@ -30,7 +32,11 @@ GitHub receives your IP address, as any website does, and handles it under [its 
 | Theme, preferences, saved repositories, saved and hidden issues, goals | Your browser, on disk   | You delete them, or remove the extension            |
 | Copies of public GitHub answers                                        | Your browser, in memory | 24 hours, or the browser closes                     |
 | Your session and GitHub username                                       | Your browser, in memory | You disconnect, 8 hours pass, or the browser closes |
+| AI answers that you choose to keep, with their sources                 | Your browser, on disk   | 30 days, or you delete them                         |
+| How many AI requests you made today, with your GitHub ID               | The sign-in service     | The end of the day (UTC)                            |
 | Your GitHub username and ID, and an encrypted GitHub token             | The sign-in service     | You disconnect, or 8 hours pass                     |
+
+The service passes AI requests on without storing them. The provider can keep what it receives for a limited time under its own terms; for Anthropic, see its [privacy center](https://privacy.claude.com).
 
 The service's log holds the time, the kind of request, its result and its duration. It holds no addresses, usernames, search words, pages or tokens. IP addresses are used in memory for one minute at most, to limit misuse.
 

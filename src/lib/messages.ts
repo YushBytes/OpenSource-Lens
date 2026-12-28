@@ -20,9 +20,11 @@ import {
   type IssueBrief,
   type IssuePage,
 } from './github/issues';
+import type { Plan } from './github/plan';
 import { IssueSummary, RepositorySummary } from './github/schemas';
 import { FiltersSchema } from './github/search';
 import { MARKS, ProfileSchema, type Library } from './library';
+import type { KeptAnswer, MentorReply, MentorStatus } from './mentor';
 import { GitHubPageSchema, IssueNumber, Name } from './page';
 import type { Account } from './session';
 
@@ -59,6 +61,35 @@ export const MessageSchema = v.variant('type', [
     repo: Name,
     number: IssueNumber,
     force: v.boolean(),
+  }),
+  v.object({
+    type: v.literal('plan.load'),
+    owner: Name,
+    repo: Name,
+    number: IssueNumber,
+    force: v.boolean(),
+  }),
+  v.object({ type: v.literal('mentor.status') }),
+  v.object({
+    type: v.literal('mentor.ask'),
+    owner: Name,
+    repo: Name,
+    number: IssueNumber,
+    /** Which sources the person saw and agreed to send. */
+    digest: v.pipe(v.string(), v.hexadecimal(), v.length(64)),
+    force: v.boolean(),
+  }),
+  v.object({ type: v.literal('mentor.kept') }),
+  v.object({
+    type: v.literal('mentor.keep'),
+    owner: Name,
+    repo: Name,
+    number: IssueNumber,
+    digest: v.pipe(v.string(), v.hexadecimal(), v.length(64)),
+  }),
+  v.object({
+    type: v.literal('mentor.forget'),
+    subject: v.nullable(v.string()),
   }),
   v.object({ type: v.literal('discover.suggest') }),
   v.object({
@@ -109,6 +140,12 @@ export interface Replies {
   /** `null` when the chosen scope has no repositories to search yet. */
   'issues.search': IssuePage | null;
   'issue.load': IssueBrief;
+  'plan.load': Plan;
+  'mentor.status': MentorStatus;
+  'mentor.ask': MentorReply;
+  'mentor.kept': KeptAnswer[];
+  'mentor.keep': null;
+  'mentor.forget': null;
   'activity.load': ActivityReport;
   'library.saveMilestone': null;
   'library.removeMilestone': null;
@@ -192,7 +229,9 @@ export async function send<T extends Message>(
   } catch (error) {
     // The browser may stop an idle service worker just as we connect. Connecting again starts it.
     const lost = error instanceof LensError && error.code === 'internal';
-    if (!lost || message.type === 'account.connect') throw error;
+    // Not for these two: a window would open twice, or an answer would be paid for twice.
+    const once = ['account.connect', 'mentor.ask'].includes(message.type);
+    if (!lost || once) throw error;
     return sendOnce(message, signal);
   }
 }

@@ -2,24 +2,25 @@
 
 ## Current state
 
-| Permission             | Why it is needed                                                               | Added in |
-| ---------------------- | ------------------------------------------------------------------------------ | -------- |
-| `identity`             | Opens GitHub's sign-in window when the user chooses to connect                 | Phase 1  |
-| `storage`              | Keeps the theme, preferences, saved repositories, session and cached responses | Phase 1  |
-| `sidePanel`            | Shows details beside the page                                                  | Phase 1  |
-| `https://github.com/*` | Reads the address of GitHub tabs to recognize the page. No code runs in them   | Phase 1  |
+| Permission             | Why it is needed                                                                      | Added in |
+| ---------------------- | ------------------------------------------------------------------------------------- | -------- |
+| `identity`             | Opens GitHub's sign-in window when the user chooses to connect                        | Phase 1  |
+| `storage`              | Keeps the theme, preferences, saved items, kept answers, session and cached responses | Phase 1  |
+| `sidePanel`            | Shows details beside the page                                                         | Phase 1  |
+| `https://github.com/*` | Reads the address of GitHub tabs to recognize the page. No code runs in them          | Phase 1  |
 
 Chrome describes the last one as "Read and change your data on github.com", because it has no narrower wording. A test fails if the built manifest gains any other access.
 
-| Destination                     | When                                       | What is sent                                                                                            |
-| ------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `api.github.com`                | Guest opens the extension on a GitHub page | The public page's owner, name and number                                                                |
-| `api.github.com`                | Guest opens the Research page              | The repository's owner and name                                                                         |
-| `api.github.com`                | Guest searches or opens recommendations    | Search words, filters and the languages and topics chosen as preferences                                |
-| `api.github.com`                | Guest looks for issues or opens one        | Search words, filters, the names of saved or recommended repositories searched, and the issue's address |
-| `api.github.com`                | Guest looks up someone's contributions     | The username, a date range and the names of repositories found                                          |
-| `avatars.githubusercontent.com` | An avatar is shown                         | The image request                                                                                       |
-| The sign-in service             | Only after choosing to connect             | The same requests, with a session token                                                                 |
+| Destination                          | When                                                                                        | What is sent                                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `api.github.com`                     | Guest opens the extension on a GitHub page                                                  | The public page's owner, name and number                                                                |
+| `api.github.com`                     | Guest opens the Research page                                                               | The repository's owner and name                                                                         |
+| `api.github.com`                     | Guest searches or opens recommendations                                                     | Search words, filters and the languages and topics chosen as preferences                                |
+| `api.github.com`                     | Guest looks for issues or opens one                                                         | Search words, filters, the names of saved or recommended repositories searched, and the issue's address |
+| `api.github.com`                     | Guest looks up someone's contributions                                                      | The username, a date range and the names of repositories found                                          |
+| `avatars.githubusercontent.com`      | An avatar is shown                                                                          | The image request                                                                                       |
+| The sign-in service                  | Only after choosing to connect                                                              | The same requests, with a session token                                                                 |
+| The AI provider, through the service | Someone presses "Send" on a Plan page, which names the provider, the model and every source | The public sources shown on the page. No account, token, address or preference                          |
 
 | Stored data                                      | Where              | Kept until                                               |
 | ------------------------------------------------ | ------------------ | -------------------------------------------------------- |
@@ -27,10 +28,12 @@ Chrome describes the last one as "Read and change your data on github.com", beca
 | Up to 20 goals, with the username they are about | Browser, on disk   | Deleted by the user or the extension is removed          |
 | Up to 500 saved and 500 hidden issues            | Browser, on disk   | Deleted by the user or the extension is removed          |
 | Preferences and up to 500 saved repositories     | Browser, on disk   | Deleted by the user or the extension is removed          |
+| Up to 10 AI answers with their sources           | Browser, on disk   | Kept only on request, for 30 days or until deleted       |
 | Session token, GitHub login and ID               | Browser, in memory | Disconnect, expiry (8 hours at most) or browser restart  |
 | Cached public responses                          | Browser, in memory | 24 hours, 150 entries, account change or browser restart |
 | Rate limit status                                | Browser, in memory | Account change or browser restart                        |
 | Encrypted GitHub token, GitHub login and ID      | Service database   | Disconnect or expiry (8 hours at most)                   |
+| AI requests per account and day                  | Service database   | Removed after the day ends (UTC)                         |
 | Sign-in in progress                              | Service database   | Used once, or 10 minutes                                 |
 
 There is no telemetry. Service logs record the time, the endpoint's template, the status and the duration. They never include the page viewed, query strings, addresses, tokens or codes.
@@ -113,6 +116,19 @@ Anyone can write a README, issue, comment or code file. Any of them may contain 
 - Check that cited sources exist in the supplied content.
 - Tell the user what will be sent, and to which provider. Private repository content needs separate consent.
 - Include injection attempts in the test cases.
+
+How the Plan page follows these rules:
+
+| Threat                                        | Protection                                                                                                                                                                                      |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Instructions inside an issue, comment or file | Each source is wrapped in a mark that is random per request, the model has no tools, and its answer is only shown                                                                               |
+| Invented sources, files, commands or links    | The service removes citations outside the sources, commands and files that the cited lines do not contain, and unknown links. The page says how many. Statements without a citation are labeled |
+| Harmful text in the answer                    | Invisible characters are removed, and everything is shown as plain text                                                                                                                         |
+| Data sent without consent                     | Every request starts with a button beside the provider's name and the sources. If the sources change after they were shown, nothing is sent                                                     |
+| Using the service as a free AI                | Only a session can ask, the instructions are fixed, sources are limited to 12 and 60,000 characters, and requests are counted per account and in total before the provider is called            |
+| The provider's key                            | It exists only in the service, and errors never repeat what the provider said                                                                                                                   |
+
+A cited line shows where a statement comes from. It does not prove that the statement is right, and the page says so.
 
 These measures reduce the risk of prompt injection; they do not remove it. Limiting what the model can do is the main defense.
 

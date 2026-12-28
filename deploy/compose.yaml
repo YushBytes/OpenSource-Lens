@@ -21,6 +21,8 @@ services:
       LENS_GITHUB_CLIENT_SECRET: ${LENS_GITHUB_CLIENT_SECRET:?Set it in deploy/.env}
       LENS_TOKEN_KEYS: ${LENS_TOKEN_KEYS:?Set it in deploy/.env}
       LENS_EXTENSION_IDS: ${LENS_EXTENSION_IDS:?Set it in deploy/.env}
+      LENS_AI_PROVIDER: ${LENS_AI_PROVIDER:-}
+      LENS_AI_API_KEY: ${LENS_AI_API_KEY:-}
       # Only Caddy can reach this container, and Caddy replaces the header that clients send.
       FORWARDED_ALLOW_IPS: '*'
     read_only: true

@@ -381,11 +381,13 @@ const OFFER =
 const TEAM = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 
 /** Reads the first and the last page, which hold how it began and where it stands now. */
-async function loadHistory(
+export async function readTimeline(
   client: GitHubClient,
   path: string,
   options: { signal: AbortSignal; force: boolean },
-): Promise<IssueBrief['history']> {
+): Promise<
+  Part<{ events: v.InferOutput<typeof Timeline>; complete: boolean }>
+> {
   const at = (page: number) =>
     part(
       client.get(
@@ -400,8 +402,21 @@ async function loadHistory(
   const last = lastPage > 1 ? await at(lastPage) : null;
   if (typeof last === 'string') return last;
   return {
-    ...summarizeHistory([...first.data, ...(last?.data ?? [])]),
+    events: [...first.data, ...(last?.data ?? [])],
     complete: lastPage <= 2,
+  };
+}
+
+async function loadHistory(
+  client: GitHubClient,
+  path: string,
+  options: { signal: AbortSignal; force: boolean },
+): Promise<IssueBrief['history']> {
+  const timeline = await readTimeline(client, path, options);
+  if (typeof timeline === 'string') return timeline;
+  return {
+    ...summarizeHistory(timeline.events),
+    complete: timeline.complete,
   };
 }
 

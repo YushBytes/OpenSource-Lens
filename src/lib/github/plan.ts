@@ -1,0 +1,338 @@
+import { readMarkdown } from '../markdown';
+import type { GitHubClient } from './client';
+import { loadGuide, loadIssue, readTimeline, type IssueBrief } from './issues';
+import { part, textOf } from './research';
+import { File } from './schemas';
+
+/** Consecutive lines of one public document: what a person or an AI can check a statement against. */
+export interface Source {
+  title: string;
+  url: string;
+  /** Whether single lines can be linked to on GitHub. */
+  lines: boolean;
+  /** The number of the first line in the original. */
+  start: number;
+  text: string;
+}
+export interface FoundCommand {
+  text: string;
+  kind: 'setup' | 'check';
+  title: string;
+  url: string;
+  line: number;
+}
+export interface Plan {
+  brief: IssueBrief;
+  sources: Source[];
+  /** What was left out or could not be read, in words. */
+  omitted: string[];
+  commands: FoundCommand[];
+  files: { path: string; url: string }[];
+  /** Changes when the sources do, so that nothing is sent that was not shown first. */
+  digest: string;
+}
+
+const MAX_ISSUE = 10_000;
+const MAX_COMMENT = 2500;
+const MAX_COMMENTS = 3;
+const MAX_DOCUMENT = 9000;
+const MAX_FILE_LINES = 160;
+const MAX_FILES = 3;
+const MAX_LINE = 500;
+const SLOW_MS = 60 * 60_000;
+const TEAM = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
+
+export async function loadPlan(
+  client: GitHubClient,
+  target: { owner: string; repo: string; number: number },
+  options: { signal: AbortSignal; force: boolean },
+): Promise<Plan> {
+  const base = `repos/${target.owner}/${target.repo}`;
+  const brief = await loadIssue(client, target, options);
+  const { issue } = brief;
+  // The brief has just read these, so they come from the cache.
+  const again = { ...options, force: false, freshMs: SLOW_MS };
+  const paths = namedFiles(issue.body ?? '', `${target.owner}/${target.repo}`);
+  const [timeline, guide, readme, ...files] = await Promise.all([
+    readTimeline(client, `${base}/issues/${String(target.number)}`, again),
+    readGuide(client, base, brief.guide, again),
+    part(client.get(`${base}/readme`, File, again)),
+    ...paths
+      .slice(0, MAX_FILES)
+      .map(({ path }) =>
+        part(client.get(`${base}/contents/${path}`, File, again)),
+      ),
+  ]);
+
+  const omitted: string[] = [];
+  const sources: Source[] = [];
+  const add = (
+    title: string,
+    url: string,
+    text: string,
+    max: number,
+    lines = false,
+  ) => {
+    const parts = excerpts(text, max);
+    for (const p of parts) sources.push({ title, url, lines, ...p });
+    const kept = parts.reduce((sum, p) => sum + p.text.split('\n').length, 0);
+    const all = text.split('\n').length;
+    if (kept < all)
+      omitted.push(
+        `${title}: ${String(kept)} of ${String(all)} lines are used`,
+      );
+  };
+
+  add(
+    `Issue ${String(issue.number)}`,
+    issue.html_url,
+    `${issue.title}\n\n${issue.body ?? ''}`.trimEnd(),
+    MAX_ISSUE,
+  );
+  if (typeof timeline === 'string') omitted.push('Comments: not available');
+  else {
+    const comments = timeline.events.filter(
+      (e) =>
+        e.event === 'commented' &&
+        e.body?.trim() &&
+        e.html_url?.startsWith('https://github.com/') &&
+        (TEAM.has(e.author_association ?? '') ||
+          e.user?.login === issue.user?.login),
+    );
+    for (const c of comments.slice(-MAX_COMMENTS)) {
+      add(
+        `Comment by ${c.user?.login ?? 'someone'}`,
+        c.html_url ?? '',
+        c.body ?? '',
+        MAX_COMMENT,
+      );
+    }
+    if (issue.comments > Math.min(comments.length, MAX_COMMENTS))
+      omitted.push(
+        'Comments: only the latest from the team and the author are used',
+      );
+  }
+
+  const commands: FoundCommand[] = [];
+  for (const [name, file] of [
+    ['Contributing guide', guide],
+    ['README', readme],
+  ] as const) {
+    if (typeof file === 'string') {
+      omitted.push(
+        `${name}: ${file === 'none' ? 'there is none' : 'not available'}`,
+      );
+      continue;
+    }
+    const text = textOf(file.data);
+    if (text === null) {
+      omitted.push(`${name}: too large to read here`);
+      continue;
+    }
+    add(file.data.path, file.data.html_url, text, MAX_DOCUMENT, true);
+    commands.push(
+      ...findCommands(text).map((c) => ({
+        ...c,
+        title: file.data.path,
+        url: file.data.html_url,
+      })),
+    );
+  }
+  const found: Plan['files'] = [];
+  files.forEach((file, index) => {
+    const named = paths[index];
+    if (typeof file === 'string' || !named) return;
+    const { path, html_url: url } = file.data;
+    // Issue forms often link to the guide, which is already here.
+    if (sources.some((s) => s.url === url)) return;
+    found.push({ path, url });
+    const text = textOf(file.data);
+    if (text === null) return;
+    const all = text.replace(/\r\n?/g, '\n').split('\n');
+    const first = Math.max(0, (named.line ?? 1) - 1 - MAX_FILE_LINES / 4);
+    const lines = all.slice(first, first + MAX_FILE_LINES);
+    const shown = clip(lines, MAX_DOCUMENT);
+    if (!shown.trim()) return;
+    sources.push({
+      title: path,
+      url,
+      lines: true,
+      start: first + 1,
+      text: shown,
+    });
+    const count = shown.split('\n').length;
+    if (count < all.length)
+      omitted.push(
+        `${path}: ${String(count)} of ${String(all.length)} lines are used`,
+      );
+  });
+
+  const usable = sources.filter((s) => s.text.trim());
+  return {
+    brief,
+    sources: usable,
+    omitted,
+    commands: (['setup', 'check'] as const).flatMap((kind) =>
+      unique(
+        commands.filter((c) => c.kind === kind),
+        (c) => c.text,
+      ).slice(0, 6),
+    ),
+    files: found,
+    digest: await digestOf(usable),
+  };
+}
+
+/** The guide can live in another repository, which `loadGuide` has already worked out. */
+async function readGuide(
+  client: GitHubClient,
+  base: string,
+  guide: Awaited<ReturnType<typeof loadGuide>>,
+  options: { signal: AbortSignal; force: boolean; freshMs: number },
+) {
+  if (typeof guide === 'string') return guide;
+  const [, owner, repo] = new URL(guide.url).pathname.split('/');
+  const home = owner && repo ? `repos/${owner}/${repo}` : base;
+  return part(client.get(`${home}/contents/${guide.path}`, File, options));
+}
+
+async function digestOf(sources: Source[]): Promise<string> {
+  const bytes = new TextEncoder().encode(JSON.stringify(sources));
+  const hash = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(hash), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('');
+}
+
+/** The first of each, in their order. */
+function unique<T>(items: T[], key: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const known = seen.has(key(item));
+    seen.add(key(item));
+    return !known;
+  });
+}
+
+/** Whole lines, as many as fit. */
+function clip(lines: string[], max: number): string {
+  const kept: string[] = [];
+  let length = 0;
+  for (const line of lines) {
+    const short = line.slice(0, MAX_LINE);
+    length += short.length + 1;
+    if (length > max) break;
+    kept.push(short);
+  }
+  return kept.join('\n');
+}
+
+const USEFUL =
+  /contribut|develop|build|test|set ?up|install|getting started|run|quick ?start|pull request|structure|architecture/i;
+
+/** The whole text when it fits, otherwise the sections that matter for a contribution. */
+export function excerpts(
+  text: string,
+  max: number,
+): { start: number; text: string }[] {
+  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+  const whole = clip(lines, max);
+  if (whole.split('\n').length === lines.length)
+    return [{ start: 1, text: whole }];
+  const headings = readMarkdown(text).filter((b) => b.kind === 'heading');
+  const parts: { start: number; text: string }[] = [];
+  let left = max;
+  let end = 0;
+  headings.forEach((heading, index) => {
+    // The title of a document covers all of it, so it selects nothing.
+    if (index === 0 || heading.line <= end || !USEFUL.test(heading.text))
+      return;
+    if (parts.length === 3 || left < 200) return;
+    const next = headings
+      .slice(index + 1)
+      .find((h) => h.level <= heading.level);
+    const part = clip(
+      lines.slice(heading.line - 1, next && next.line - 1),
+      left,
+    );
+    if (!part.trim()) return;
+    end = heading.line - 1 + part.split('\n').length;
+    left -= part.length;
+    parts.push({ start: heading.line, text: part });
+  });
+  return parts.length > 0 ? parts : [{ start: 1, text: whole }];
+}
+
+const PATH = /(?:[\w@.-]+\/)+[\w@.-]*\.[A-Za-z]\w{0,7}/;
+
+/** Paths of files in this repository that the text names, by address or by name. */
+export function namedFiles(
+  text: string,
+  repository: string,
+): { path: string; line: number | null }[] {
+  const short = text.slice(0, 20_000);
+  const found: { path: string; line: number | null }[] = [];
+  const add = (path = '', line?: string) => {
+    if (!path.split('/').some((p) => p === '' || p === '.' || p === '..'))
+      found.push({ path, line: line ? Number(line) : null });
+  };
+  const links =
+    /https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/blob\/[^/\s]+\/([\w@./-]+)(?:#L(\d{1,7}))?/g;
+  for (const [, name, path, line] of short.matchAll(links)) {
+    if (name?.toLowerCase() === repository.toLowerCase()) add(path, line);
+  }
+  const plain = short.replace(/\bhttps?:\/\/\S+/g, ' ');
+  const names = new RegExp(
+    `(?<![\\w@./-])(?:\\./)?(${PATH.source})(?::(\\d{1,7}))?`,
+    'g',
+  );
+  for (const [, path, line] of plain.matchAll(names)) add(path, line);
+  return unique(found, (f) => f.path);
+}
+
+const TOOL =
+  'git clone|(?:npm|pnpm|yarn|bun|npx|make|cargo|go|python3?|pip3?|uv|poetry|pdm|hatch|pytest|tox|nox|docker|bundle|rake|mvn|gradle|\\./gradlew|\\./mvnw|cmake|ninja|meson|dotnet|mix|composer|just|task|nix|bazel|zig|swift|flutter|dart|deno|rustup|corepack|pre-commit)';
+const COMMAND = new RegExp(
+  `^(?:\\$ |> )?((?:[A-Z][A-Z0-9_]*=\\S* )*(?:(?:${TOOL}) [^\\n]{1,200}|make|pytest|tox|nox|yarn))$`,
+);
+const CHECK =
+  /[ :](?:tests?|check|lint|clippy|fmt|format|typecheck|spec|verify|vet)\b|\b(?:pytest|tox|nox|pre-commit run)\b/i;
+const SETUP = /^git clone|\binstall\b/;
+
+/** Commands that a document shows in code blocks, or in the middle of its text. */
+export function findCommands(
+  text: string,
+): { text: string; kind: 'setup' | 'check'; line: number }[] {
+  const read = (raw: string, line: number) => {
+    // A remark after the command is not part of it.
+    const command = COMMAND.exec(raw.trim())?.[1]?.replace(/\s+#\s.*$/, '');
+    // What follows `--` belongs to the program that is run, not to the tool.
+    const own = command?.split(' -- ')[0] ?? '';
+    return command
+      ? [
+          {
+            text: command,
+            kind:
+              CHECK.test(own) && !SETUP.test(own)
+                ? ('check' as const)
+                : ('setup' as const),
+            line,
+          },
+        ]
+      : [];
+  };
+  const blocks = readMarkdown(text).filter((block) => block.kind === 'code');
+  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+  return [
+    ...blocks.flatMap((block) =>
+      block.text
+        .split('\n')
+        .flatMap((raw, index) => read(raw, block.line + index)),
+    ),
+    ...lines.flatMap((raw, index) =>
+      [...raw.matchAll(/(?<!`)`([^`]{3,200})`(?!`)/g)].flatMap(([, code]) =>
+        read(code ?? '', index + 1),
+      ),
+    ),
+  ].sort((a, b) => a.line - b.line);
+}

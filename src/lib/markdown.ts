@@ -186,7 +186,7 @@ const TOPICS = {
   style: {
     name: 'Code style',
     pattern:
-      /\b(lint(er|ing)?|code style|coding style|style guide|prettier|eslint|clippy|rustfmt|gofmt|ruff|black)\b/i,
+      /\b(lint(er|ing)?|code style|coding style|style guide|prettier|eslint|clippy|rustfmt|gofmt)\b|\b(use|using|with)\s+(ruff|black)\b/i,
   },
   commits: {
     name: 'Commit or title format',

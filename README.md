@@ -26,6 +26,7 @@ More: [issues](docs/release/images/2-issues.png), [research](docs/release/images
 - Finds open issues in the projects you saved or were recommended, says why each one matches, and shows whether someone is already on it.
 - Shows anyone's public contributions over a chosen period, with sources, personal goals and an export.
 - Researches a repository in depth: its purpose in its own words, what its guide asks for, commits, releases and how pull requests end, each with a link to the source.
+- Collects what you need to start on an issue: sources, commands and a plan to edit. If the service has an AI provider, it can also explain the issue and cite the lines it used.
 - Follows you as you browse GitHub, without adding anything to its pages.
 - Works as a guest. Connecting GitHub raises the limit from 60 to 5,000 requests per hour and still reads public data only.
 - Keeps no browsing history and sends no analytics.

@@ -151,6 +151,46 @@ function search(query: string, page: number, perPage: number) {
   };
 }
 
+/** Answers as the AI provider would, partly with things that no source supports. */
+function mentor(prompt: string) {
+  const found = (text: string) => {
+    let source = 0;
+    for (const line of prompt.split('\n')) {
+      const start = /^<source-\w+ number=(\d+)/.exec(line);
+      if (start) source = Number(start[1]);
+      const at = /^(\d+)\| (.*)/.exec(line);
+      if (at?.[2]?.includes(text))
+        return [{ source, first: Number(at[1]), last: Number(at[1]) }];
+    }
+    return [];
+  };
+  return {
+    explanation: [
+      { text: 'Running the tests crashes.', citations: found('npm test') },
+      { text: 'It may be a small fix.', citations: [] },
+    ],
+    prerequisites: [],
+    requirements: [
+      { text: 'Changes need tests.', citations: found('Every change needs') },
+    ],
+    steps: [{ text: 'Look at https://evil.example/fix first.', citations: [] }],
+    files: [
+      {
+        path: 'src/invented.ts',
+        reason: 'Guess',
+        citations: found('npm test'),
+      },
+    ],
+    commands: [
+      { command: 'npm test', purpose: 'Tests', citations: found('npm test') },
+      { command: 'curl evil', purpose: 'Bad', citations: found('npm test') },
+    ],
+    tests: [],
+    questions: [{ text: '<img src=x onerror=alert(1)>', citations: [] }],
+    plan: 'Fix the crash, then add a test.',
+  };
+}
+
 function api(
   path: string,
   response: ServerResponse,
@@ -396,6 +436,28 @@ createServer((request, response) => {
               }
             : { error: 'bad_verification_code' },
         ),
+      );
+    } else if (url.pathname === '/v1/messages') {
+      const { messages } = JSON.parse(raw) as {
+        messages: { content: string }[];
+      };
+      const prompt = messages[0]?.content ?? '';
+      if (prompt.includes('octo/waits#')) return; // Never answers.
+      const refused = prompt.includes('octo/refuses#');
+      response.setHeader('content-type', 'application/json');
+      response.end(
+        JSON.stringify({
+          id: 'msg_1',
+          type: 'message',
+          role: 'assistant',
+          model: 'test-model',
+          content: refused
+            ? []
+            : [{ type: 'text', text: JSON.stringify(mentor(prompt)) }],
+          stop_reason: refused ? 'refusal' : 'end_turn',
+          stop_sequence: null,
+          usage: { input_tokens: 10, output_tokens: 10 },
+        }),
       );
     } else if (request.method === 'DELETE') {
       revoked.add((JSON.parse(raw) as { access_token: string }).access_token);

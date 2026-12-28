@@ -1,4 +1,15 @@
-from sqlalchemy import BigInteger, Column, DateTime, LargeBinary, MetaData, String, Table, func
+from sqlalchemy import (
+    BigInteger,
+    Column,
+    Date,
+    DateTime,
+    Integer,
+    LargeBinary,
+    MetaData,
+    String,
+    Table,
+    func,
+)
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 metadata = MetaData()
@@ -29,6 +40,15 @@ sessions = Table(
     Column("github_token", LargeBinary, nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     Column("expires_at", DateTime(timezone=True), nullable=False, index=True),
+)
+
+# How many AI requests an account made on a day, to limit cost. Never what was asked.
+ai_usage = Table(
+    "ai_usage",
+    metadata,
+    Column("day", Date, primary_key=True),
+    Column("github_id", BigInteger, primary_key=True, autoincrement=False),
+    Column("requests", Integer, nullable=False),
 )
 
 
