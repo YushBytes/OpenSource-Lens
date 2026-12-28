@@ -10,6 +10,7 @@ test-results/
 .env
 .env.*
 !.env.example
+!.env.e2e
 *.pem
 *.crx
 
@@ -18,3 +19,10 @@ test-results/
 Thumbs.db
 .idea/
 .vscode/
+
+# Python
+.venv/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/

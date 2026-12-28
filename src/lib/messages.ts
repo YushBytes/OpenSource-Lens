@@ -1,0 +1,137 @@
+import * as v from 'valibot';
+import { browser, type Browser } from 'wxt/browser';
+import { LensError, LensErrorSchema } from './errors';
+import type { RateLimit } from './github/client';
+import type { LoadedPage } from './github/load';
+import { GitHubPageSchema } from './page';
+import type { Account } from './session';
+
+/** Everything an extension page can ask the service worker to do. */
+export const MessageSchema = v.variant('type', [
+  v.object({ type: v.literal('account.get') }),
+  v.object({ type: v.literal('account.connect') }),
+  v.object({ type: v.literal('account.disconnect') }),
+  v.object({
+    type: v.literal('page.load'),
+    page: GitHubPageSchema,
+    force: v.boolean(),
+  }),
+  v.object({ type: v.literal('data.usage') }),
+  v.object({ type: v.literal('data.clearCache') }),
+  v.object({ type: v.literal('data.deleteAll') }),
+]);
+export type Message = v.InferOutput<typeof MessageSchema>;
+
+export interface Replies {
+  'account.get': { account: Account; rateLimit: RateLimit | null };
+  'account.connect': Account;
+  'account.disconnect': { revoked: boolean };
+  'page.load': LoadedPage;
+  'data.usage': { cachedResponses: number };
+  'data.clearCache': null;
+  'data.deleteAll': { revoked: boolean };
+}
+
+export type Handlers = {
+  [K in Message['type']]: (
+    message: Extract<Message, { type: K }>,
+    signal: AbortSignal,
+  ) => Promise<Replies[K]>;
+};
+
+const ReplySchema = v.variant('ok', [
+  v.object({ ok: v.literal(true), data: v.unknown() }),
+  v.object({ ok: v.literal(false), error: LensErrorSchema }),
+]);
+
+/** Only this extension's own pages may ask. Content scripts and web pages may not. */
+export function isTrustedSender(
+  sender: Browser.runtime.MessageSender | undefined,
+) {
+  return (
+    sender?.id === browser.runtime.id &&
+    sender.url?.startsWith(browser.runtime.getURL('/')) === true
+  );
+}
+
+/** One port per request, so that closing the page or moving on cancels the work. */
+export function serve(handlers: Handlers) {
+  browser.runtime.onConnect.addListener((port) => {
+    if (!isTrustedSender(port.sender)) {
+      port.disconnect();
+      return;
+    }
+    const controller = new AbortController();
+    port.onDisconnect.addListener(() => {
+      controller.abort();
+    });
+    port.onMessage.addListener((raw: unknown) => {
+      void answer(handlers, raw, controller.signal).then((reply) => {
+        if (!controller.signal.aborted) port.postMessage(reply);
+      });
+    });
+  });
+}
+
+export async function answer(
+  handlers: Handlers,
+  raw: unknown,
+  signal: AbortSignal,
+): Promise<v.InferOutput<typeof ReplySchema>> {
+  try {
+    const message = v.parse(MessageSchema, raw);
+    const handler = handlers[message.type] as (
+      message: Message,
+      signal: AbortSignal,
+    ) => Promise<unknown>;
+    return { ok: true, data: await handler(message, signal) };
+  } catch (error) {
+    return { ok: false, error: LensError.from(error).toJSON() };
+  }
+}
+
+export async function send<T extends Message>(
+  message: T,
+  signal?: AbortSignal,
+): Promise<Replies[T['type']]> {
+  try {
+    return await sendOnce(message, signal);
+  } catch (error) {
+    // The browser may stop an idle service worker just as we connect. Connecting again starts it.
+    const lost = error instanceof LensError && error.code === 'internal';
+    if (!lost || message.type === 'account.connect') throw error;
+    return sendOnce(message, signal);
+  }
+}
+
+function sendOnce<T extends Message>(message: T, signal?: AbortSignal) {
+  return new Promise<Replies[T['type']]>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new LensError('cancelled'));
+      return;
+    }
+    const port = browser.runtime.connect();
+    const cancel = () => {
+      port.disconnect();
+      reject(new LensError('cancelled'));
+    };
+    signal?.addEventListener('abort', cancel, { once: true });
+    port.onDisconnect.addListener(() => {
+      signal?.removeEventListener('abort', cancel);
+      reject(new LensError('internal'));
+    });
+    port.onMessage.addListener((raw: unknown) => {
+      signal?.removeEventListener('abort', cancel);
+      port.disconnect();
+      const reply = v.safeParse(ReplySchema, raw);
+      if (!reply.success) reject(new LensError('internal'));
+      else if (reply.output.ok)
+        resolve(reply.output.data as Replies[T['type']]);
+      else {
+        const { code, retryAt } = reply.output.error;
+        reject(new LensError(code, retryAt));
+      }
+    });
+    port.postMessage(message);
+  });
+}
