@@ -15,6 +15,10 @@ export const issuePath = (repository: string, number: number) =>
 export const planPath = (repository: string, number: number) =>
   `/plan?${new URLSearchParams({ name: repository, number: String(number) }).toString()}`;
 
+/** What a pull request changes, and what is known about it. */
+export const reviewPath = (repository: string, number: number) =>
+  `/review?${new URLSearchParams({ name: repository, number: String(number) }).toString()}`;
+
 export const activityPath = (login: string, period?: string) =>
   `/activity?${new URLSearchParams({ login, ...(period && { period }) }).toString()}`;
 

@@ -27,6 +27,8 @@ _REPOSITORY = "|".join(
         f"contents/{_FILE}",
         r"(?:issues|pulls)(?:/\d{1,10})?",
         r"issues/\d{1,10}/timeline",
+        r"pulls/\d{1,10}/(?:files|commits|reviews)",
+        r"commits/[0-9a-f]{40}/(?:check-runs|status)",
     )
 )
 ALLOWED_PATH = re.compile(

@@ -48,6 +48,8 @@ e2e/             Browser tests, and a local stand-in for GitHub.
 
 **Plan.** `src/lib/github/plan.ts` collects what someone needs to start on an issue: its text, the latest comments by the team and the author, the contributing guide, the README and up to three files that the issue names. It uses up to 12 core requests, most of them shared with the issue page. Each source keeps its line numbers, and what was left out is listed. Commands, named files and a first plan come from these sources without AI. The digest of the sources ties an AI request to exactly what was on the page.
 
+**Review.** `src/lib/github/review.ts` reads one pull request: its files, commits, reviews and the checks on its newest commit, in 6 core requests plus one per further 100 files or reviews. It loads up to 300 files, 12,000 characters of each patch and 400,000 in all. Whether a patch is complete is told by counting its lines against the numbers GitHub gives. Checks count as known only when both of GitHub's ways to report them answered. The kind of a file comes from its path alone. The questions for a review carry evidence, never a verdict.
+
 **Library.** Preferences, goals, saved repositories and saved or hidden issues are in `storage.local`, one entry per account. Only the service worker writes them, one change at a time, and every open surface listens for changes. A saved repository is identified by its GitHub ID, so a rename does not create a duplicate. It keeps the details GitHub gave when it was saved.
 
 ## Sign-in service
@@ -76,6 +78,7 @@ backend/evals/       Measures a real AI provider. Costs money, so it is run by h
 | `DELETE /auth/session`      | End the session and revoke the GitHub token                        |
 | `GET /github/{path}`        | Read an allowed GitHub endpoint with the user's token              |
 | `GET /mentor`               | Whether AI is available, from whom, and how many requests are left |
+| `POST /mentor/pull`         | Summarize a pull request and name what to check                    |
 | `POST /mentor/issue`        | Explain an issue from the sources in the request                   |
 
 ### AI

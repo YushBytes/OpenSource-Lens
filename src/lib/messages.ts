@@ -21,6 +21,7 @@ import {
   type IssuePage,
 } from './github/issues';
 import type { Plan } from './github/plan';
+import type { Review } from './github/review';
 import { IssueSummary, RepositorySummary } from './github/schemas';
 import { FiltersSchema } from './github/search';
 import { MARKS, ProfileSchema, type Library } from './library';
@@ -69,9 +70,17 @@ export const MessageSchema = v.variant('type', [
     number: IssueNumber,
     force: v.boolean(),
   }),
+  v.object({
+    type: v.literal('review.load'),
+    owner: Name,
+    repo: Name,
+    number: IssueNumber,
+    force: v.boolean(),
+  }),
   v.object({ type: v.literal('mentor.status') }),
   v.object({
     type: v.literal('mentor.ask'),
+    about: v.picklist(['issue', 'pull']),
     owner: Name,
     repo: Name,
     number: IssueNumber,
@@ -82,6 +91,7 @@ export const MessageSchema = v.variant('type', [
   v.object({ type: v.literal('mentor.kept') }),
   v.object({
     type: v.literal('mentor.keep'),
+    about: v.picklist(['issue', 'pull']),
     owner: Name,
     repo: Name,
     number: IssueNumber,
@@ -141,6 +151,7 @@ export interface Replies {
   'issues.search': IssuePage | null;
   'issue.load': IssueBrief;
   'plan.load': Plan;
+  'review.load': Review;
   'mentor.status': MentorStatus;
   'mentor.ask': MentorReply;
   'mentor.kept': KeptAnswer[];

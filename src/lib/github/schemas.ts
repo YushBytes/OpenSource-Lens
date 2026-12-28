@@ -219,8 +219,14 @@ export const PullRequest = v.object({
   ...Conversation,
   draft: v.boolean(),
   merged_at: v.nullable(Time),
+  body: v.nullish(v.string(), null),
+  /** `null` while GitHub is still working it out. */
+  mergeable: v.nullish(v.boolean(), null),
   base: v.object({ ref: v.string() }),
-  head: v.object({ ref: v.string() }),
+  head: v.object({
+    ref: v.string(),
+    sha: v.pipe(v.string(), v.regex(/^[0-9a-f]{40}$/)),
+  }),
   requested_reviewers: v.array(v.object({ login: v.string() })),
   review_comments: Count,
   commits: Count,
@@ -261,3 +267,74 @@ export const Events = v.array(
     payload: v.object({ action: v.optional(v.string()) }),
   }),
 );
+
+const MAX_PATCH = 12_000;
+/** The files of a pull request. Long patches are cut, which `readPatch` notices. */
+export const ChangedFiles = v.array(
+  v.object({
+    filename: v.string(),
+    previous_filename: v.nullish(v.string(), null),
+    status: v.string(),
+    additions: Count,
+    deletions: Count,
+    patch: v.nullish(
+      v.pipe(
+        v.string(),
+        v.transform((text) =>
+          text.length > MAX_PATCH
+            ? text.slice(0, text.lastIndexOf('\n', MAX_PATCH))
+            : text,
+        ),
+      ),
+      null,
+    ),
+  }),
+);
+
+export const PullCommits = v.array(
+  v.object({
+    sha: v.string(),
+    html_url: GitHubUrl,
+    commit: v.object({
+      message: v.pipe(
+        v.string(),
+        v.transform((text) => text.split('\n')[0]?.slice(0, 200) ?? ''),
+      ),
+    }),
+  }),
+);
+
+export const Reviews = v.array(
+  v.object({
+    user: v.nullish(v.object({ login: v.string(), type: v.string() }), null),
+    state: v.string(),
+    html_url: GitHubUrl,
+    author_association: v.string(),
+    commit_id: v.nullish(v.string(), null),
+    submitted_at: v.nullish(Time, null),
+  }),
+);
+
+export const CheckRuns = v.object({
+  total_count: Count,
+  check_runs: v.array(
+    v.object({
+      name: v.string(),
+      status: v.string(),
+      conclusion: v.nullable(v.string()),
+      html_url: v.nullish(v.string(), null),
+    }),
+  ),
+});
+
+/** Results from services that use GitHub's older way to report. */
+export const CommitStatus = v.object({
+  total_count: Count,
+  statuses: v.array(
+    v.object({
+      context: v.string(),
+      state: v.string(),
+      target_url: v.nullish(v.string(), null),
+    }),
+  ),
+});

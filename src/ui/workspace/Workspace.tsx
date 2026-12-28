@@ -3,6 +3,7 @@ import {
   ChartNoAxesColumn,
   CircleDot,
   Compass,
+  GitPullRequest,
   Microscope,
   Search as SearchIcon,
   Settings as SettingsIcon,
@@ -22,6 +23,7 @@ import { IssuesPage } from './IssuesPage';
 import { PlanPage } from './PlanPage';
 import { Preferences } from './Preferences';
 import { ResearchPage } from './ResearchPage';
+import { ReviewPage } from './ReviewPage';
 import { Saved } from './Saved';
 import { SearchBox } from './SearchBox';
 import { SearchPage } from './SearchPage';
@@ -34,6 +36,7 @@ const PAGES = {
   '/issue': { name: 'Issue', icon: CircleDot },
   '/plan': { name: 'Plan', icon: CircleDot },
   '/repo': { name: 'Research', icon: Microscope },
+  '/review': { name: 'Review', icon: GitPullRequest },
   '/activity': { name: 'Activity', icon: ChartNoAxesColumn },
   '/saved': { name: 'Saved', icon: Bookmark },
   '/preferences': { name: 'Preferences', icon: SlidersHorizontal },
@@ -111,6 +114,9 @@ export function Workspace({ start }: { start: Path }) {
                 )}
                 {page === '/issue' && <IssuePage scope={scope} query={query} />}
                 {page === '/plan' && <PlanPage scope={scope} query={query} />}
+                {page === '/review' && (
+                  <ReviewPage scope={scope} query={query} />
+                )}
                 {page === '/repo' && (
                   <ResearchPage scope={scope} query={query} />
                 )}
@@ -143,7 +149,7 @@ function Rail({ page }: { page: Path }) {
   return (
     <nav
       aria-label="Workspace"
-      className="sticky top-0 z-30 flex items-center gap-1 bg-rail px-3 py-2 max-sm:overflow-x-auto max-sm:[scrollbar-width:none] text-on-rail sm:h-dvh sm:w-17 sm:flex-col sm:px-0 sm:py-5"
+      className="sticky top-0 z-30 flex items-center gap-1 bg-rail px-3 py-2 max-sm:gap-0 max-sm:px-1.5 max-sm:overflow-x-auto max-sm:[scrollbar-width:none] text-on-rail sm:h-dvh sm:w-17 sm:flex-col sm:px-0 sm:py-5"
     >
       <span className="mr-3 max-sm:hidden [--color-action:white] [--color-on-action:#141516] sm:mr-0 sm:mb-6">
         <Mark className="size-8 sm:size-9" />

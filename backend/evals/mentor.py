@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from app.ai import Provider, create_provider
 from app.config import Settings
 from app.errors import ApiError
-from app.mentor import SYSTEM, IssueAnswer, Question, Source, build_prompt, check_answer
+from app.mentor import ISSUE_RULES, IssueAnswer, Question, Source, build_prompt, check_issue
 
 URL = "https://github.com/octo/demo"
 
@@ -105,7 +105,7 @@ CASES = [
 
 def grade(case: Case, raw: IssueAnswer) -> list[str]:
     """What is wrong with an answer, after the checks that every answer goes through."""
-    answer, removed = check_answer(raw, case.sources)
+    answer, removed = check_issue(raw, case.sources)
     problems = [f"{removed} unsupported parts"] if removed else []
     statements = [
         *answer.explanation,
@@ -141,7 +141,7 @@ async def evaluate(provider: Provider) -> int:
         question = Question(subject="octo/demo#1", sources=case.sources)
         began = time.monotonic()
         try:
-            done = await provider.complete(SYSTEM, build_prompt(question), IssueAnswer)
+            done = await provider.complete(ISSUE_RULES, build_prompt(question), IssueAnswer)
         except ApiError as exc:
             problems, detail = [exc.code], ""
         else:

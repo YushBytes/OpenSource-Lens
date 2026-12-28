@@ -12,20 +12,28 @@ const Citations = v.array(
 const Statements = v.array(
   v.object({ text: v.string(), citations: Citations }),
 );
+/** Which parts there are depends on what the answer is about. */
 const Answer = v.object({
   explanation: Statements,
-  prerequisites: Statements,
-  requirements: Statements,
-  steps: Statements,
-  files: v.array(
-    v.object({ path: v.string(), reason: v.string(), citations: Citations }),
+  concerns: v.optional(Statements, []),
+  prerequisites: v.optional(Statements, []),
+  requirements: v.optional(Statements, []),
+  steps: v.optional(Statements, []),
+  files: v.optional(
+    v.array(
+      v.object({ path: v.string(), reason: v.string(), citations: Citations }),
+    ),
+    [],
   ),
-  commands: v.array(
-    v.object({
-      command: v.string(),
-      purpose: v.string(),
-      citations: Citations,
-    }),
+  commands: v.optional(
+    v.array(
+      v.object({
+        command: v.string(),
+        purpose: v.string(),
+        citations: Citations,
+      }),
+    ),
+    [],
   ),
   tests: Statements,
   questions: Statements,
@@ -123,6 +131,7 @@ const ASK_TIMEOUT_MS = 150_000;
 
 export async function askMentor(
   access: GitHubAccess,
+  about: 'issue' | 'pull',
   subject: string,
   sources: Source[],
   signal: AbortSignal,
@@ -134,7 +143,7 @@ export async function askMentor(
   try {
     const body = await call(
       access,
-      '/mentor/issue',
+      `/mentor/${about}`,
       {
         method: 'POST',
         body: JSON.stringify({

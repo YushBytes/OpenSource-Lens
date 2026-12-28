@@ -6,6 +6,7 @@ Versions are packaged but not published. See the [release guide](docs/release/RE
 
 - Plan: what you need to start on an issue, with its sources, commands and a draft you can edit.
 - Optional AI explanation of an issue, with the lines behind each statement. It sends public text to the provider that the page names, only when you press the button.
+- Review: what a pull request touches, its checks, reviews and changes, with room for your own notes.
 
 ## 0.6.0
 

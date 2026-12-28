@@ -89,6 +89,9 @@ async def test_proxy_reports_github_outages(
         "repos/a/b/contents/docs/How to help.md",
         "search/issues",
         "repos/a/b/issues/1/timeline",
+        "repos/a/b/pulls/1/files",
+        "repos/a/b/pulls/1/reviews",
+        f"repos/a/b/commits/{'0a' * 20}/check-runs",
     ],
 )
 def test_allowed_paths(path: str) -> None:

@@ -12,6 +12,7 @@ import { loadActivity } from '@/lib/github/activity';
 import { recommend, search, suggestProfile } from '@/lib/github/discover';
 import { loadIssue, searchIssues } from '@/lib/github/issues';
 import { loadPlan } from '@/lib/github/plan';
+import { loadReview } from '@/lib/github/review';
 import { loadPage } from '@/lib/github/load';
 import { research } from '@/lib/github/research';
 import {
@@ -68,6 +69,7 @@ async function withGitHub<T>(
 }
 
 interface Subject {
+  about: 'issue' | 'pull';
   owner: string;
   repo: string;
   number: number;
@@ -84,14 +86,18 @@ async function readAnswer(account: string, target: Subject) {
 }
 
 /** Fails when the sources are no longer the ones that the person saw. */
-async function planFor(
+async function sourcesFor(
   client: GitHubClient,
   target: Subject,
   signal: AbortSignal,
 ) {
-  const plan = await loadPlan(client, target, { signal, force: false });
-  if (plan.digest !== target.digest) throw new LensError('sources_changed');
-  return plan;
+  const load = target.about === 'pull' ? loadReview : loadPlan;
+  const { sources, digest } = await load(client, target, {
+    signal,
+    force: false,
+  });
+  if (digest !== target.digest) throw new LensError('sources_changed');
+  return sources;
 }
 
 const currentAccount = async () => (await getAccess()).account;
@@ -173,6 +179,10 @@ export default defineBackground(() => {
       withGitHub(signal, (client, signal) =>
         loadPlan(client, issue, { signal, force: issue.force }),
       ),
+    'review.load': (pull, signal) =>
+      withGitHub(signal, (client, signal) =>
+        loadReview(client, pull, { signal, force: pull.force }),
+      ),
     'mentor.status': (_, signal) =>
       withGitHub(signal, async (_, signal) =>
         mentorStatus(await getAccess(), signal),
@@ -182,9 +192,10 @@ export default defineBackground(() => {
         const access = await getAccess();
         const known = await readAnswer(access.account, target);
         if (known && !target.force) return known;
-        const { sources } = await planFor(client, target, signal);
+        const sources = await sourcesFor(client, target, signal);
         const reply = await askMentor(
           access,
+          target.about,
           subjectOf(target),
           sources,
           signal,
@@ -205,7 +216,7 @@ export default defineBackground(() => {
         const account = await currentAccount();
         const reply = await readAnswer(account, target);
         if (!reply) throw new LensError('sources_changed');
-        const { sources } = await planFor(client, target, signal);
+        const sources = await sourcesFor(client, target, signal);
         await keepAnswer(account, {
           subject: subjectOf(target),
           reply,

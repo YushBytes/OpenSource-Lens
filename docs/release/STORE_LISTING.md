@@ -58,4 +58,5 @@
 3. In the workspace, open **Preferences**, choose a language and an interest, and save. **Discover** and **Issues** then show matches with reasons.
 4. Open **Activity** and enter any GitHub username.
 5. On any issue in **Issues**, open it and select **Plan the work** to see its sources and commands.
-6. No account is needed. To test sign-in, open **Settings** and select **Connect GitHub** with any GitHub account.
+6. Open any pull request and select **Review this change** in the popup.
+7. No account is needed. To test sign-in, open **Settings** and select **Connect GitHub** with any GitHub account.

@@ -1,29 +1,13 @@
-import { Copy } from 'lucide-react';
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
-import { LensError } from '@/lib/errors';
+import { useState } from 'react';
 import type { FoundCommand, Plan, Source } from '@/lib/github/plan';
-import {
-  KEPT_DAYS,
-  type Citation,
-  type KeptAnswer,
-  type MentorReply,
-  type MentorStatus,
-} from '@/lib/mentor';
-import { send } from '@/lib/messages';
-import { explainError, formatCount } from '../format';
+import type { Citation } from '@/lib/mentor';
+import { explainError } from '../format';
 import { useRequest } from '../hooks';
 import {
   Ago,
   Button,
   EmptyState,
   ErrorNotice,
-  FIELD,
   LinkButton,
   Loading,
   Notice,
@@ -35,13 +19,16 @@ import {
 import { PageHeading, repositoryOf } from '../PageDetails';
 import { issuePath } from './address';
 import { Guide } from './IssuePage';
+import {
+  atLine,
+  Draft,
+  Mentor,
+  useMarked,
+  useReveal,
+  type Marked,
+  type Target,
+} from './mentor';
 import { parseRepository } from './ResearchPage';
-
-interface Target {
-  owner: string;
-  repo: string;
-  number: number;
-}
 
 export function PlanPage({ scope, query }: { scope: string; query: string }) {
   const params = new URLSearchParams(query);
@@ -109,11 +96,6 @@ function Loaded({ scope, target }: { scope: string; target: Target }) {
   );
 }
 
-/** Which lines are marked, and a counter so that choosing the same ones again scrolls again. */
-interface Marked extends Citation {
-  time: number;
-}
-
 function Workbench({
   plan,
   target,
@@ -126,11 +108,12 @@ function Workbench({
   onRefresh: () => void;
 }) {
   const { brief } = plan;
-  const [marked, setMarked] = useState<Marked | null>(null);
+  const [marked, show] = useMarked();
   const [draft, setDraft] = useState(() => draftPlan(plan));
-  const show = useCallback((citation: Citation) => {
-    setMarked({ ...citation, time: Date.now() });
-  }, []);
+  const rule =
+    typeof brief.guide === 'string'
+      ? undefined
+      : brief.guide.requirements.find((r) => r.id === 'ai')?.text;
   return (
     <div className="space-y-4">
       {brief.stale && (
@@ -166,10 +149,14 @@ function Workbench({
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <div className="min-w-0 space-y-4">
           <Mentor
-            plan={plan}
+            about="issue"
             target={target}
+            sources={plan.sources}
+            digest={plan.digest}
+            rule={rule}
+            labelOf={nameLines}
             onShow={show}
-            onUsePlan={setDraft}
+            onUseDraft={setDraft}
           />
           <Commands commands={plan.commands} />
           {plan.files.length > 0 && (
@@ -183,7 +170,7 @@ function Workbench({
               </ul>
             </Section>
           )}
-          <Draft value={draft} onChange={setDraft} />
+          <Draft title="Your plan" value={draft} onChange={setDraft} />
         </div>
         <div className="@container min-w-0 space-y-4 lg:sticky lg:top-4">
           <Sources
@@ -198,7 +185,8 @@ function Workbench({
   );
 }
 
-const atLine = (url: string, line: number) => `${url}?plain=1#L${String(line)}`;
+const nameLines = ({ first, last }: Citation, { title }: Source) =>
+  `${title}, ${last > first ? `lines ${String(first)}–${String(last)}` : `line ${String(first)}`}`;
 
 function Commands({ commands }: { commands: FoundCommand[] }) {
   const groups = [
@@ -271,50 +259,6 @@ function draftPlan({ brief, commands, files }: Plan): string {
   return `Plan for “${issue.title}”\n\n${steps.map((s) => `- [ ] ${s}`).join('\n')}\n`;
 }
 
-function Draft({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Section
-      title="Your plan"
-      aside={
-        <Button
-          size="sm"
-          onClick={() => {
-            void navigator.clipboard.writeText(value).then(() => {
-              setCopied(true);
-            });
-          }}
-        >
-          <Copy aria-hidden="true" className="size-3.5" />
-          <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
-        </Button>
-      }
-    >
-      <textarea
-        aria-label="Your plan"
-        value={value}
-        rows={12}
-        spellCheck={false}
-        onChange={(event) => {
-          setCopied(false);
-          onChange(event.target.value);
-        }}
-        className={`${FIELD} block h-auto w-full resize-y px-3.5 py-2.5 text-[13px] leading-relaxed`}
-      />
-      <p className="mt-2 text-xs text-muted">
-        Change it to fit. It is never posted for you, and it is gone when you
-        leave this page.
-      </p>
-    </Section>
-  );
-}
-
 function Sources({
   sources,
   omitted,
@@ -364,14 +308,7 @@ function SourceText({
   source: Source;
   marked: Marked | null;
 }) {
-  const details = useRef<HTMLDetailsElement>(null);
-  const line = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!marked || !details.current) return;
-    details.current.open = true;
-    details.current.querySelector('summary')?.focus({ preventScroll: true });
-    line.current?.scrollIntoView({ block: 'center' });
-  }, [marked]);
+  const details = useReveal(marked);
   const lines = source.text.split('\n');
   return (
     <details ref={details} className="text-[13px]">
@@ -402,7 +339,6 @@ function SourceText({
           return (
             <div
               key={at}
-              ref={at === marked?.first ? line : undefined}
               className={`flex gap-3 px-3 ${on ? 'bg-ink/10' : ''}`}
             >
               <span
@@ -424,397 +360,4 @@ function SourceText({
       </div>
     </details>
   );
-}
-
-type Asking =
-  | { status: 'idle' }
-  | { status: 'asking' }
-  | { status: 'error'; error: LensError };
-
-function Mentor({
-  plan,
-  target,
-  onShow,
-  onUsePlan,
-}: {
-  plan: Plan;
-  target: Target;
-  onShow: (citation: Citation) => void;
-  onUsePlan: (plan: string) => void;
-}) {
-  const subject = `${target.owner}/${target.repo}#${String(target.number)}`;
-  const [mentor, setMentor] = useState<MentorStatus | LensError | null>(null);
-  const [kept, setKept] = useState<KeptAnswer | null>(null);
-  const [asking, setAsking] = useState<Asking>({ status: 'idle' });
-  const [reply, setReply] = useState<MentorReply | null>(null);
-  const running = useRef<AbortController | null>(null);
-
-  const refresh = useCallback(() => {
-    send({ type: 'mentor.status' }).then(setMentor, (error: unknown) => {
-      setMentor(LensError.from(error));
-    });
-    void send({ type: 'mentor.kept' }).then(
-      (all) => {
-        setKept(all.find((k) => k.subject === subject) ?? null);
-      },
-      () => {
-        setKept(null);
-      },
-    );
-  }, [subject]);
-  useEffect(() => {
-    refresh();
-    return () => {
-      running.current?.abort();
-    };
-  }, [refresh]);
-
-  const ask = async (force: boolean) => {
-    const controller = new AbortController();
-    running.current = controller;
-    setAsking({ status: 'asking' });
-    try {
-      setReply(
-        await send(
-          { type: 'mentor.ask', ...target, digest: plan.digest, force },
-          controller.signal,
-        ),
-      );
-      setAsking({ status: 'idle' });
-    } catch (reason) {
-      const error = LensError.from(reason);
-      setAsking(
-        error.code === 'cancelled'
-          ? { status: 'idle' }
-          : { status: 'error', error },
-      );
-    }
-    refresh();
-  };
-
-  if (asking.status === 'asking') {
-    return (
-      <Section title="AI explanation">
-        <Loading label="The AI is reading the sources" rows={4} />
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <Button
-            onClick={() => {
-              running.current?.abort();
-            }}
-          >
-            Cancel
-          </Button>
-          <p className="text-xs text-muted">
-            This can take a minute or two. Leaving the page cancels it.
-          </p>
-        </div>
-      </Section>
-    );
-  }
-
-  const { guide } = plan.brief;
-  const rule =
-    typeof guide === 'string'
-      ? undefined
-      : guide.requirements.find((r) => r.id === 'ai');
-  const shown = reply ?? kept?.reply ?? null;
-  return (
-    <Section title="AI explanation">
-      {rule && (
-        <p className="mb-3 text-[13px] leading-relaxed wrap-anywhere">
-          <strong className="font-medium">
-            This project has rules about AI tools.
-          </strong>{' '}
-          <span className="text-muted">“{rule.text}”</span>
-        </p>
-      )}
-      {asking.status === 'error' && (
-        <div className="mb-4">
-          <ErrorNotice error={asking.error} />
-        </div>
-      )}
-      {shown ? (
-        <>
-          {!reply && kept && (
-            <p className="mb-3 text-xs text-muted">
-              You kept this answer <Ago time={kept.keptAt} />. Its line numbers
-              belong to the sources of that time.
-            </p>
-          )}
-          <Answer
-            reply={shown}
-            sources={reply ? plan.sources : (kept?.sources ?? [])}
-            // The panel beside it shows today's sources, which can differ from the kept ones.
-            onShow={reply ? onShow : null}
-            onUsePlan={onUsePlan}
-          />
-          <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-            {reply && !kept && (
-              <Button
-                onClick={() => {
-                  void send({
-                    type: 'mentor.keep',
-                    ...target,
-                    digest: plan.digest,
-                  }).then(refresh, (error: unknown) => {
-                    setAsking({
-                      status: 'error',
-                      error: LensError.from(error),
-                    });
-                  });
-                }}
-              >
-                Keep for {KEPT_DAYS} days
-              </Button>
-            )}
-            {kept && (
-              <Button
-                onClick={() => {
-                  void send({ type: 'mentor.forget', subject }).then(refresh);
-                }}
-              >
-                Delete the kept copy
-              </Button>
-            )}
-            {mentor && 'provider' in mentor && mentor.left > 0 && (
-              <Button look="quiet" onClick={() => void ask(true)}>
-                Ask again
-              </Button>
-            )}
-          </div>
-        </>
-      ) : (
-        <Offer
-          mentor={mentor}
-          sources={plan.sources}
-          onAsk={() => void ask(false)}
-          onRetry={refresh}
-        />
-      )}
-    </Section>
-  );
-}
-
-/** Says who would receive what, before anything is sent. */
-function Offer({
-  mentor,
-  sources,
-  onAsk,
-  onRetry,
-}: {
-  mentor: MentorStatus | LensError | null;
-  sources: Source[];
-  onAsk: () => void;
-  onRetry: () => void;
-}) {
-  const text = 'text-[13px] leading-relaxed text-pretty text-muted';
-  if (mentor === null)
-    return <Loading label="Checking whether AI is available" />;
-  if (mentor instanceof LensError) {
-    return (
-      <>
-        <p className={text}>
-          The service could not say whether AI is available. Everything else on
-          this page works without it.
-        </p>
-        <Button className="mt-3" onClick={onRetry}>
-          Check again
-        </Button>
-      </>
-    );
-  }
-  if (mentor.available === 'guest') {
-    return (
-      <>
-        <p className={text}>
-          Connect GitHub to have an AI explain this issue from the sources on
-          this page. Everything else here works without it.
-        </p>
-        <LinkButton className="mt-3" href="#/settings">
-          Connect GitHub
-        </LinkButton>
-      </>
-    );
-  }
-  if (!mentor.available) {
-    return (
-      <p className={text}>
-        The service you are connected to has no AI provider set up. Everything
-        else on this page works without one.
-      </p>
-    );
-  }
-  const size = sources.reduce((sum, s) => sum + s.text.length, 0);
-  return (
-    <>
-      <p className={text}>
-        An AI can explain this issue in plain words, with the lines it relied
-        on.
-      </p>
-      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
-        <dt className="text-muted">Sent to</dt>
-        <dd>
-          {mentor.provider} <span className="text-muted">({mentor.model})</span>
-        </dd>
-        <dt className="text-muted">What is sent</dt>
-        <dd>
-          The {sources.length} public sources on this page, {formatCount(size)}{' '}
-          characters
-        </dd>
-        <dt className="text-muted">What is not</dt>
-        <dd>Your name, account, preferences and saved items</dd>
-        <dt className="text-muted">Left today</dt>
-        <dd className="tabular-nums">
-          {mentor.left} of {mentor.limit}
-        </dd>
-      </dl>
-      <Button
-        look="primary"
-        className="mt-4"
-        disabled={mentor.left === 0}
-        onClick={onAsk}
-      >
-        Send to {mentor.provider}
-      </Button>
-      <p className="mt-2.5 text-xs leading-relaxed text-muted">
-        {mentor.provider} can keep what it receives for a time, under its own
-        policy. The answer can be wrong.
-      </p>
-    </>
-  );
-}
-
-function Answer({
-  reply,
-  sources,
-  onShow,
-  onUsePlan,
-}: {
-  reply: MentorReply;
-  sources: Source[];
-  onShow: ((citation: Citation) => void) | null;
-  onUsePlan: (plan: string) => void;
-}) {
-  const { answer, removed } = reply;
-  const cite = (citations: Citation[]) => (
-    <Citations citations={citations} sources={sources} onShow={onShow} />
-  );
-  const list = (title: string, statements: typeof answer.steps) => (
-    <Part title={title} hidden={statements.length === 0}>
-      <ul className="space-y-2">
-        {statements.map(({ text, citations }, index) => (
-          <li key={index}>
-            {text} {cite(citations)}
-          </li>
-        ))}
-      </ul>
-    </Part>
-  );
-  return (
-    <div className="space-y-4 text-[13px] leading-relaxed wrap-anywhere">
-      {list('In plain words', answer.explanation)}
-      {list('Useful to know first', answer.prerequisites)}
-      {list('What the project asks for', answer.requirements)}
-      {list('How to look into it', answer.steps)}
-      <Part title="Files to read" hidden={answer.files.length === 0}>
-        <ul className="space-y-2">
-          {answer.files.map(({ path, reason, citations }, index) => (
-            <li key={index}>
-              <code className="font-mono text-xs">{path}</code> {reason}{' '}
-              {cite(citations)}
-            </li>
-          ))}
-        </ul>
-      </Part>
-      <Part title="Commands" hidden={answer.commands.length === 0}>
-        <ul className="space-y-2">
-          {answer.commands.map(({ command, purpose, citations }, index) => (
-            <li key={index}>
-              <code className="font-mono text-xs whitespace-pre-wrap">
-                {command}
-              </code>{' '}
-              {purpose} {cite(citations)}
-            </li>
-          ))}
-        </ul>
-      </Part>
-      {list('What to test', answer.tests)}
-      {list('Still open', answer.questions)}
-      {answer.plan && (
-        <Part title="Suggested plan">
-          <p className="whitespace-pre-wrap">{answer.plan}</p>
-          <Button
-            className="mt-2.5"
-            onClick={() => {
-              onUsePlan(answer.plan);
-            }}
-          >
-            Use as my plan
-          </Button>
-        </Part>
-      )}
-      <p className="text-xs text-muted">
-        Written by {reply.model} from {reply.provider}. It can be wrong, so
-        check the lines.
-        {removed > 0 &&
-          ` ${removed === 1 ? '1 part was' : `${String(removed)} parts were`} removed because no source supports ${removed === 1 ? 'it' : 'them'}.`}
-      </p>
-    </div>
-  );
-}
-
-function Part({
-  title,
-  hidden = false,
-  children,
-}: {
-  title: string;
-  hidden?: boolean;
-  children: ReactNode;
-}) {
-  if (hidden) return null;
-  return (
-    <div>
-      <h3 className="mb-1.5 font-semibold">{title}</h3>
-      {children}
-    </div>
-  );
-}
-
-function Citations({
-  citations,
-  sources,
-  onShow,
-}: {
-  citations: Citation[];
-  sources: Source[];
-  onShow: ((citation: Citation) => void) | null;
-}) {
-  if (citations.length === 0)
-    return <span className="text-xs text-muted">(not from a source)</span>;
-  return citations.map((citation, index) => {
-    const source = sources[citation.source - 1];
-    if (!source) return null;
-    const { first, last } = citation;
-    const name = `${source.title}, ${last > first ? `lines ${String(first)}–${String(last)}` : `line ${String(first)}`}`;
-    return (
-      <span key={index} className="mr-1.5 text-xs">
-        {onShow ? (
-          <TextButton
-            onClick={() => {
-              onShow(citation);
-            }}
-          >
-            {name}
-          </TextButton>
-        ) : (
-          <TextLink
-            href={source.lines ? atLine(source.url, first) : source.url}
-          >
-            {name}
-          </TextLink>
-        )}
-      </span>
-    );
-  });
 }

@@ -25,6 +25,7 @@ import {
   activityPath,
   issuePath,
   planPath,
+  reviewPath,
   repositoryIssuesPath,
   researchPath,
   workspaceUrl,
@@ -263,6 +264,18 @@ export function PageDetails({ data }: { data: PageData }) {
               target="_blank"
             >
               Public contributions
+            </LinkButton>
+          )}
+          {data.kind === 'pull' && (
+            <LinkButton
+              look="primary"
+              className="mt-3.5"
+              href={workspaceUrl(
+                reviewPath(repositoryOf(data.pull.html_url), data.pull.number),
+              )}
+              target="_blank"
+            >
+              Review this change
             </LinkButton>
           )}
           {data.kind === 'issue' && (

@@ -94,7 +94,8 @@ type Request = Extract<
       | 'issues.search'
       | 'issue.load'
       | 'activity.load'
-      | 'plan.load';
+      | 'plan.load'
+      | 'review.load';
   }
 >;
 type Value<T extends Request> = Replies[T['type']];

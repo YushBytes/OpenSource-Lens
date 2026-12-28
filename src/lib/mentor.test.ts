@@ -28,6 +28,7 @@ const source = {
 const reply: MentorReply = {
   answer: {
     explanation: [],
+    concerns: [],
     prerequisites: [],
     requirements: [],
     steps: [],
@@ -64,9 +65,9 @@ it('does not ask the service for guests', async () => {
 
 it('sends the sources and nothing else', async () => {
   fetchMock.mockResolvedValue(Response.json(reply));
-  expect(await askMentor(access, 'octo/demo#1', [source], signal)).toEqual(
-    reply,
-  );
+  expect(
+    await askMentor(access, 'issue', 'octo/demo#1', [source], signal),
+  ).toEqual(reply);
   const body = fetchMock.mock.calls[0]?.[1]?.body as string;
   expect(JSON.parse(body)).toEqual({
     subject: 'octo/demo#1',
@@ -85,7 +86,7 @@ it.each([
     Response.json(body, { status, headers: { 'retry-after': '60' } }),
   );
   await expect(
-    askMentor(access, 'octo/demo#1', [source], signal),
+    askMentor(access, 'issue', 'octo/demo#1', [source], signal),
   ).rejects.toMatchObject({ code });
 });
 
@@ -99,7 +100,13 @@ it('can be cancelled', async () => {
       }),
   );
   const controller = new AbortController();
-  const asking = askMentor(access, 'octo/demo#1', [source], controller.signal);
+  const asking = askMentor(
+    access,
+    'issue',
+    'octo/demo#1',
+    [source],
+    controller.signal,
+  );
   controller.abort();
   await expect(asking).rejects.toMatchObject({ code: 'cancelled' });
 });
