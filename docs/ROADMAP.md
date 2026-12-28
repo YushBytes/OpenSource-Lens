@@ -1,6 +1,6 @@
 # Roadmap
 
-Each phase is a vertical slice. It ships the interface, logic, storage, integrations, security and tests that its features need. A phase starts after the previous one is reviewed.
+Each phase is a vertical slice. It ships the interface, logic, storage, integrations, security and tests that its features need. For the owner-authorized autonomous run, follow [Phases 3–11 execution instructions](AUTONOMOUS_PHASES_3_11.md). Proceed after verified engineering gates without per-phase owner approval; external publication, credentials and paid services remain owner-only.
 
 | Phase | Outcome                                  | Status      |
 | ----- | ---------------------------------------- | ----------- |

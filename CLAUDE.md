@@ -2,7 +2,7 @@
 
 Browser extension (WXT, React, strict TypeScript, Tailwind, Manifest V3) that helps developers discover, understand and contribute to GitHub projects. Owner: Ayush Rahul Bidwai (YushBytes).
 
-**Phases 0, 1 and 2 are complete. Phase 3 has not started.** Work only on the phase the owner has approved, then stop for review. Phases are in `docs/ROADMAP.md`.
+**Phases 0, 1 and 2 are complete. The owner has authorized autonomous engineering of Phases 3–11.** Read and execute [the autonomous runbook](docs/AUTONOMOUS_PHASES_3_11.md) in order. It supersedes the per-phase approval workflow for this run; external owner-only gates still apply. Track status in `docs/ROADMAP.md`.
 
 ## Commands
 
@@ -18,7 +18,7 @@ In `backend/` (FastAPI, PostgreSQL): `uv run ruff check .` | `uv run ruff format
 - Run every check above before each push.
 - After the final push of a phase, confirm that every hosted CI job passed on that exact commit. Fix any failure before calling the phase complete.
 - Never force push `main` or delete it.
-- Do not start a phase until the owner approves the previous one.
+- Continue sequentially after passing each phase's engineering gates; record external owner-only blockers without falsely marking them complete. Follow the autonomous runbook.
 
 ## Rules
 
