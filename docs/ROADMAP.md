@@ -13,7 +13,7 @@ Each phase is a vertical slice. It ships the interface, logic, storage, integrat
 | 6     | Public MVP release                       | Ready, not published      |
 | 7     | AI contribution mentor                   | Built, AI not live-tested |
 | 8     | Pull request intelligence                | Built, AI not live-tested |
-| 9     | Open-source career intelligence          | Not started               |
+| 9     | Open-source career intelligence          | Built, AI not live-tested |
 | 10    | Notifications and retention              | Not started               |
 | 11    | Scalability and full release             | Not started               |
 

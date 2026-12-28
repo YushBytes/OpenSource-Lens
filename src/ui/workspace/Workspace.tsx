@@ -21,6 +21,7 @@ import { Home } from './Home';
 import { IssuePage } from './IssuePage';
 import { IssuesPage } from './IssuesPage';
 import { PlanPage } from './PlanPage';
+import { PortfolioPage } from './PortfolioPage';
 import { Preferences } from './Preferences';
 import { ResearchPage } from './ResearchPage';
 import { ReviewPage } from './ReviewPage';
@@ -38,6 +39,7 @@ const PAGES = {
   '/repo': { name: 'Research', icon: Microscope },
   '/review': { name: 'Review', icon: GitPullRequest },
   '/activity': { name: 'Activity', icon: ChartNoAxesColumn },
+  '/portfolio': { name: 'Portfolio', icon: ChartNoAxesColumn },
   '/saved': { name: 'Saved', icon: Bookmark },
   '/preferences': { name: 'Preferences', icon: SlidersHorizontal },
   '/settings': { name: 'Settings', icon: SettingsIcon },
@@ -47,6 +49,7 @@ type Path = keyof typeof PAGES;
 const PARENTS: Partial<Record<Path, Path>> = {
   '/issue': '/issues',
   '/plan': '/issues',
+  '/portfolio': '/activity',
 };
 
 /** The full-page part of the extension. The options page opens it at Settings. */
@@ -122,6 +125,15 @@ export function Workspace({ start }: { start: Path }) {
                 )}
                 {page === '/activity' && (
                   <ActivityPage
+                    scope={scope}
+                    query={query}
+                    account={
+                      account.status === 'connected' ? account.login : null
+                    }
+                  />
+                )}
+                {page === '/portfolio' && (
+                  <PortfolioPage
                     scope={scope}
                     query={query}
                     account={

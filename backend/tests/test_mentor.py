@@ -18,11 +18,13 @@ from app.errors import ApiError
 from app.main import create_app
 from app.mentor import (
     IssueAnswer,
+    PortfolioAnswer,
     PullAnswer,
     Question,
     Source,
     build_prompt,
     check_issue,
+    check_portfolio,
     check_pull,
 )
 from evals.mentor import CASES, evaluate, grade
@@ -75,7 +77,11 @@ class FakeProvider:
             await self.wait.wait()
         if self.error:
             raise self.error
-        parts = {"explanation": [{"text": "It crashes.", "citations": cite(12)}], "concerns": []}
+        parts = {
+            "explanation": [{"text": "It crashes.", "citations": cite(12)}],
+            "concerns": [],
+            "bullets": [],
+        }
         return Completion(answer.model_validate(EMPTY | parts), "test-1", 100, 20)
 
     async def close(self) -> None: ...
@@ -158,6 +164,50 @@ def test_concerns_need_a_line() -> None:
     assert len(answer.explanation) == 1
     # Two citations that do not exist, and the concern that was left without one.
     assert removed == 3
+
+
+def test_portfolios_invent_no_numbers_or_roles() -> None:
+    work = GUIDE.model_copy(
+        update={"start": 1, "text": "2 pull requests merged\nMerged pull request in a/b: Fix 404"}
+    )
+
+    def say(text: str, line: int | None) -> dict[str, Any]:
+        return {"text": text, "citations": cite(line) if line else []}
+
+    answer, removed = check_portfolio(
+        PortfolioAnswer.model_validate(
+            {
+                "explanation": [say("2 changes were merged.", 1), say("It helped 900 users.", 1)],
+                "bullets": [
+                    say("Fixed a 404 in a/b", 2),
+                    say("Merged 2 changes", 2),
+                    say("Maintainer of a/b", 2),
+                    say("Fixed a problem", None),
+                ],
+                "questions": [say("What was hard about it?", None)],
+                "plan": "I fixed a 404. I led a team. I gained 40% more users.",
+            }
+        ),
+        [work],
+    )
+    assert [s.text for s in answer.explanation] == ["2 changes were merged."]
+    assert [s.text for s in answer.bullets] == ["Fixed a 404 in a/b"]
+    assert len(answer.questions) == 1
+    assert answer.plan == "I fixed a 404."
+    assert removed == 6
+
+
+async def test_drafts_only_about_yourself(
+    client: httpx.AsyncClient, login: Login, ai: FakeProvider
+) -> None:
+    headers = await login.complete()
+    mine = QUESTION | {"subject": "OctoCat"}
+    other = QUESTION | {"subject": "hubot"}
+    refused = await client.post("/mentor/portfolio", json=other, headers=headers)
+    assert refused.status_code == 403
+    assert not ai.prompts
+    body = (await client.post("/mentor/portfolio", json=mine, headers=headers)).json()
+    assert body["answer"]["plan"] == ""
 
 
 def test_a_source_cannot_end_its_own_block() -> None:

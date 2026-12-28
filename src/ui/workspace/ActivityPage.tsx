@@ -8,6 +8,7 @@ import {
   GOAL_KINDS,
   itemsOf,
   KINDS,
+  localDate,
   Login,
   Period,
   PERIODS,
@@ -33,6 +34,7 @@ import {
   ErrorNotice,
   FIELD,
   IconButton,
+  LinkButton,
   Loading,
   Notice,
   Panel,
@@ -42,7 +44,7 @@ import {
   TextLink,
   Unavailable,
 } from '../parts';
-import { activityPath, researchPath } from './address';
+import { activityPath, portfolioPath, researchPath } from './address';
 
 export function ActivityPage({
   scope,
@@ -95,7 +97,7 @@ function Choose({ account }: { account: string | null }) {
   );
 }
 
-function LoginForm({
+export function LoginForm({
   initial = '',
   period,
 }: {
@@ -214,7 +216,7 @@ function Loaded({
   );
 }
 
-function PeriodSelect({
+export function PeriodSelect({
   period,
   joined,
   onChange,
@@ -660,14 +662,6 @@ const TextLinkHere = ({ name }: { name: string }) => (
   </a>
 );
 
-/** Local date as `YYYY-MM-DD`, which is also what a date field uses. */
-const localDate = (date: Date) =>
-  [
-    String(date.getFullYear()),
-    String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0'),
-  ].join('-');
-
 /** Personal goals. They stay in this browser and are never compared with anyone. */
 function Goals({ report }: { report: ActivityReport }) {
   const { library, saveMilestone, removeMilestone } = useLibrary();
@@ -869,6 +863,12 @@ function Export({ report }: { report: ActivityReport }) {
       <p className="text-[13px] leading-relaxed text-pretty text-muted">
         Saves what is loaded here, with a link to every source.
       </p>
+      <LinkButton
+        className="mt-3"
+        href={`#${portfolioPath(report.login, report.period)}`}
+      >
+        Write a portfolio
+      </LinkButton>
       <div className="mt-3 flex gap-2">
         <Button
           onClick={() => {

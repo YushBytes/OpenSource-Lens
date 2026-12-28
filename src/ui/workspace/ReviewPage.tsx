@@ -201,8 +201,7 @@ function Workbench({
           <Questions review={review} />
           <Draft title="Your notes" value={notes} onChange={setNotes} />
           <Mentor
-            about="pull"
-            target={target}
+            subject={{ about: 'pull', ...target }}
             sources={review.sources}
             omitted={review.omitted}
             digest={review.digest}

@@ -50,6 +50,8 @@ e2e/             Browser tests, and a local stand-in for GitHub.
 
 **Review.** `src/lib/github/review.ts` reads one pull request: its files, commits, reviews and the checks on its newest commit, in 6 core requests plus one per further 100 files or reviews. It loads up to 300 files, 12,000 characters of each patch and 400,000 in all. Whether a patch is complete is told by counting its lines against the numbers GitHub gives. Checks count as known only when both of GitHub's ways to report them answered. The kind of a file comes from its path alone. The questions for a review carry evidence, never a verdict.
 
+**Portfolio.** `src/lib/portfolio.ts` turns the same loaded report into evidence, next steps, a Markdown text and the numbered lines that an AI may get. It sends no request of its own. Suggestions are rules over what is known: a kind of work that is not completely loaded leads to no claim that there is none. The text always ends with its sources and limits, and titles from GitHub are escaped.
+
 **Library.** Preferences, goals, saved repositories and saved or hidden issues are in `storage.local`, one entry per account. Only the service worker writes them, one change at a time, and every open surface listens for changes. A saved repository is identified by its GitHub ID, so a rename does not create a duplicate. It keeps the details GitHub gave when it was saved.
 
 ## Sign-in service
@@ -78,6 +80,7 @@ backend/evals/       Measures a real AI provider. Costs money, so it is run by h
 | `DELETE /auth/session`      | End the session and revoke the GitHub token                        |
 | `GET /github/{path}`        | Read an allowed GitHub endpoint with the user's token              |
 | `GET /mentor`               | Whether AI is available, from whom, and how many requests are left |
+| `POST /mentor/portfolio`    | Draft a summary and résumé lines about the signed-in account only  |
 | `POST /mentor/pull`         | Summarize a pull request and name what to check                    |
 | `POST /mentor/issue`        | Explain an issue from the sources in the request                   |
 

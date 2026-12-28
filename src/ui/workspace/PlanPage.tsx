@@ -149,8 +149,7 @@ function Workbench({
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <div className="min-w-0 space-y-4">
           <Mentor
-            about="issue"
-            target={target}
+            subject={{ about: 'issue', ...target }}
             sources={plan.sources}
             digest={plan.digest}
             rule={rule}

@@ -11,7 +11,7 @@ import {
 import { loadActivity } from '@/lib/github/activity';
 import { recommend, search, suggestProfile } from '@/lib/github/discover';
 import { loadIssue, searchIssues } from '@/lib/github/issues';
-import { loadPlan } from '@/lib/github/plan';
+import { digestOf, loadPlan } from '@/lib/github/plan';
 import { loadReview } from '@/lib/github/review';
 import { loadPage } from '@/lib/github/load';
 import { research } from '@/lib/github/research';
@@ -35,7 +35,8 @@ import {
   mentorStatus,
   readKept,
 } from '@/lib/mentor';
-import { serve } from '@/lib/messages';
+import { nameSubject, serve, type Subject } from '@/lib/messages';
+import { portfolioSources } from '@/lib/portfolio';
 import {
   accountSignal,
   connect,
@@ -68,19 +69,9 @@ async function withGitHub<T>(
   }
 }
 
-interface Subject {
-  about: 'issue' | 'pull';
-  owner: string;
-  repo: string;
-  number: number;
-  digest: string;
-}
-const subjectOf = ({ owner, repo, number }: Subject) =>
-  `${owner}/${repo}#${String(number)}`;
-
 /** The same question about the same sources is answered, and paid for, once per browser session. */
-async function readAnswer(account: string, target: Subject) {
-  const cached = await readCache(account, `mentor/${target.digest}`);
+async function readAnswer(account: string, digest: string) {
+  const cached = await readCache(account, `mentor/${digest}`);
   const reply = v.safeParse(MentorReplySchema, cached?.body);
   return reply.success ? reply.output : null;
 }
@@ -88,16 +79,26 @@ async function readAnswer(account: string, target: Subject) {
 /** Fails when the sources are no longer the ones that the person saw. */
 async function sourcesFor(
   client: GitHubClient,
-  target: Subject,
+  { subject, digest }: { subject: Subject; digest: string },
   signal: AbortSignal,
 ) {
-  const load = target.about === 'pull' ? loadReview : loadPlan;
-  const { sources, digest } = await load(client, target, {
-    signal,
-    force: false,
-  });
-  if (digest !== target.digest) throw new LensError('sources_changed');
-  return sources;
+  const options = { signal, force: false };
+  const found =
+    subject.about === 'portfolio'
+      ? portfolioSources(
+          await loadActivity(client, subject, {
+            ...options,
+            maxPages: ACCOUNT_ACTIVITY_PAGES,
+          }),
+        )
+      : await (subject.about === 'pull' ? loadReview : loadPlan)(
+          client,
+          subject,
+          options,
+        );
+  if ((await digestOf(found.sources)) !== digest)
+    throw new LensError('sources_changed');
+  return found.sources;
 }
 
 const currentAccount = async () => (await getAccess()).account;
@@ -190,13 +191,13 @@ export default defineBackground(() => {
     'mentor.ask': (target, signal) =>
       withGitHub(signal, async (client, signal) => {
         const access = await getAccess();
-        const known = await readAnswer(access.account, target);
+        const known = await readAnswer(access.account, target.digest);
         if (known && !target.force) return known;
         const sources = await sourcesFor(client, target, signal);
         const reply = await askMentor(
           access,
-          target.about,
-          subjectOf(target),
+          target.subject.about,
+          nameSubject(target.subject),
           sources,
           signal,
         );
@@ -214,11 +215,11 @@ export default defineBackground(() => {
     'mentor.keep': (target, signal) =>
       withGitHub(signal, async (client, signal) => {
         const account = await currentAccount();
-        const reply = await readAnswer(account, target);
+        const reply = await readAnswer(account, target.digest);
         if (!reply) throw new LensError('sources_changed');
         const sources = await sourcesFor(client, target, signal);
         await keepAnswer(account, {
-          subject: subjectOf(target),
+          subject: nameSubject(target.subject),
           reply,
           sources,
         });

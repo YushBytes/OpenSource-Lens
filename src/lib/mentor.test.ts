@@ -29,6 +29,7 @@ const reply: MentorReply = {
   answer: {
     explanation: [],
     concerns: [],
+    bullets: [],
     prerequisites: [],
     requirements: [],
     steps: [],

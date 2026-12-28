@@ -15,7 +15,7 @@ import {
   type MentorReply,
   type MentorStatus,
 } from '@/lib/mentor';
-import { send } from '@/lib/messages';
+import { nameSubject, send, type Subject } from '@/lib/messages';
 import { formatCount } from '../format';
 import {
   Ago,
@@ -72,10 +72,17 @@ export function Draft({
   title,
   value,
   onChange,
+  note = 'Change it to fit. It is never posted for you, and it is gone when you leave this page.',
+  rows = 12,
+  children,
 }: {
   title: string;
   value: string;
   onChange: (value: string) => void;
+  note?: string;
+  rows?: number;
+  /** More to do with the text, after the copy button. */
+  children?: ReactNode;
 }) {
   const [copied, setCopied] = useState(false);
   return (
@@ -98,7 +105,7 @@ export function Draft({
       <textarea
         aria-label={title}
         value={value}
-        rows={12}
+        rows={rows}
         spellCheck={false}
         onChange={(event) => {
           setCopied(false);
@@ -106,10 +113,8 @@ export function Draft({
         }}
         className={`${FIELD} block h-auto w-full resize-y px-3.5 py-2.5 text-[13px] leading-relaxed`}
       />
-      <p className="mt-2 text-xs text-muted">
-        Change it to fit. It is never posted for you, and it is gone when you
-        leave this page.
-      </p>
+      {children}
+      <p className="mt-2 text-xs text-muted">{note}</p>
     </Section>
   );
 }
@@ -132,11 +137,16 @@ const WORDS = {
     draft: 'Draft notes',
     use: 'Use as my notes',
   },
+  portfolio: {
+    offer: 'draft a summary and résumé lines about your contributions',
+    explanation: 'What the evidence shows',
+    draft: 'Draft summary',
+    use: 'Use as introduction',
+  },
 };
 
 export function Mentor({
-  about,
-  target,
+  subject,
   sources,
   omitted,
   digest,
@@ -145,8 +155,7 @@ export function Mentor({
   onShow,
   onUseDraft,
 }: {
-  about: 'issue' | 'pull';
-  target: Target;
+  subject: Subject;
   sources: Source[];
   /** What is not sent, when the page does not list it elsewhere. */
   omitted?: string[];
@@ -158,7 +167,8 @@ export function Mentor({
   onShow: (citation: Citation) => void;
   onUseDraft: (text: string) => void;
 }) {
-  const subject = `${target.owner}/${target.repo}#${String(target.number)}`;
+  const { about } = subject;
+  const name = nameSubject(subject);
   const [mentor, setMentor] = useState<MentorStatus | LensError | null>(null);
   const [kept, setKept] = useState<KeptAnswer | null>(null);
   const [asking, setAsking] = useState<Asking>({ status: 'idle' });
@@ -171,13 +181,13 @@ export function Mentor({
     });
     void send({ type: 'mentor.kept' }).then(
       (all) => {
-        setKept(all.find((k) => k.subject === subject) ?? null);
+        setKept(all.find((k) => k.subject === name) ?? null);
       },
       () => {
         setKept(null);
       },
     );
-  }, [subject]);
+  }, [name]);
   useEffect(() => {
     refresh();
     return () => {
@@ -192,7 +202,7 @@ export function Mentor({
     try {
       setReply(
         await send(
-          { type: 'mentor.ask', about, ...target, digest, force },
+          { type: 'mentor.ask', subject, digest, force },
           controller.signal,
         ),
       );
@@ -267,8 +277,7 @@ export function Mentor({
                 onClick={() => {
                   void send({
                     type: 'mentor.keep',
-                    about,
-                    ...target,
+                    subject,
                     digest,
                   }).then(refresh, (error: unknown) => {
                     setAsking({
@@ -284,7 +293,9 @@ export function Mentor({
             {kept && (
               <Button
                 onClick={() => {
-                  void send({ type: 'mentor.forget', subject }).then(refresh);
+                  void send({ type: 'mentor.forget', subject: name }).then(
+                    refresh,
+                  );
                 }}
               >
                 Delete the kept copy
@@ -320,7 +331,7 @@ function Offer({
   onAsk,
   onRetry,
 }: {
-  about: 'issue' | 'pull';
+  about: Subject['about'];
   mentor: MentorStatus | LensError | null;
   sources: Source[];
   omitted: string[] | undefined;
@@ -377,11 +388,17 @@ function Offer({
         </dd>
         <dt className="text-muted">What is sent</dt>
         <dd>
-          The {sources.length} public sources on this page, {formatCount(size)}{' '}
-          characters
+          {about === 'portfolio'
+            ? 'Your username and the public contributions listed here'
+            : `The ${String(sources.length)} public sources on this page`}
+          , {formatCount(size)} characters
         </dd>
         <dt className="text-muted">What is not</dt>
-        <dd>Your name, account, preferences and saved items</dd>
+        <dd>
+          {about === 'portfolio'
+            ? 'Private work, preferences, goals and saved items'
+            : 'Your name, account, preferences and saved items'}
+        </dd>
         <dt className="text-muted">Left today</dt>
         <dd className="tabular-nums">
           {mentor.left} of {mentor.limit}
@@ -428,7 +445,7 @@ function Answer({
   onShow,
   onUseDraft,
 }: {
-  about: 'issue' | 'pull';
+  about: Subject['about'];
   labelOf: (citation: Citation, source: Source) => string;
   reply: MentorReply;
   sources: Source[];
@@ -459,6 +476,7 @@ function Answer({
     <div className="space-y-4 text-[13px] leading-relaxed wrap-anywhere">
       {list(WORDS[about].explanation, answer.explanation)}
       {list('Worth checking, not confirmed', answer.concerns)}
+      {list('Résumé lines, each from a source', answer.bullets)}
       {list('Useful to know first', answer.prerequisites)}
       {list('What the project asks for', answer.requirements)}
       {list('How to look into it', answer.steps)}
@@ -485,7 +503,12 @@ function Answer({
         </ul>
       </Part>
       {list('What to test', answer.tests)}
-      {list('Still open', answer.questions)}
+      {list(
+        about === 'portfolio'
+          ? 'To think about for an interview'
+          : 'Still open',
+        answer.questions,
+      )}
       {answer.plan && (
         <Part title={WORDS[about].draft}>
           <p className="whitespace-pre-wrap">{answer.plan}</p>

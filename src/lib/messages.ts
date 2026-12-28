@@ -30,6 +30,19 @@ import { GitHubPageSchema, IssueNumber, Name } from './page';
 import type { Account } from './session';
 
 /** Everything an extension page can ask the service worker to do. */
+const Conversation = { owner: Name, repo: Name, number: IssueNumber };
+/** What an AI answer is about. */
+const SubjectSchema = v.variant('about', [
+  v.object({ about: v.literal('issue'), ...Conversation }),
+  v.object({ about: v.literal('pull'), ...Conversation }),
+  v.object({ about: v.literal('portfolio'), login: Login, period: Period }),
+]);
+export type Subject = v.InferOutput<typeof SubjectSchema>;
+export const nameSubject = (subject: Subject) =>
+  subject.about === 'portfolio'
+    ? subject.login
+    : `${subject.owner}/${subject.repo}#${String(subject.number)}`;
+
 export const MessageSchema = v.variant('type', [
   v.object({ type: v.literal('account.get') }),
   v.object({ type: v.literal('account.connect') }),
@@ -80,10 +93,7 @@ export const MessageSchema = v.variant('type', [
   v.object({ type: v.literal('mentor.status') }),
   v.object({
     type: v.literal('mentor.ask'),
-    about: v.picklist(['issue', 'pull']),
-    owner: Name,
-    repo: Name,
-    number: IssueNumber,
+    subject: SubjectSchema,
     /** Which sources the person saw and agreed to send. */
     digest: v.pipe(v.string(), v.hexadecimal(), v.length(64)),
     force: v.boolean(),
@@ -91,10 +101,7 @@ export const MessageSchema = v.variant('type', [
   v.object({ type: v.literal('mentor.kept') }),
   v.object({
     type: v.literal('mentor.keep'),
-    about: v.picklist(['issue', 'pull']),
-    owner: Name,
-    repo: Name,
-    number: IssueNumber,
+    subject: SubjectSchema,
     digest: v.pipe(v.string(), v.hexadecimal(), v.length(64)),
   }),
   v.object({

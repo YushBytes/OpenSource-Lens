@@ -434,3 +434,11 @@ export const toJson = (report: ActivityReport) =>
     null,
     2,
   );
+
+/** Local date as `YYYY-MM-DD`. */
+export const localDate = (date: Date) =>
+  [
+    String(date.getFullYear()),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');

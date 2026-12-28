@@ -16,6 +16,7 @@ const Statements = v.array(
 const Answer = v.object({
   explanation: Statements,
   concerns: v.optional(Statements, []),
+  bullets: v.optional(Statements, []),
   prerequisites: v.optional(Statements, []),
   requirements: v.optional(Statements, []),
   steps: v.optional(Statements, []),
@@ -35,7 +36,7 @@ const Answer = v.object({
     ),
     [],
   ),
-  tests: Statements,
+  tests: v.optional(Statements, []),
   questions: Statements,
   plan: v.string(),
 });
@@ -131,7 +132,7 @@ const ASK_TIMEOUT_MS = 150_000;
 
 export async function askMentor(
   access: GitHubAccess,
-  about: 'issue' | 'pull',
+  about: 'issue' | 'pull' | 'portfolio',
   subject: string,
   sources: Source[],
   signal: AbortSignal,

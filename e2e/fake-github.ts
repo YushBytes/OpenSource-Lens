@@ -197,6 +197,19 @@ function mentor(prompt: string) {
     }
     return [];
   };
+  if (prompt.includes('Main languages of the projects')) {
+    return {
+      explanation: [
+        { text: 'Many were merged.', citations: found('still open') },
+      ],
+      bullets: [
+        { text: 'Improved octo/demo', citations: found('Merged pull request') },
+        { text: 'Reached 9000 users', citations: found('Merged pull') },
+      ],
+      questions: [{ text: 'What was hard about it?', citations: [] }],
+      plan: 'I contribute to open source. I led 40 people.',
+    };
+  }
   if (prompt.includes('src/run.ts')) {
     return {
       explanation: [

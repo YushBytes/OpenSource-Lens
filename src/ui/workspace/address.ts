@@ -22,6 +22,9 @@ export const reviewPath = (repository: string, number: number) =>
 export const activityPath = (login: string, period?: string) =>
   `/activity?${new URLSearchParams({ login, ...(period && { period }) }).toString()}`;
 
+export const portfolioPath = (login: string, period: string) =>
+  `/portfolio?${new URLSearchParams({ login, period }).toString()}`;
+
 /** Issues for newcomers in one repository. */
 export const repositoryIssuesPath = (repo: string) =>
   `/issues?${toIssueParams({
