@@ -170,14 +170,16 @@ test('clears saved responses and deletes all local data', async ({
   const panel = await openBeside(github, open, 'sidepanel');
   await expect(panel.getByRole('heading', { name: 'demo' })).toBeVisible();
   const settings = await open('options');
-  await settings.getByLabel('Dark').check();
+  await settings.getByRole('radio', { name: 'Dark' }).check();
   await expect(panel.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(
-    settings.getByText('4 GitHub responses are saved'),
+    settings.getByText('4 GitHub responses are cached'),
   ).toBeVisible();
-  await settings.getByRole('button', { name: 'Clear saved responses' }).click();
+  await settings
+    .getByRole('button', { name: 'Clear cached responses' })
+    .click();
   await expect(
-    settings.getByText('0 GitHub responses are saved'),
+    settings.getByText('0 GitHub responses are cached'),
   ).toBeVisible();
 
   await settings.getByRole('button', { name: 'Delete all local data' }).click();

@@ -2,8 +2,22 @@ import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { clearCache, countCache } from '@/lib/cache';
 import { LensError } from '@/lib/errors';
-import { GitHubClient, rateLimitItem } from '@/lib/github/client';
+import {
+  GitHubClient,
+  rateLimitItem,
+  searchLimitItem,
+} from '@/lib/github/client';
+import { recommend, search, suggestProfile } from '@/lib/github/discover';
 import { loadPage } from '@/lib/github/load';
+import {
+  countElsewhere,
+  importGuest,
+  readLibrary,
+  removeRepository,
+  saveProfile,
+  saveRepository,
+} from '@/lib/library';
+import { hasPreferences } from '@/lib/recommend';
 import { serve } from '@/lib/messages';
 import {
   accountSignal,
@@ -13,6 +27,26 @@ import {
   getAccess,
   getAccount,
 } from '@/lib/session';
+
+/** Searches per refresh. Guests get 10 a minute from GitHub, connected accounts 30. */
+const GUEST_SEARCHES = 4;
+const ACCOUNT_SEARCHES = 8;
+
+/** Runs a request as the current account, and stops it if the account changes meanwhile. */
+async function withGitHub<T>(
+  signal: AbortSignal,
+  run: (client: GitHubClient, signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  try {
+    const client = new GitHubClient(await getAccess());
+    return await run(client, AbortSignal.any([signal, accountSignal()]));
+  } catch (error) {
+    if (LensError.from(error).code === 'session_expired') await endSession();
+    throw error;
+  }
+}
+
+const currentAccount = async () => (await getAccess()).account;
 
 /** Keeps no state of its own: the browser can stop this worker at any time. */
 export default defineBackground(() => {
@@ -28,21 +62,57 @@ export default defineBackground(() => {
     'account.get': async () => ({
       account: await getAccount(),
       rateLimit: await rateLimitItem.getValue(),
+      searchLimit: await searchLimitItem.getValue(),
     }),
     'account.connect': connect,
     'account.disconnect': disconnect,
-    'page.load': async ({ page, force }, signal) => {
-      try {
-        const access = await getAccess();
-        return await loadPage(new GitHubClient(access), page, {
-          signal: AbortSignal.any([signal, accountSignal()]),
-          force,
-        });
-      } catch (error) {
-        if (LensError.from(error).code === 'session_expired')
-          await endSession();
-        throw error;
-      }
+    'page.load': ({ page, force }, signal) =>
+      withGitHub(signal, (client, signal) =>
+        loadPage(client, page, { signal, force }),
+      ),
+    'discover.search': ({ filters, force }, signal) =>
+      withGitHub(signal, (client, signal) =>
+        search(client, filters, { signal, force }),
+      ),
+    'discover.recommend': async ({ force }, signal) => {
+      const account = await currentAccount();
+      const { profile } = await readLibrary(account);
+      if (!hasPreferences(profile)) return null;
+      const limit = account === 'guest' ? GUEST_SEARCHES : ACCOUNT_SEARCHES;
+      return withGitHub(signal, (client, signal) =>
+        recommend(client, profile, limit, { signal, force }),
+      );
+    },
+    'discover.suggest': async (_, signal) => {
+      const account = await getAccount();
+      if (account.status !== 'connected')
+        throw new LensError('session_expired');
+      return withGitHub(signal, (client, signal) =>
+        suggestProfile(client, account.login, { signal, force: false }),
+      );
+    },
+    'library.get': async () => {
+      const account = await currentAccount();
+      return {
+        ...(await readLibrary(account)),
+        elsewhere: await countElsewhere(account),
+      };
+    },
+    'library.save': async ({ repository }) => {
+      await saveRepository(await currentAccount(), repository);
+      return null;
+    },
+    'library.remove': async ({ id }) => {
+      await removeRepository(await currentAccount(), id);
+      return null;
+    },
+    'library.setProfile': async ({ profile }) => {
+      await saveProfile(await currentAccount(), profile);
+      return null;
+    },
+    'library.importGuest': async () => {
+      await importGuest(await currentAccount());
+      return null;
     },
     'data.usage': async () => ({ cachedResponses: await countCache() }),
     'data.clearCache': async () => {

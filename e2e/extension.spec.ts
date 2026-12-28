@@ -57,7 +57,7 @@ test('opens the welcome page once, in our own font', async ({
   // Chrome's injected extension stylesheet would otherwise replace the font.
   await expect(welcome.locator('body')).toHaveCSS(
     'font-family',
-    /Instrument Sans Variable/,
+    /Figtree Variable/,
   );
 });
 

@@ -6,8 +6,22 @@ import type {
   PullRequestData,
   RepositoryData,
 } from '@/lib/github/load';
+import { NO_FILTERS, toParams } from '@/lib/github/search';
 import { formatCompact, formatCount } from './format';
-import { Ago, Day, Fact, Facts, Section, TextLink, Unavailable } from './parts';
+import {
+  Ago,
+  Day,
+  Fact,
+  Facts,
+  LinkButton,
+  Panel,
+  Proportions,
+  Section,
+  TextLink,
+  Unavailable,
+} from './parts';
+import { SaveButton } from './Repositories';
+import { workspaceUrl } from './workspace/address';
 
 interface Summary {
   context: ReactNode;
@@ -134,46 +148,103 @@ export function summarizePage(data: PageData): Summary {
   }
 }
 
-export function PageHeading({ data }: { data: PageData }) {
+export function PageHeading({
+  data,
+  children,
+}: {
+  data: PageData;
+  children?: ReactNode;
+}) {
   const { context, title, state, description } = summarizePage(data);
-  const isProfile = data.kind === 'profile';
+  const avatar =
+    data.kind === 'profile'
+      ? data.profile.avatar_url
+      : data.kind === 'repository'
+        ? data.repository.owner.avatar_url
+        : null;
   return (
-    <header className="flex items-start gap-3.5">
-      {isProfile && (
-        <img
-          src={`${data.profile.avatar_url}&s=96`}
-          alt=""
-          className="mt-1 size-11 rounded-full bg-wash"
-        />
-      )}
-      <div className="min-w-0">
-        <p className="text-sm wrap-break-word text-muted">{context}</p>
-        <h1 className="text-xl leading-snug font-semibold tracking-tight wrap-break-word">
-          {title}
-        </h1>
-        {state && (
-          <p className="mt-1 flex items-center gap-1.5 text-sm font-medium">
-            <span
-              aria-hidden="true"
-              className={`size-2 rounded-full border-2 ${isOpen(data) ? 'border-accent bg-accent' : 'border-muted'}`}
-            />
-            {state}
-          </p>
+    <header className="p-4">
+      <div className="flex items-start gap-3">
+        {avatar && (
+          <img
+            src={`${avatar}&s=96`}
+            alt=""
+            className="size-10 rounded-xl bg-white"
+          />
         )}
-        {description && (
-          <p className="mt-1.5 text-sm leading-relaxed text-pretty wrap-break-word text-muted">
-            {description}
-          </p>
-        )}
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] wrap-anywhere text-muted">{context}</p>
+          <h1 className="text-lg leading-snug font-semibold tracking-tight wrap-anywhere">
+            {title}
+          </h1>
+        </div>
       </div>
+      {state && (
+        <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-sunken px-2 py-1 text-xs font-medium shadow-field">
+          <span
+            aria-hidden="true"
+            className={`size-2 rounded-full ${isOpen(data) ? 'bg-mint' : 'border-[1.5px] border-muted'}`}
+          />
+          {state}
+        </p>
+      )}
+      {description && (
+        <p className="mt-2 text-[13px] leading-relaxed text-pretty wrap-anywhere text-muted">
+          {description}
+        </p>
+      )}
+      {children}
     </header>
   );
 }
 
+/** What someone can do next with this repository. */
+function RepositoryActions({ data }: { data: RepositoryData }) {
+  const { repository } = data;
+  const { language, topics } = repository;
+  return (
+    <div className="mt-3.5 flex flex-wrap gap-2">
+      {repository.has_issues && !repository.archived && (
+        <LinkButton
+          look="primary"
+          href={`${repository.html_url}/contribute`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Find a first issue
+        </LinkButton>
+      )}
+      <SaveButton repository={repository} labelled />
+      {(language ?? topics[0]) && (
+        <LinkButton
+          href={similarTo(language, topics[0])}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Find similar
+        </LinkButton>
+      )}
+    </div>
+  );
+}
+
+const similarTo = (language: string | null, topic?: string) =>
+  workspaceUrl(
+    `/search?${toParams({
+      ...NO_FILTERS,
+      languages: language ? [language] : [],
+      topics: topic ? [topic] : [],
+    }).toString()}`,
+  );
+
 export function PageDetails({ data }: { data: PageData }) {
   return (
-    <article className="@container">
-      <PageHeading data={data} />
+    <article className="@container space-y-3">
+      <Panel>
+        <PageHeading data={data}>
+          {data.kind === 'repository' && <RepositoryActions data={data} />}
+        </PageHeading>
+      </Panel>
       {data.kind === 'repository' && <RepositoryDetails data={data} />}
       {data.kind === 'issue' && <IssueDetails data={data} />}
       {data.kind === 'pull' && <PullRequestDetails data={data} />}
@@ -231,28 +302,43 @@ function RepositoryDetails({ data }: { data: RepositoryData }) {
 
       <Section title="Languages">
         {languages === null ? (
-          <p className="text-sm">
+          <p className="text-[13px]">
             <Unavailable />
           </p>
+        ) : Object.keys(languages).length === 0 ? (
+          <p className="text-[13px] text-muted">
+            GitHub detected no languages.
+          </p>
         ) : (
-          <LanguageBar languages={languages} />
+          <Proportions parts={Object.entries(languages)} />
         )}
       </Section>
 
       {repository.topics.length > 0 && (
         <Section title="Topics">
-          <p className="text-sm leading-relaxed text-muted">
-            {repository.topics.join(', ')}
-          </p>
+          <ul className="flex flex-wrap gap-1.5">
+            {repository.topics.map((topic) => (
+              <li key={topic}>
+                <a
+                  href={similarTo(null, topic)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block rounded-lg bg-sunken px-2 py-1 text-xs font-medium wrap-anywhere shadow-field transition-colors duration-150 hover:bg-raised"
+                >
+                  {topic}
+                </a>
+              </li>
+            ))}
+          </ul>
         </Section>
       )}
 
       <Section title="Owner">
-        <p className="flex items-center gap-2.5 text-sm">
+        <p className="flex items-center gap-2.5 text-[13px]">
           <img
             src={`${repository.owner.avatar_url}&s=48`}
             alt=""
-            className="size-6 rounded-full bg-wash"
+            className="size-6 rounded-full bg-sunken"
           />
           <TextLink href={repository.owner.html_url}>
             {repository.owner.login}
@@ -264,55 +350,6 @@ function RepositoryDetails({ data }: { data: RepositoryData }) {
           </span>
         </p>
       </Section>
-    </>
-  );
-}
-
-const SEGMENTS = [
-  'bg-accent',
-  'bg-ink/75',
-  'bg-ink/50',
-  'bg-ink/30',
-  'bg-ink/15',
-];
-
-function LanguageBar({ languages }: { languages: Record<string, number> }) {
-  const sorted = Object.entries(languages).sort(([, a], [, b]) => b - a);
-  const total = sorted.reduce((sum, [, bytes]) => sum + bytes, 0);
-  if (total === 0) {
-    return <p className="text-sm text-muted">GitHub detected no languages.</p>;
-  }
-  const top = sorted.slice(0, 4);
-  const rest = sorted.slice(4).reduce((sum, [, bytes]) => sum + bytes, 0);
-  if (rest > 0) top.push(['Other', rest]);
-  return (
-    <>
-      <div aria-hidden="true" className="flex h-1.5 gap-0.5">
-        {top.map(([name, bytes], index) => (
-          <div
-            key={name}
-            className={`min-w-1 rounded-full ${SEGMENTS[index] ?? ''}`}
-            style={{ flexGrow: bytes }}
-          />
-        ))}
-      </div>
-      <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        {top.map(([name, bytes], index) => {
-          const percent = (bytes / total) * 100;
-          return (
-            <li key={name} className="flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className={`size-2 rounded-full ${SEGMENTS[index] ?? ''}`}
-              />
-              {name}
-              <span className="text-muted tabular-nums">
-                {percent < 1 ? 'under 1' : Math.round(percent)}%
-              </span>
-            </li>
-          );
-        })}
-      </ul>
     </>
   );
 }
@@ -380,18 +417,18 @@ function PullRequestDetails({ data }: { data: PullRequestData }) {
         <p className="font-mono text-xs leading-relaxed wrap-anywhere text-muted">
           {pull.head.ref} <span aria-label="into">→</span> {pull.base.ref}
         </p>
-        <p className="mt-2 text-sm tabular-nums">
+        <p className="mt-2 text-[13px] tabular-nums">
           {formatCount(pull.additions)} added, {formatCount(pull.deletions)}{' '}
           removed
         </p>
         {changed > 0 && (
-          <div aria-hidden="true" className="mt-2 flex h-1.5 gap-0.5">
+          <div aria-hidden="true" className="mt-2 flex h-3 gap-0.5">
             <div
-              className="rounded-full bg-accent"
+              className="min-w-1 rounded-[3px] bg-mint"
               style={{ flexGrow: pull.additions }}
             />
             <div
-              className="rounded-full bg-ink/30"
+              className="min-w-1 rounded-[3px] bg-rose"
               style={{ flexGrow: pull.deletions }}
             />
           </div>
@@ -440,16 +477,16 @@ function ProfileDetails({ data }: { data: ProfileData }) {
 
       <Section title="Recent public activity">
         {activity === null ? (
-          <p className="text-sm">
+          <p className="text-[13px]">
             <Unavailable />
           </p>
         ) : activity.since === null ? (
-          <p className="text-sm text-muted">
+          <p className="text-[13px] text-muted">
             GitHub lists no recent public activity.
           </p>
         ) : (
           <>
-            <p className="mb-2 text-sm text-muted">
+            <p className="mb-2 text-[13px] text-muted">
               The latest{' '}
               {activity.events === 1
                 ? '1 event'
@@ -475,13 +512,13 @@ function ProfileDetails({ data }: { data: ProfileData }) {
 
       <Section title="Recently updated repositories">
         {repositories === null ? (
-          <p className="text-sm">
+          <p className="text-[13px]">
             <Unavailable />
           </p>
         ) : repositories.length === 0 ? (
-          <p className="text-sm text-muted">No public repositories.</p>
+          <p className="text-[13px] text-muted">No public repositories.</p>
         ) : (
-          <ul className="text-sm">
+          <ul className="text-[13px]">
             {repositories.map((repository) => (
               <li
                 key={repository.full_name}

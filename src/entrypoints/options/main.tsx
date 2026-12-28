@@ -1,4 +1,4 @@
 import { mount } from '@/ui/mount';
-import { App } from './App';
+import { Workspace } from '@/ui/workspace/Workspace';
 
-void mount(<App />);
+void mount(<Workspace start="/settings" />);

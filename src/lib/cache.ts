@@ -7,7 +7,7 @@ import { browser } from 'wxt/browser';
  * entries are then ignored and removed.
  */
 const ROOT = 'cache:';
-const VERSION = 'v1';
+const VERSION = 'v2';
 export const FRESH_MS = 5 * 60_000;
 export const MAX_AGE_MS = 24 * 60 * 60_000;
 export const MAX_ENTRIES = 150;

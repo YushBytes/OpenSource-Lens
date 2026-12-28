@@ -4,7 +4,11 @@ import { storage } from 'wxt/utils/storage';
 import { clearCache } from './cache';
 import { API_URL, GITHUB_API_URL } from './config';
 import { LensError } from './errors';
-import { rateLimitItem, type GitHubAccess } from './github/client';
+import {
+  rateLimitItem,
+  searchLimitItem,
+  type GitHubAccess,
+} from './github/client';
 
 const TIMEOUT_MS = 10_000;
 
@@ -86,6 +90,7 @@ async function forgetAccount() {
     sessionItem.removeValue(),
     endedItem.removeValue(),
     rateLimitItem.removeValue(),
+    searchLimitItem.removeValue(),
     clearCache(),
   ]);
 }

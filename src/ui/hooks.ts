@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { browser } from 'wxt/browser';
 import { LensError } from '@/lib/errors';
-import type { LoadedPage } from '@/lib/github/load';
-import { send, type Replies } from '@/lib/messages';
-import { parseGitHubUrl, type GitHubPage } from '@/lib/page';
+import { send, type Message, type Replies } from '@/lib/messages';
+import { parseGitHubUrl } from '@/lib/page';
 
 export type AccountState = Replies['account.get'];
 
@@ -26,8 +25,8 @@ export function useAccount() {
       );
     };
     const onChange = (changes: Record<string, unknown>) => {
-      if ('session' in changes || 'ended' in changes || 'rateLimit' in changes)
-        refresh();
+      const relevant = ['session', 'ended', 'rateLimit', 'searchLimit'];
+      if (relevant.some((key) => key in changes)) refresh();
     };
     // Listen before asking, or a change in between would be missed.
     browser.storage.session.onChanged.addListener(onChange);
@@ -84,51 +83,64 @@ export function useActivePage(): ActivePage {
   return address === undefined ? undefined : parseGitHubUrl(address ?? '');
 }
 
-export type PageState =
-  | { status: 'loading' }
-  | { status: 'ready'; page: LoadedPage; refreshing: boolean }
+type Request = Extract<
+  Message,
+  { type: 'page.load' | 'discover.search' | 'discover.recommend' }
+>;
+type Value<T extends Request> = Replies[T['type']];
+
+export type RequestState<T> =
+  /** `previous` is the last answer, for lists that should not flash while filters change. */
+  | { status: 'loading'; previous: T | null }
+  | { status: 'ready'; value: T; refreshing: boolean }
   | { status: 'error'; error: LensError };
 
-interface Settled {
-  key: string;
-  attempt: number;
-  result: LoadedPage | LensError;
-}
+/**
+ * Asks the service worker for data, and cancels when the question changes. `scope` holds whatever
+ * else the answer depends on, such as the account.
+ */
+export function useRequest<T extends Request>(
+  request: Omit<T, 'force'>,
+  scope: string,
+) {
+  const target = JSON.stringify(request);
+  const key = `${scope} ${target}`;
+  // Counted per question, so refreshing one page does not make the next one skip the cache.
+  const [asked, setAsked] = useState({ key, attempt: 0 });
+  const attempt = asked.key === key ? asked.attempt : 0;
+  const [settled, setSettled] = useState<{
+    key: string;
+    attempt: number;
+    result: Value<T> | LensError;
+  } | null>(null);
 
-/** Loads a page's data and cancels the request when the page or account changes. */
-export function usePageData(page: GitHubPage, account: string) {
-  const target = JSON.stringify(page);
-  const key = `${account} ${target}`;
-  const [attempt, setAttempt] = useState(0);
-  const [settled, setSettled] = useState<Settled | null>(null);
+  const refresh = useCallback(() => {
+    setAsked((last) => ({
+      key,
+      attempt: last.key === key ? last.attempt + 1 : 1,
+    }));
+  }, [key]);
 
   useEffect(() => {
     const controller = new AbortController();
-    const settle = (result: LoadedPage | LensError) => {
+    const settle = (result: Value<T> | LensError) => {
       if (!controller.signal.aborted) setSettled({ key, attempt, result });
     };
-    send(
-      {
-        type: 'page.load',
-        page: JSON.parse(target) as GitHubPage,
-        force: attempt > 0,
-      },
-      controller.signal,
-    ).then(settle, (reason: unknown) => {
+    const message = {
+      ...(JSON.parse(target) as Omit<T, 'force'>),
+      force: attempt > 0,
+    } as T;
+    send(message, controller.signal).then(settle, (reason: unknown) => {
       const error = LensError.from(reason);
       // The account changed while loading, so ask again as the new account.
       if (error.code === 'cancelled') {
-        if (!controller.signal.aborted) setAttempt((n) => n + 1);
+        if (!controller.signal.aborted) refresh();
       } else settle(error);
     });
     return () => {
       controller.abort();
     };
-  }, [key, target, attempt]);
-
-  const refresh = useCallback(() => {
-    setAttempt((n) => n + 1);
-  }, []);
+  }, [key, target, attempt, refresh]);
 
   useEffect(() => {
     window.addEventListener('online', refresh);
@@ -137,11 +149,16 @@ export function usePageData(page: GitHubPage, account: string) {
     };
   }, [refresh]);
 
-  let state: PageState = { status: 'loading' };
+  const answer = settled?.result;
+  let state: RequestState<Value<T>> = {
+    status: 'loading',
+    previous:
+      answer === undefined || answer instanceof LensError ? null : answer,
+  };
   if (settled?.key === key) {
     const refreshing = settled.attempt !== attempt;
     if (!(settled.result instanceof LensError)) {
-      state = { status: 'ready', page: settled.result, refreshing };
+      state = { status: 'ready', value: settled.result, refreshing };
     } else if (!refreshing) {
       state = { status: 'error', error: settled.result };
     }
@@ -161,4 +178,27 @@ export function useNow() {
     };
   }, []);
   return now;
+}
+
+/** The part of the address after `#`, which selects the workspace page and its filters. */
+export function useHash() {
+  return useSyncExternalStore(
+    (onChange) => {
+      window.addEventListener('hashchange', onChange);
+      return () => {
+        window.removeEventListener('hashchange', onChange);
+      };
+    },
+    () => window.location.hash.slice(1),
+  );
+}
+
+/** Replaces instead of adding to the history when a filter only refines the same search. */
+export function navigate(path: string, { replace = false } = {}) {
+  if (replace) {
+    window.history.replaceState(null, '', `#${path}`);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  } else {
+    window.location.hash = path;
+  }
 }

@@ -2,6 +2,7 @@ import '@/assets/theme.css';
 import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { preferences, type Theme } from '@/lib/preferences';
+import { LibraryProvider } from './library';
 
 function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme;
@@ -15,5 +16,9 @@ export async function mount(ui: ReactNode) {
     applyTheme(theme);
   });
   applyTheme((await preferences.getValue()).theme);
-  createRoot(root).render(<StrictMode>{ui}</StrictMode>);
+  createRoot(root).render(
+    <StrictMode>
+      <LibraryProvider>{ui}</LibraryProvider>
+    </StrictMode>,
+  );
 }

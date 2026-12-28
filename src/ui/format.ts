@@ -61,6 +61,23 @@ export function explainError(error: Pick<LensError, 'code' | 'retryAt'>): {
           ? `You can load new data after ${formatClock(error.retryAt)}.`
           : 'Try again later.',
       };
+    case 'search_limited':
+      return {
+        title: 'Too many searches in a minute',
+        advice: error.retryAt
+          ? `GitHub allows more after ${formatClock(error.retryAt)}. Connecting GitHub raises the limit.`
+          : 'Wait a minute, then try again.',
+      };
+    case 'invalid_search':
+      return {
+        title: 'GitHub cannot run this search',
+        advice: 'Shorten the keywords or remove some filters.',
+      };
+    case 'library_full':
+      return {
+        title: 'Your collection is full',
+        advice: 'It holds 500 repositories. Remove some to save more.',
+      };
     case 'not_found':
       return {
         title: 'No public data for this page',

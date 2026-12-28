@@ -8,7 +8,7 @@ import {
   MAX_AGE_MS,
   MAX_ENTRIES,
 } from '../cache';
-import { GitHubClient, rateLimitItem } from './client';
+import { GitHubClient, rateLimitItem, searchLimitItem } from './client';
 
 const Name = v.object({ name: v.string() });
 const guest = new GitHubClient({
@@ -235,5 +235,65 @@ describe('GitHubClient', () => {
       (await guest.get('x?per_page=1&page=1', v.array(Name), { signal }))
         .lastPage,
     ).toBe(9);
+  });
+
+  it('counts the search limit apart from the hourly limit', async () => {
+    fetchMock.mockImplementationOnce(() =>
+      reply({}, { status: 403, headers: rate(0) }),
+    );
+    fetchMock.mockImplementation(() =>
+      reply({ name: 'a' }, { headers: rate(50) }),
+    );
+    await expect(
+      guest.get('search/repositories?q=a', Name, { signal }),
+    ).rejects.toMatchObject({ code: 'search_limited' });
+    await expect(
+      guest.get('search/repositories?q=b', Name, { signal }),
+    ).rejects.toMatchObject({ code: 'search_limited' });
+    expect((await guest.get('x', Name, { signal })).data.name).toBe('a');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(await rateLimitItem.getValue()).toMatchObject({ remaining: 50 });
+    expect(await searchLimitItem.getValue()).toMatchObject({ remaining: 0 });
+  });
+
+  it('explains a search that GitHub refuses', async () => {
+    fetchMock.mockImplementation(() => reply({}, { status: 422 }));
+    await expect(
+      guest.get('search/repositories?q=a', Name, { signal }),
+    ).rejects.toMatchObject({ code: 'invalid_search' });
+  });
+
+  it('sends one request for identical questions asked together', async () => {
+    fetchMock.mockImplementation(() => reply({ name: 'a' }));
+    const answers = await Promise.all(
+      [1, 2, 3].map(() => guest.get('x', Name, { signal })),
+    );
+    expect(answers.map(({ data }) => data.name)).toEqual(['a', 'a', 'a']);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a shared request alive until the last asker leaves', async () => {
+    let sent: AbortSignal | null | undefined;
+    fetchMock.mockImplementation((_, init) => {
+      sent = init?.signal;
+      return new Promise((_, reject) => {
+        sent?.addEventListener('abort', () => {
+          reject(new DOMException('Aborted', 'AbortError'));
+        });
+      });
+    });
+    const [first, second] = [new AbortController(), new AbortController()];
+    const answers = [first, second].map(({ signal }) =>
+      guest.get('x', Name, { signal }).catch((e: unknown) => e),
+    );
+    await vi.waitFor(() => {
+      expect(sent).toBeDefined();
+    });
+    first.abort();
+    expect(await answers[0]).toMatchObject({ code: 'cancelled' });
+    expect(sent?.aborted).toBe(false);
+    second.abort();
+    expect(await answers[1]).toMatchObject({ code: 'cancelled' });
+    expect(sent?.aborted).toBe(true);
   });
 });

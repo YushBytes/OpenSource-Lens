@@ -28,7 +28,8 @@
     "build:e2e": "node --env-file=.env.e2e node_modules/wxt/bin/wxt.mjs build --mode e2e"
   },
   "dependencies": {
-    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource-variable/figtree": "^6.0.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "valibot": "^1.6.0"

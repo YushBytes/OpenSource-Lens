@@ -1,0 +1,161 @@
+import * as v from 'valibot';
+import { browser } from 'wxt/browser';
+import { LensError } from './errors';
+import { Language, Topic } from './github/search';
+import { RepositorySummary } from './github/schemas';
+import { CATEGORIES, type Category } from './topics';
+
+/**
+ * What a person chose to keep: saved repositories and preferences. It stays on disk until they
+ * delete it, separately for each account. Only the service worker writes it, so changes made in
+ * two places at once cannot overwrite each other.
+ */
+export const LIBRARY_KEY = 'library:v1:';
+export const MAX_SAVED = 500;
+
+export const LEVELS = {
+  new: 'New to open source',
+  some: 'Some contributions',
+  experienced: 'Experienced contributor',
+} as const;
+export type Level = keyof typeof LEVELS;
+
+export const GOALS = {
+  first: 'Make a first contribution',
+  help: 'Help where maintainers ask',
+  active: 'Join a very active project',
+  small: 'Support a smaller project',
+} as const;
+export type Goal = keyof typeof GOALS;
+
+const keys = <T extends object>(object: T) =>
+  Object.keys(object) as [keyof T & string, ...(keyof T & string)[]];
+
+export const ProfileSchema = v.object({
+  languages: v.pipe(v.array(Language), v.maxLength(5)),
+  topics: v.pipe(v.array(Topic), v.maxLength(15)),
+  level: v.picklist(keys(LEVELS)),
+  categories: v.array(v.picklist(keys(CATEGORIES))),
+  goals: v.array(v.picklist(keys(GOALS))),
+});
+export type Profile = {
+  languages: string[];
+  topics: string[];
+  level: Level;
+  categories: Category[];
+  goals: Goal[];
+};
+export const EMPTY_PROFILE: Profile = {
+  languages: [],
+  topics: [],
+  level: 'some',
+  categories: [],
+  goals: [],
+};
+
+const SavedSchema = v.object({
+  repository: RepositorySummary,
+  savedAt: v.number(),
+});
+export type SavedRepository = v.InferOutput<typeof SavedSchema>;
+
+export interface Library {
+  /** Newest first. */
+  saved: SavedRepository[];
+  profile: Profile | null;
+}
+
+export async function readLibrary(account: string): Promise<Library> {
+  const key = LIBRARY_KEY + account;
+  const stored = v.safeParse(
+    v.object({ saved: v.array(v.unknown()), profile: v.unknown() }),
+    (await browser.storage.local.get(key))[key],
+  );
+  if (!stored.success) return { saved: [], profile: null };
+  const profile = v.safeParse(ProfileSchema, stored.output.profile);
+  return {
+    // One damaged entry must not hide the rest of the collection.
+    saved: stored.output.saved.flatMap((item) => {
+      const entry = v.safeParse(SavedSchema, item);
+      return entry.success ? [entry.output] : [];
+    }),
+    profile: profile.success ? profile.output : null,
+  };
+}
+
+/** Repositories saved under other accounts on this device, so they never seem to be lost. */
+export async function countElsewhere(account: string) {
+  const all = await browser.storage.local.get(null);
+  const others = Object.keys(all).filter(
+    (key) => key.startsWith(LIBRARY_KEY) && key !== LIBRARY_KEY + account,
+  );
+  const libraries = await Promise.all(
+    others.map((key) => readLibrary(key.slice(LIBRARY_KEY.length))),
+  );
+  const count = (guest: boolean) =>
+    others.reduce(
+      (sum, key, index) =>
+        (key === `${LIBRARY_KEY}guest`) === guest
+          ? sum + (libraries[index]?.saved.length ?? 0)
+          : sum,
+      0,
+    );
+  return { guest: count(true), accounts: count(false) };
+}
+
+let writing: Promise<unknown> = Promise.resolve();
+
+function update(account: string, change: (library: Library) => Library) {
+  const next = writing.then(async () => {
+    const library = change(await readLibrary(account));
+    const key = LIBRARY_KEY + account;
+    if (library.saved.length === 0 && library.profile === null) {
+      await browser.storage.local.remove(key);
+    } else {
+      await browser.storage.local.set({ [key]: library });
+    }
+  });
+  writing = next.catch(() => undefined);
+  return next;
+}
+
+export const saveProfile = (account: string, profile: Profile | null) =>
+  update(account, (library) => ({ ...library, profile }));
+
+export const saveRepository = (
+  account: string,
+  repository: v.InferOutput<typeof RepositorySummary>,
+  savedAt = Date.now(),
+) =>
+  update(account, ({ saved, profile }) => {
+    // GitHub's ID survives renames and transfers, so it is what identifies a duplicate.
+    const others = saved.filter((s) => s.repository.id !== repository.id);
+    if (others.length >= MAX_SAVED) throw new LensError('library_full');
+    return {
+      profile,
+      saved: [{ repository, savedAt }, ...others].sort(
+        (a, b) => b.savedAt - a.savedAt,
+      ),
+    };
+  });
+
+export const removeRepository = (account: string, id: number) =>
+  update(account, ({ saved, profile }) => ({
+    profile,
+    saved: saved.filter((s) => s.repository.id !== id),
+  }));
+
+/** Copies what was saved as a guest. Nothing already in the account is replaced. */
+export async function importGuest(account: string) {
+  const guest = await readLibrary('guest');
+  await update(account, ({ saved, profile }) => {
+    const known = new Set(saved.map((s) => s.repository.id));
+    const added = guest.saved.filter((s) => !known.has(s.repository.id));
+    return {
+      profile: profile ?? guest.profile,
+      saved: [...saved, ...added]
+        .sort((a, b) => b.savedAt - a.savedAt)
+        .slice(0, MAX_SAVED),
+    };
+  });
+}

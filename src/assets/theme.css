@@ -1,18 +1,55 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/instrument-sans';
+@import '@fontsource-variable/figtree';
 
 /* Tokens are documented in docs/DESIGN_SYSTEM.md. Change both together. */
 @theme {
-  --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, monospace;
 
-  --color-surface: light-dark(oklch(0.985 0.003 230), oklch(0.19 0.012 230));
-  --color-wash: light-dark(oklch(0.95 0.006 230), oklch(0.245 0.014 230));
-  --color-ink: light-dark(oklch(0.23 0.015 230), oklch(0.94 0.006 230));
-  --color-muted: light-dark(oklch(0.47 0.015 230), oklch(0.74 0.012 230));
-  --color-line: light-dark(oklch(0.87 0.008 230), oklch(0.34 0.014 230));
-  --color-accent: light-dark(oklch(0.5 0.19 345), oklch(0.78 0.14 345));
-  --color-on-accent: light-dark(oklch(0.99 0.005 345), oklch(0.2 0.03 345));
+  --color-canvas: light-dark(oklch(0.948 0.002 260), oklch(0.16 0.002 260));
+  --color-surface: light-dark(oklch(0.995 0 0), oklch(0.212 0.003 260));
+  --color-sunken: light-dark(oklch(0.957 0.002 260), oklch(0.172 0.002 260));
+  --color-raised: light-dark(oklch(1 0 0), oklch(0.29 0.004 260));
+  --color-ink: light-dark(oklch(0.19 0.003 260), oklch(0.95 0.002 260));
+  --color-muted: light-dark(oklch(0.46 0.006 260), oklch(0.73 0.005 260));
+  --color-line: light-dark(oklch(0.905 0.003 260), oklch(0.29 0.004 260));
+  --color-action: light-dark(oklch(0.19 0.003 260), oklch(0.95 0.002 260));
+  --color-on-action: light-dark(oklch(0.99 0 0), oklch(0.17 0.003 260));
+  --color-rail: light-dark(oklch(0.185 0.003 260), oklch(0.125 0.002 260));
+  --color-on-rail: oklch(0.96 0 0);
+
+  /* For data only. Each always means the same thing next to a text label. */
+  --color-lilac: light-dark(oklch(0.72 0.12 291), oklch(0.74 0.11 291));
+  --color-mint: light-dark(oklch(0.81 0.09 178), oklch(0.8 0.09 178));
+  --color-amber: light-dark(oklch(0.82 0.12 83), oklch(0.82 0.11 83));
+  --color-azure: light-dark(oklch(0.62 0.17 266), oklch(0.68 0.14 266));
+  --color-rose: light-dark(oklch(0.76 0.12 12), oklch(0.76 0.11 12));
+
+  --radius-control: 0.625rem;
+  --radius-panel: 1.125rem;
+
+  --shadow-panel:
+    0 0 0 1px light-dark(oklch(0.2 0 0 / 0.04), oklch(1 0 0 / 0.06)),
+    0 1px 2px light-dark(oklch(0.2 0 0 / 0.05), transparent),
+    0 10px 24px -16px light-dark(oklch(0.2 0 0 / 0.16), transparent);
+  --shadow-control:
+    0 0 0 1px light-dark(oklch(0.2 0 0 / 0.09), oklch(1 0 0 / 0.1)),
+    0 1px 2px light-dark(oklch(0.2 0 0 / 0.1), oklch(0 0 0 / 0.3));
+  --shadow-field: inset 0 0 0 1px
+    light-dark(oklch(0.2 0 0 / 0.11), oklch(1 0 0 / 0.12));
+  --shadow-float:
+    0 0 0 1px light-dark(oklch(0.2 0 0 / 0.07), oklch(1 0 0 / 0.1)),
+    0 16px 36px -12px light-dark(oklch(0.2 0 0 / 0.28), oklch(0 0 0 / 0.7));
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --animate-enter: enter 180ms var(--ease-out);
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
 }
 
 @layer base {
@@ -29,21 +66,42 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
   }
 
+  ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+
+  ::selection {
+    background: var(--color-action);
+    color: var(--color-on-action);
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    * {
+    *,
+    ::before,
+    ::after {
       animation: none !important;
       transition: none !important;
     }
   }
 }
 
+/* The dot grid behind headings. It marks where the workspace itself ends and content begins. */
+@utility dots {
+  background-image: radial-gradient(
+    light-dark(oklch(0.2 0 0 / 0.17), oklch(1 0 0 / 0.13)) 1px,
+    transparent 1.2px
+  );
+  background-size: 14px 14px;
+}
+
 /* Unlayered: Chrome injects its own body font into extension pages, which beats any @layer rule. */
 body {
-  background: var(--color-surface);
+  background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: 1rem;

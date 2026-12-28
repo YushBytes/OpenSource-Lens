@@ -20,11 +20,14 @@ const actor = (login: string, type = 'User') => ({
   html_url: `https://github.com/${login}`,
 });
 const repository = (name: string) => ({
+  id:
+    1000 + Buffer.from(name).reduce((sum, byte) => (sum * 31 + byte) % 1e9, 0),
   full_name: `octo/${name}`,
   description: `Test repository ${name}`,
   html_url: `https://github.com/octo/${name}`,
   owner: actor('octo', 'Organization'),
   license: { spdx_id: 'MIT', name: 'MIT License' },
+  language: 'TypeScript',
   topics: ['testing'],
   stargazers_count: 12345,
   forks_count: 67,
@@ -62,7 +65,29 @@ const profile = (login: string) => ({
   created_at: time,
 });
 
-function api(path: string, response: ServerResponse, authorized: boolean) {
+/** 45 made-up repositories, or whatever the search words ask for. */
+function search(query: string, page: number, perPage: number) {
+  if (query.includes('nothing')) return { total_count: 0, items: [] };
+  const language = /language:"?([\w ]+?)"?(?: \w+:| *$)/.exec(query)?.[1];
+  const topic = /topic:([\w-]+)/.exec(query)?.[1];
+  const items = Array.from({ length: 45 }, (_, index) => ({
+    ...repository(`found-${String(index + 1)}`),
+    language: language ?? 'TypeScript',
+    topics: topic && index % 2 === 0 ? [topic] : [],
+    stargazers_count: 100 + index,
+  }));
+  return {
+    total_count: items.length,
+    items: items.slice((page - 1) * perPage, page * perPage),
+  };
+}
+
+function api(
+  path: string,
+  response: ServerResponse,
+  authorized: boolean,
+  params: URLSearchParams,
+) {
   const send = (status: number, body: unknown, headers = {}) => {
     response.writeHead(status, {
       'content-type': 'application/json',
@@ -79,6 +104,25 @@ function api(path: string, response: ServerResponse, authorized: boolean) {
   };
   const [kind, owner = '', name = '', ...rest] = path.split('/');
   const detail = rest.join('/');
+  if (kind === 'search') {
+    const query = params.get('q') ?? '';
+    if (query.includes('slowly')) return; // Never answers.
+    const limited = query.includes('toomany');
+    const headers = {
+      'x-ratelimit-limit': authorized ? '30' : '10',
+      'x-ratelimit-remaining': limited ? '0' : '8',
+      'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 50),
+    };
+    const found = search(
+      query,
+      Number(params.get('page')),
+      Number(params.get('per_page')),
+    );
+    if (limited) send(403, {}, headers);
+    else if (query.includes('refused')) send(422, {}, headers);
+    else send(200, { incomplete_results: false, ...found }, headers);
+    return;
+  }
   if (kind === 'users') {
     if (name === 'repos') {
       send(200, [repository('demo')]);
@@ -196,7 +240,12 @@ createServer((request, response) => {
       });
       response.end(JSON.stringify(valid ? profile(login) : {}));
     } else {
-      api(url.pathname.replace('/api/', ''), response, token !== '');
+      api(
+        url.pathname.replace('/api/', ''),
+        response,
+        token !== '',
+        url.searchParams,
+      );
     }
   });
 }).listen(PORT, '127.0.0.1');

@@ -1,53 +1,139 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { ChevronDown, type LucideIcon } from 'lucide-react';
+import {
+  useId,
+  useRef,
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import type { LensError } from '@/lib/errors';
 import { explainError, formatAgo, formatDay } from './format';
 import { useNow } from './hooks';
 
 /** A commit on a branch, bent by a lens. */
-export function Mark({
-  className,
-  fine = false,
-}: {
-  className?: string;
-  /** Thin lines, for large sizes. */
-  fine?: boolean;
-}) {
+export function Mark({ className = 'size-8' }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 24 24"
+      viewBox="0 0 32 32"
       fill="none"
       strokeLinecap="round"
       aria-hidden="true"
-      className={className}
+      className={`shrink-0 ${className}`}
     >
-      <g stroke="currentColor" strokeWidth={fine ? 0.12 : 2.4}>
-        <circle cx="12" cy="12" r="9.5" />
-        <path d="M2.5 12H12l6.7 6.7" />
+      <rect width="32" height="32" rx="9" className="fill-action" />
+      <g className="stroke-on-action" strokeWidth="2.75">
+        <circle cx="16" cy="16" r="9.25" />
+        <path d="M6.75 16H16l6.5 6.5" />
       </g>
-      <circle cx="12" cy="12" r={fine ? 0.5 : 3.8} className="fill-accent" />
+      <circle cx="16" cy="16" r="3.6" className="fill-on-action" />
     </svg>
   );
 }
 
+const CONTROL =
+  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-control font-medium whitespace-nowrap transition-[background-color,color,box-shadow,transform,opacity] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-55';
+const LOOKS = {
+  primary: 'bg-action text-on-action shadow-control hover:opacity-85',
+  secondary: 'bg-raised shadow-control hover:bg-sunken',
+  quiet: 'text-muted hover:bg-sunken hover:text-ink',
+};
+const SIZES = {
+  sm: 'min-h-8 px-3 text-[13px]',
+  md: 'min-h-10 px-4 text-sm',
+  icon: 'size-8',
+};
+
+interface Look {
+  look?: keyof typeof LOOKS;
+  size?: keyof typeof SIZES;
+}
+
 export function Button({
-  primary = false,
+  look = 'secondary',
+  size = 'sm',
   className = '',
   ...props
-}: ComponentProps<'button'> & { primary?: boolean }) {
-  const look = primary
-    ? 'bg-accent text-on-accent hover:opacity-90'
-    : 'border border-muted hover:bg-wash';
+}: ComponentProps<'button'> & Look) {
   return (
     <button
       type="button"
-      className={`inline-flex min-h-9 cursor-pointer items-center justify-center rounded-md px-3.5 py-1.5 text-sm font-medium transition-[background-color,opacity] duration-150 disabled:cursor-default disabled:opacity-60 ${look} ${className}`}
+      className={`${CONTROL} ${LOOKS[look]} ${SIZES[size]} ${className}`}
       {...props}
     />
   );
 }
 
+export function LinkButton({
+  look = 'secondary',
+  size = 'sm',
+  className = '',
+  ...props
+}: ComponentProps<'a'> & Look) {
+  return (
+    <a
+      className={`${CONTROL} ${LOOKS[look]} ${SIZES[size]} ${className}`}
+      {...props}
+    />
+  );
+}
+
+/** Names an icon on hover and on keyboard focus. The icon's own label is what is announced. */
+export function Tooltip({
+  text,
+  side = 'bottom',
+  children,
+}: {
+  text: string;
+  side?: 'bottom' | 'right' | 'left';
+  children: ReactNode;
+}) {
+  const place = {
+    bottom: 'top-full right-0 mt-1.5',
+    // The rail is a bar across the top on narrow screens, where only below has room.
+    right:
+      'top-full right-0 mt-1.5 sm:top-1/2 sm:right-auto sm:left-full sm:mt-0 sm:ml-2.5 sm:-translate-y-1/2',
+    left: 'top-1/2 right-full mr-2 -translate-y-1/2',
+  }[side];
+  return (
+    <span className="group/tip relative inline-flex">
+      {children}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute z-40 rounded-lg bg-action px-2 py-1 text-xs font-medium whitespace-nowrap text-on-action opacity-0 transition-opacity delay-200 duration-150 group-has-[:focus-visible]/tip:opacity-100 group-has-[:hover]/tip:opacity-100 ${place}`}
+      >
+        {text}
+      </span>
+    </span>
+  );
+}
+
+export function IconButton({
+  icon: Icon,
+  label,
+  side,
+  className = '',
+  ...props
+}: ComponentProps<'button'> & {
+  icon: LucideIcon;
+  label: string;
+  side?: 'bottom' | 'right' | 'left';
+}) {
+  return (
+    <Tooltip text={label} {...(side && { side })}>
+      <button
+        type="button"
+        aria-label={label}
+        className={`${CONTROL} ${LOOKS.quiet} size-8 ${className}`}
+        {...props}
+      >
+        <Icon aria-hidden="true" className="size-4" />
+      </button>
+    </Tooltip>
+  );
+}
+
 const TEXT_ACTION =
-  'cursor-pointer rounded-sm font-medium text-accent underline decoration-line underline-offset-4 transition-colors duration-150 hover:decoration-accent';
+  'cursor-pointer rounded-sm font-medium underline decoration-ink/25 underline-offset-[3px] transition-colors duration-150 hover:decoration-ink';
 
 export function TextButton(props: ComponentProps<'button'>) {
   return <button type="button" className={TEXT_ACTION} {...props} />;
@@ -59,23 +145,40 @@ export function TextLink(props: ComponentProps<'a'>) {
   );
 }
 
+/** A lifted sheet for one group of information. Never put one inside another. */
+export function Panel({ className = '', ...props }: ComponentProps<'section'>) {
+  return (
+    <section
+      className={`rounded-panel bg-surface shadow-panel ${className}`}
+      {...props}
+    />
+  );
+}
+
 export function Section({
   title,
+  aside,
   children,
 }: {
   title: string;
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className="mt-7">
-      <h2 className="mb-1.5 text-sm font-semibold">{title}</h2>
+    <Panel className="px-4 pt-3.5 pb-4">
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <h2 className="text-sm font-semibold">{title}</h2>
+        {aside}
+      </div>
       {children}
-    </section>
+    </Panel>
   );
 }
 
 export function Facts({ children }: { children: ReactNode }) {
-  return <dl className="grid gap-x-10 text-sm @xl:grid-cols-2">{children}</dl>;
+  return (
+    <dl className="grid gap-x-8 text-[13px] @xl:grid-cols-2">{children}</dl>
+  );
 }
 
 export function Fact({
@@ -86,9 +189,9 @@ export function Fact({
   children: ReactNode;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-6 border-t border-line py-2">
+    <div className="flex items-baseline justify-between gap-6 border-t border-line py-1.75">
       <dt className="shrink-0 text-muted">{label}</dt>
-      <dd className="min-w-0 text-right wrap-break-word tabular-nums">
+      <dd className="min-w-0 text-right font-medium wrap-break-word tabular-nums">
         {children}
       </dd>
     </div>
@@ -96,7 +199,7 @@ export function Fact({
 }
 
 export function Unavailable() {
-  return <span className="text-muted">Unavailable</span>;
+  return <span className="font-normal text-muted">Unavailable</span>;
 }
 
 export function Ago({ time }: { time: string | number }) {
@@ -121,9 +224,12 @@ export function Notice({
   children?: ReactNode;
 }) {
   return (
-    <div role="status" className="rounded-md bg-wash px-3.5 py-3 text-sm">
-      <p className="font-medium">{title}</p>
-      {children && <div className="mt-0.5 text-muted">{children}</div>}
+    <div
+      role="status"
+      className="animate-enter rounded-control bg-sunken px-3.5 py-3 text-[13px] leading-relaxed shadow-field"
+    >
+      <p className="font-semibold">{title}</p>
+      {children && <div className="text-muted">{children}</div>}
     </div>
   );
 }
@@ -133,18 +239,217 @@ export function ErrorNotice({ error }: { error: LensError }) {
   return <Notice title={title}>{advice}</Notice>;
 }
 
-export function Loading({ label }: { label: string }) {
+/** Says why a place is empty and offers the way to fill it. */
+export function EmptyState({
+  title,
+  level: Title = 'h2',
+  children,
+  action,
+}: {
+  title: string;
+  level?: 'h1' | 'h2';
+  children: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex animate-enter flex-col items-start gap-4 p-5">
+      <div className="max-w-prose">
+        <Title className="text-lg leading-snug font-semibold tracking-tight text-balance">
+          {title}
+        </Title>
+        <p className="mt-1 text-sm leading-relaxed text-pretty text-muted">
+          {children}
+        </p>
+      </div>
+      {action && <div className="flex flex-wrap gap-2">{action}</div>}
+    </div>
+  );
+}
+
+export function Loading({ label, rows = 1 }: { label: string; rows?: number }) {
   return (
     <div role="status">
       <span className="sr-only">{label}</span>
-      <div aria-hidden="true" className="animate-pulse space-y-3">
-        <div className="h-3.5 w-24 rounded-sm bg-wash" />
-        <div className="h-6 w-3/5 rounded-sm bg-wash" />
-        <div className="h-3.5 w-full rounded-sm bg-wash" />
-        <div className="mt-7 h-3.5 w-full rounded-sm bg-wash" />
-        <div className="h-3.5 w-full rounded-sm bg-wash" />
-        <div className="h-3.5 w-4/5 rounded-sm bg-wash" />
+      <div aria-hidden="true" className="divide-y divide-line">
+        {Array.from({ length: rows }, (_, row) => (
+          <div key={row} className="animate-pulse space-y-2.5 p-4">
+            <div className="h-4 w-2/5 rounded-md bg-line" />
+            <div className="h-3 w-full rounded-md bg-line" />
+            <div className="h-3 w-3/5 rounded-md bg-line" />
+          </div>
+        ))}
       </div>
     </div>
+  );
+}
+
+/** Tabs that swap the content below them. Arrow keys move between them. */
+export function Tabs<T extends string>({
+  label,
+  tabs,
+  selected,
+  onSelect,
+  children,
+}: {
+  label: string;
+  tabs: Record<T, string>;
+  selected: T;
+  onSelect: (tab: T) => void;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const list = useRef<HTMLDivElement>(null);
+  const names = Object.keys(tabs) as T[];
+  const move = (event: KeyboardEvent) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const index = names.indexOf(selected) + step + names.length;
+    const next = names[index % names.length];
+    if (!next) return;
+    onSelect(next);
+    list.current?.querySelector<HTMLElement>(`[data-tab="${next}"]`)?.focus();
+  };
+  return (
+    <>
+      <div
+        ref={list}
+        role="tablist"
+        aria-label={label}
+        onKeyDown={move}
+        className="flex gap-0.5 rounded-xl bg-line/70 p-0.75"
+      >
+        {names.map((name) => (
+          <button
+            key={name}
+            type="button"
+            role="tab"
+            id={`${id}-${name}`}
+            data-tab={name}
+            aria-selected={name === selected}
+            aria-controls={`${id}-panel`}
+            tabIndex={name === selected ? 0 : -1}
+            onClick={() => {
+              onSelect(name);
+            }}
+            className={`min-h-7.5 flex-1 cursor-pointer rounded-[0.5625rem] px-2 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-150 ${
+              name === selected
+                ? 'bg-raised shadow-control'
+                : 'text-muted hover:text-ink'
+            }`}
+          >
+            {tabs[name]}
+          </button>
+        ))}
+      </div>
+      <div
+        role="tabpanel"
+        id={`${id}-panel`}
+        aria-labelledby={`${id}-${selected}`}
+      >
+        {children}
+      </div>
+    </>
+  );
+}
+
+export const FIELD =
+  'w-full rounded-control bg-sunken text-sm shadow-field transition-[background-color,box-shadow] duration-150 hover:bg-surface focus-within:bg-surface';
+
+export function Select({ className = '', ...props }: ComponentProps<'select'>) {
+  return (
+    <span className={`relative inline-flex ${className}`}>
+      <select
+        className="min-h-8 w-full cursor-pointer appearance-none rounded-control bg-raised pr-8 pl-3 text-[13px] font-medium shadow-control"
+        {...props}
+      />
+      <ChevronDown
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-muted"
+      />
+    </span>
+  );
+}
+
+const PALETTE = ['bg-lilac', 'bg-mint', 'bg-amber', 'bg-azure', 'bg-rose'];
+
+/** Shares of a whole. The text carries the values; the colors only link it to the bar. */
+export function Proportions({ parts }: { parts: [string, number][] }) {
+  const sorted = [...parts].sort(([, a], [, b]) => b - a);
+  const total = sorted.reduce((sum, [, size]) => sum + size, 0);
+  const top = sorted.slice(0, 4);
+  const rest = sorted.slice(4).reduce((sum, [, size]) => sum + size, 0);
+  if (rest > 0) top.push(['Other', rest]);
+  return (
+    <>
+      <div aria-hidden="true" className="flex h-3 gap-0.5">
+        {top.map(([name, size], index) => (
+          <div
+            key={name}
+            className={`min-w-1 rounded-[3px] ${PALETTE[index] ?? ''}`}
+            style={{ flexGrow: size }}
+          />
+        ))}
+      </div>
+      <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+        {top.map(([name, size], index) => {
+          const percent = (size / total) * 100;
+          return (
+            <li key={name} className="flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className={`size-2 rounded-[3px] ${PALETTE[index] ?? ''}`}
+              />
+              {name}
+              <span className="text-muted tabular-nums">
+                {percent < 1 ? 'under 1' : Math.round(percent)}%
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+/** A dot grid seen through a lens: the product's name, drawn. */
+export function LensField({ className = '' }: { className?: string }) {
+  const lens = { x: 300, y: 300, r: 190 };
+  const dots = [];
+  for (let x = 10; x < 600; x += 20) {
+    for (let y = 10; y < 600; y += 20) {
+      const dx = x - lens.x;
+      const dy = y - lens.y;
+      const d = Math.hypot(dx, dy) / lens.r;
+      if (d >= 1) continue;
+      // Points move outwards and grow, most of all near the center.
+      const pull = 1 + 0.85 * (1 - d) ** 1.4;
+      const px = lens.x + dx * pull;
+      const py = lens.y + dy * pull;
+      if (Math.hypot(px - lens.x, py - lens.y) > lens.r - 6) continue;
+      dots.push(
+        <circle
+          key={`${String(x)} ${String(y)}`}
+          cx={px.toFixed(1)}
+          cy={py.toFixed(1)}
+          r={(1.5 + 2.1 * (1 - d)).toFixed(2)}
+          className="fill-ink"
+        />,
+      );
+    }
+  }
+  return (
+    <svg viewBox="104 104 392 392" aria-hidden="true" className={className}>
+      <circle cx={lens.x} cy={lens.y} r={lens.r} className="fill-surface" />
+      {dots}
+      <circle
+        cx={lens.x}
+        cy={lens.y}
+        r={lens.r}
+        fill="none"
+        strokeWidth="9"
+        className="stroke-ink"
+      />
+    </svg>
   );
 }

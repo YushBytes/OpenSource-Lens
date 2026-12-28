@@ -14,7 +14,7 @@ export const EXTENSION_ID = 'lheaecibbogncgheeogiomgcmkakdbgn';
 export const PRODUCTION_BUILD = path.resolve('.output/chrome-mv3');
 const TEST_BUILD = path.resolve('.output/chrome-mv3-e2e');
 
-type Surface = 'popup' | 'sidepanel' | 'options' | 'welcome';
+type Surface = 'popup' | 'sidepanel' | 'options' | 'welcome' | 'dashboard';
 
 interface Fixtures {
   /** Which build to load: the test build talks to the local stand-ins, not to GitHub. */
@@ -26,6 +26,8 @@ interface Fixtures {
   open: (
     surface: Surface,
     size?: { width: number; height: number },
+    /** A workspace address, such as `/search?q=editor`. */
+    hash?: string,
   ) => Promise<Page>;
 }
 
@@ -66,16 +68,20 @@ export const test = base.extend<Fixtures>({
   open: async ({ context, worker }, use) => {
     expect(worker.url()).toContain(EXTENSION_ID);
     const problems: string[] = [];
-    await use(async (surface, size = { width: 380, height: 760 }) => {
-      const page = await context.newPage();
-      page.on('pageerror', (error) => problems.push(error.message));
-      page.on('console', (message) => {
-        if (message.type() === 'error') problems.push(message.text());
-      });
-      await page.setViewportSize(size);
-      await page.goto(`chrome-extension://${EXTENSION_ID}/${surface}.html`);
-      return page;
-    });
+    await use(
+      async (surface, size = { width: 380, height: 760 }, hash = '') => {
+        const page = await context.newPage();
+        page.on('pageerror', (error) => problems.push(error.message));
+        page.on('console', (message) => {
+          if (message.type() === 'error') problems.push(message.text());
+        });
+        await page.setViewportSize(size);
+        await page.goto(
+          `chrome-extension://${EXTENSION_ID}/${surface}.html#${hash}`,
+        );
+        return page;
+      },
+    );
     expect(problems).toEqual([]);
   },
 });

@@ -2,7 +2,15 @@ import * as v from 'valibot';
 import { browser, type Browser } from 'wxt/browser';
 import { LensError, LensErrorSchema } from './errors';
 import type { RateLimit } from './github/client';
+import type {
+  Recommendations,
+  SearchPage,
+  Suggestion,
+} from './github/discover';
 import type { LoadedPage } from './github/load';
+import { RepositorySummary } from './github/schemas';
+import { FiltersSchema } from './github/search';
+import { ProfileSchema, type Library } from './library';
 import { GitHubPageSchema } from './page';
 import type { Account } from './session';
 
@@ -16,6 +24,21 @@ export const MessageSchema = v.variant('type', [
     page: GitHubPageSchema,
     force: v.boolean(),
   }),
+  v.object({
+    type: v.literal('discover.search'),
+    filters: FiltersSchema,
+    force: v.boolean(),
+  }),
+  v.object({ type: v.literal('discover.recommend'), force: v.boolean() }),
+  v.object({ type: v.literal('discover.suggest') }),
+  v.object({ type: v.literal('library.get') }),
+  v.object({ type: v.literal('library.save'), repository: RepositorySummary }),
+  v.object({ type: v.literal('library.remove'), id: v.number() }),
+  v.object({
+    type: v.literal('library.setProfile'),
+    profile: v.nullable(ProfileSchema),
+  }),
+  v.object({ type: v.literal('library.importGuest') }),
   v.object({ type: v.literal('data.usage') }),
   v.object({ type: v.literal('data.clearCache') }),
   v.object({ type: v.literal('data.deleteAll') }),
@@ -23,10 +46,25 @@ export const MessageSchema = v.variant('type', [
 export type Message = v.InferOutput<typeof MessageSchema>;
 
 export interface Replies {
-  'account.get': { account: Account; rateLimit: RateLimit | null };
+  'account.get': {
+    account: Account;
+    rateLimit: RateLimit | null;
+    searchLimit: RateLimit | null;
+  };
   'account.connect': Account;
   'account.disconnect': { revoked: boolean };
   'page.load': LoadedPage;
+  'discover.search': SearchPage;
+  /** `null` until there are preferences to work from. */
+  'discover.recommend': Recommendations | null;
+  'discover.suggest': Suggestion;
+  'library.get': Library & {
+    elsewhere: { guest: number; accounts: number };
+  };
+  'library.save': null;
+  'library.remove': null;
+  'library.setProfile': null;
+  'library.importGuest': null;
   'data.usage': { cachedResponses: number };
   'data.clearCache': null;
   'data.deleteAll': { revoked: boolean };

@@ -24,11 +24,14 @@ const Labels = v.array(
   ),
 );
 
-export const Repository = v.object({
+/** What a list or a saved entry needs to know about a repository. */
+export const RepositorySummary = v.object({
+  id: Count,
   full_name: v.string(),
   description: v.nullable(v.string()),
   html_url: GitHubUrl,
-  owner: Actor,
+  owner: v.object({ login: v.string(), avatar_url: Avatar }),
+  language: v.nullable(v.string()),
   license: v.nullable(
     v.object({ spdx_id: v.nullable(v.string()), name: v.string() }),
   ),
@@ -36,10 +39,22 @@ export const Repository = v.object({
   stargazers_count: Count,
   forks_count: Count,
   open_issues_count: Count,
-  has_issues: v.boolean(),
   archived: v.boolean(),
-  fork: v.boolean(),
   pushed_at: v.nullable(Time),
+});
+export type RepositorySummary = v.InferOutput<typeof RepositorySummary>;
+
+export const SearchResults = v.object({
+  total_count: Count,
+  incomplete_results: v.boolean(),
+  items: v.array(RepositorySummary),
+});
+
+export const Repository = v.object({
+  ...RepositorySummary.entries,
+  owner: Actor,
+  has_issues: v.boolean(),
+  fork: v.boolean(),
   created_at: Time,
 });
 
@@ -116,6 +131,8 @@ export const ProfileRepositories = v.array(
     description: v.nullable(v.string()),
     pushed_at: v.nullable(Time),
     fork: v.boolean(),
+    language: v.nullable(v.string()),
+    topics: v.optional(v.array(v.string()), []),
   }),
 );
 

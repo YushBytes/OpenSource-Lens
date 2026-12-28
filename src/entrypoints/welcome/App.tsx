@@ -1,6 +1,20 @@
-import { REPOSITORY_URL } from '@/lib/config';
 import { useAccount } from '@/ui/hooks';
-import { Button, ErrorNotice, Mark, TextLink } from '@/ui/parts';
+import {
+  Button,
+  ErrorNotice,
+  LensField,
+  LinkButton,
+  Mark,
+  Panel,
+} from '@/ui/parts';
+import { workspaceUrl } from '@/ui/workspace/address';
+
+const COMPARISON = [
+  ['Requests per hour', '5,000', '60'],
+  ['Searches per minute', '30', '10'],
+  ['Can read', 'Public data', 'Public data'],
+  ['Can change', 'Nothing', 'Nothing'],
+];
 
 export function App() {
   const { state, connecting, error, connect } = useAccount();
@@ -8,94 +22,98 @@ export function App() {
   const connected = account?.status === 'connected';
 
   return (
-    <div className="relative grid min-h-dvh items-center overflow-hidden lg:grid-cols-[minmax(0,1fr)_38vw]">
-      <main className="mx-auto w-full max-w-xl px-6 py-14 lg:mr-0 lg:pl-12">
-        <p className="flex items-center gap-2 text-sm font-semibold">
-          <Mark className="size-6" />
-          OpenSource Lens
-        </p>
-        <h1 className="mt-10 text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-5xl">
-          Read a project before you join it
-        </h1>
-        <p className="mt-5 text-base leading-relaxed text-pretty text-muted">
-          Open a repository, issue, pull request or profile on GitHub.
-          OpenSource Lens shows how active it is, what it expects from
-          contributors and where things stand.
-        </p>
+    <div className="dots grid min-h-dvh items-center gap-10 px-5 py-10 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:px-16">
+      <main>
+        <Panel className="p-6 sm:p-8">
+          <p className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight">
+            <Mark className="size-8" />
+            OpenSource Lens
+          </p>
+          <h1 className="mt-8 text-[2rem] leading-[1.12] font-semibold tracking-tight text-balance">
+            Find a project worth joining, and read it before you do
+          </h1>
+          <p className="mt-3 text-[15px] leading-relaxed text-pretty text-muted">
+            Discover repositories that fit your languages and interests. On
+            GitHub, see how active a project is and what it expects from
+            contributors.
+          </p>
 
-        {connected ? (
-          <div className="mt-9" role="status">
-            <p className="font-medium">Connected as {account.login}</p>
-            <p className="mt-1 text-sm text-muted">
-              Open any GitHub page, then select OpenSource Lens in the toolbar.
-            </p>
-          </div>
-        ) : (
-          <table className="mt-9 w-full text-left text-sm">
-            <caption className="sr-only">
-              Connecting GitHub compared with browsing as a guest
-            </caption>
-            <thead>
-              <tr>
-                <td />
-                <th scope="col" className="pb-2 font-semibold">
-                  Connected
-                </th>
-                <th scope="col" className="pb-2 font-semibold">
-                  Guest
-                </th>
-              </tr>
-            </thead>
-            <tbody className="[&_td]:border-t [&_td]:border-line [&_td]:py-2 [&_th]:border-t [&_th]:border-line [&_th]:py-2">
-              <tr>
-                <th scope="row" className="pr-4 font-normal text-muted">
-                  Requests per hour
-                </th>
-                <td className="tabular-nums">5,000</td>
-                <td className="tabular-nums">60</td>
-              </tr>
-              <tr>
-                <th scope="row" className="pr-4 font-normal text-muted">
-                  Can read
-                </th>
-                <td>Public data</td>
-                <td>Public data</td>
-              </tr>
-              <tr>
-                <th scope="row" className="pr-4 font-normal text-muted">
-                  Can change
-                </th>
-                <td>Nothing</td>
-                <td>Nothing</td>
-              </tr>
-            </tbody>
-          </table>
-        )}
-
-        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-          {!connected && (
-            <Button
-              primary
-              disabled={connecting}
-              className="min-h-11 px-5 text-base"
-              onClick={() => {
-                void connect();
-              }}
-            >
-              {connecting ? 'Waiting for GitHub' : 'Connect GitHub'}
-            </Button>
+          {connected ? (
+            <div className="mt-7 rounded-control bg-sunken px-4 py-3 shadow-field">
+              <p role="status" className="text-sm font-semibold">
+                Connected as {account.login}
+              </p>
+              <p className="text-[13px] text-muted">
+                Next, choose what you like to work on.
+              </p>
+            </div>
+          ) : (
+            <table className="mt-7 w-full text-left text-[13px]">
+              <caption className="sr-only">
+                Connecting GitHub compared with browsing as a guest
+              </caption>
+              <thead>
+                <tr>
+                  <td />
+                  <th scope="col" className="pb-2 font-semibold">
+                    Connected
+                  </th>
+                  <th scope="col" className="pb-2 font-semibold">
+                    Guest
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARISON.map(([name, ...values]) => (
+                  <tr key={name} className="border-t border-line">
+                    <th
+                      scope="row"
+                      className="py-2 pr-4 font-normal text-muted"
+                    >
+                      {name}
+                    </th>
+                    {values.map((value, index) => (
+                      <td key={index} className="font-medium tabular-nums">
+                        {value}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
-          <TextLink href={REPOSITORY_URL}>
-            {connected ? 'Try it on our repository' : 'Continue as a guest'}
-          </TextLink>
-        </div>
-        {error && (
-          <div className="mt-5">
-            <ErrorNotice error={error} />
+
+          <div className="mt-7 flex flex-wrap gap-2.5">
+            {connected ? (
+              <LinkButton look="primary" size="md" href={workspaceUrl('/')}>
+                Choose your interests
+              </LinkButton>
+            ) : (
+              <>
+                <Button
+                  look="primary"
+                  size="md"
+                  disabled={connecting}
+                  onClick={() => {
+                    void connect();
+                  }}
+                >
+                  {connecting ? 'Waiting for GitHub' : 'Connect GitHub'}
+                </Button>
+                <LinkButton size="md" href={workspaceUrl('/')}>
+                  Continue as a guest
+                </LinkButton>
+              </>
+            )}
           </div>
-        )}
+          {error && (
+            <div className="mt-4">
+              <ErrorNotice error={error} />
+            </div>
+          )}
+        </Panel>
       </main>
-      <Mark fine className="hidden h-[115vh] max-w-none text-muted lg:block" />
+      <LensField className="mx-auto hidden w-full max-w-md lg:block" />
     </div>
   );
 }

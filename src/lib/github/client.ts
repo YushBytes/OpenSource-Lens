@@ -32,16 +32,23 @@ export const RateLimitSchema = v.object({
 });
 export type RateLimit = v.InferOutput<typeof RateLimitSchema>;
 export const rateLimitItem = storage.defineItem<RateLimit>('session:rateLimit');
+/** GitHub counts searches separately, by the minute. */
+export const searchLimitItem = storage.defineItem<RateLimit>(
+  'session:searchLimit',
+);
+
+const limitFor = (path: string) =>
+  path.startsWith('search/') ? searchLimitItem : rateLimitItem;
 
 let saving = Promise.resolve();
 
 /** Parallel responses arrive out of order, so keep the lowest count seen in each window. */
-function saveRateLimit(next: RateLimit) {
+function saveRateLimit(item: typeof rateLimitItem, next: RateLimit) {
   saving = saving.then(async () => {
-    const last = await rateLimitItem.getValue();
+    const last = await item.getValue();
     const sameWindow =
       last?.account === next.account && last.resetAt === next.resetAt;
-    await rateLimitItem.setValue(
+    await item.setValue(
       sameWindow
         ? {
             ...next,
@@ -58,15 +65,73 @@ interface Options {
   signal: AbortSignal;
   /** Ask GitHub even when the cached copy is recent. */
   force?: boolean;
+  /** How long a cached copy counts as recent. */
+  freshMs?: number;
+}
+
+interface Job {
+  promise: Promise<Fetched<unknown>>;
+  controller: AbortController;
+  waiting: number;
+}
+const jobs = new Map<string, Job>();
+
+/** Identical requests share one answer. It is cancelled only when nobody waits for it any more. */
+function share<T>(
+  key: string,
+  signal: AbortSignal,
+  start: (signal: AbortSignal) => Promise<Fetched<T>>,
+): Promise<Fetched<T>> {
+  if (signal.aborted) return Promise.reject(new LensError('cancelled'));
+  let job = jobs.get(key);
+  if (!job) {
+    const controller = new AbortController();
+    job = { promise: start(controller.signal), controller, waiting: 0 };
+    jobs.set(key, job);
+  }
+  const current = job;
+  const forget = () => {
+    if (jobs.get(key) === current) jobs.delete(key);
+  };
+  current.waiting++;
+  return new Promise((resolve, reject) => {
+    const leave = () => {
+      if (--current.waiting === 0) {
+        forget();
+        current.controller.abort();
+      }
+      reject(new LensError('cancelled'));
+    };
+    signal.addEventListener('abort', leave, { once: true });
+    void current.promise
+      .finally(() => {
+        signal.removeEventListener('abort', leave);
+        forget();
+      })
+      .then((value) => {
+        resolve(value as Fetched<T>);
+      }, reject);
+  });
 }
 
 export class GitHubClient {
   constructor(private readonly access: GitHubAccess) {}
 
-  async get<S extends v.GenericSchema>(
+  get<S extends v.GenericSchema>(
     path: string,
     schema: S,
-    { signal, force = false }: Options,
+    { signal, ...options }: Options,
+  ): Promise<Fetched<v.InferOutput<S>>> {
+    const key = `${this.access.account} ${String(options.force)} ${path}`;
+    return share(key, signal, (shared) =>
+      this.load(path, schema, { ...options, signal: shared }),
+    );
+  }
+
+  private async load<S extends v.GenericSchema>(
+    path: string,
+    schema: S,
+    { signal, force = false, freshMs = FRESH_MS }: Options,
   ): Promise<Fetched<v.InferOutput<S>>> {
     const cached = await readCache(this.access.account, path);
     const saved = cached && v.safeParse(schema, cached.body);
@@ -78,7 +143,7 @@ export class GitHubClient {
       lastPage: entry.lastPage,
     });
     const usable = cached && saved?.success ? cached : null;
-    if (usable && !force && Date.now() - usable.fetchedAt < FRESH_MS) {
+    if (usable && !force && Date.now() - usable.fetchedAt < freshMs) {
       return reuse(usable, null);
     }
 
@@ -93,7 +158,13 @@ export class GitHubClient {
       return reuse(entry, null);
     } catch (thrown) {
       const error = LensError.from(thrown);
-      const canUseSaved = ['network', 'offline', 'rate_limited', 'timeout'];
+      const canUseSaved = [
+        'network',
+        'offline',
+        'rate_limited',
+        'search_limited',
+        'timeout',
+      ];
       if (usable && canUseSaved.includes(error.code)) {
         return reuse(usable, error.toJSON());
       }
@@ -126,12 +197,15 @@ export class GitHubClient {
     etag: string | null | undefined,
     signal: AbortSignal,
   ) {
-    const rate = await rateLimitItem.getValue();
+    const limit = limitFor(path);
+    const limited =
+      limit === searchLimitItem ? 'search_limited' : 'rate_limited';
+    const rate = await limit.getValue();
     if (
       rate?.account === this.access.account &&
       rate.blockedUntil > Date.now()
     ) {
-      throw new LensError('rate_limited', rate.blockedUntil);
+      throw new LensError(limited, rate.blockedUntil);
     }
 
     for (let attempt = 0; ; attempt++) {
@@ -151,7 +225,7 @@ export class GitHubClient {
         });
         const text = await response.text();
         if (response.status < 500) {
-          await this.check(response);
+          await this.check(response, limit, limited);
           return { response, text };
         }
       } catch (error) {
@@ -165,7 +239,11 @@ export class GitHubClient {
     }
   }
 
-  private async check(response: Response) {
+  private async check(
+    response: Response,
+    limitItem: typeof rateLimitItem,
+    limited: 'rate_limited' | 'search_limited',
+  ) {
     const header = (name: string) => {
       const value = response.headers.get(name);
       return value === null ? null : Number(value);
@@ -188,7 +266,7 @@ export class GitHubClient {
           : Date.now() + 60_000;
 
     if (limit !== null && remaining !== null && reset !== null) {
-      await saveRateLimit({
+      await saveRateLimit(limitItem, {
         account: this.access.account,
         limit,
         remaining,
@@ -196,7 +274,9 @@ export class GitHubClient {
         blockedUntil,
       });
     }
-    if (refused) throw new LensError('rate_limited', blockedUntil);
+    if (refused) throw new LensError(limited, blockedUntil);
+    if (response.status === 422 && limitItem === searchLimitItem)
+      throw new LensError('invalid_search');
     if (response.status === 401) throw new LensError('session_expired');
     if (response.status === 404 || response.status === 410) {
       throw new LensError('not_found');

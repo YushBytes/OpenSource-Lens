@@ -4,41 +4,35 @@ import { listAccess } from '@/lib/access';
 import { GITHUB_AUTHORIZATIONS_URL, REPOSITORY_URL } from '@/lib/config';
 import { send } from '@/lib/messages';
 import { preferences, THEMES, type Theme } from '@/lib/preferences';
-import { formatClock } from '@/ui/format';
-import { useAccount, type AccountControls } from '@/ui/hooks';
-import { Button, ErrorNotice, Mark, Notice, TextLink } from '@/ui/parts';
+import { formatClock } from '../format';
+import { ChipOption } from '../fields';
+import type { AccountControls } from '../hooks';
+import { Button, ErrorNotice, Notice, Panel, TextLink } from '../parts';
 
-export function App() {
-  const controls = useAccount();
+export function Settings({ controls }: { controls: AccountControls }) {
   return (
-    <div className="mx-auto max-w-3xl px-5 py-10 sm:px-8 sm:py-14">
-      <header className="flex items-center gap-3">
-        <Mark className="size-7" />
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-      </header>
-      <main className="mt-9">
-        <Group title="GitHub account">
-          <AccountSettings controls={controls} />
-        </Group>
-        <Group title="Theme">
-          <ThemeSettings />
-        </Group>
-        <Group title="Local data">
-          <DataSettings />
-        </Group>
-        <Group title="Browser access">
-          <AccessSettings />
-        </Group>
-      </main>
-    </div>
+    <Panel className="max-w-3xl divide-y divide-line px-5">
+      <Group title="GitHub account">
+        <AccountSettings controls={controls} />
+      </Group>
+      <Group title="Theme">
+        <ThemeSettings />
+      </Group>
+      <Group title="Local data">
+        <DataSettings />
+      </Group>
+      <Group title="Browser access">
+        <AccessSettings />
+      </Group>
+    </Panel>
   );
 }
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="grid gap-x-10 gap-y-3 border-t border-line py-7 sm:grid-cols-[11rem_1fr]">
-      <h2 className="font-semibold">{title}</h2>
-      <div className="min-w-0 text-sm leading-relaxed">{children}</div>
+    <section className="grid grid-cols-1 gap-x-10 gap-y-2 py-6 sm:grid-cols-[10rem_1fr]">
+      <h2 className="text-sm font-semibold">{title}</h2>
+      <div className="min-w-0 text-[13px] leading-relaxed">{children}</div>
     </section>
   );
 }
@@ -113,7 +107,7 @@ function AccountSettings({ controls }: { controls: AccountControls }) {
         gives read access to public data only.
       </p>
       <Button
-        primary
+        look="primary"
         className="mt-4"
         disabled={connecting}
         onClick={() => {
@@ -155,26 +149,22 @@ function ThemeSettings() {
   }, []);
 
   return (
-    <fieldset className="flex flex-wrap gap-x-6 gap-y-2">
+    <fieldset className="flex flex-wrap gap-1.5">
       <legend className="sr-only">Theme</legend>
       {THEMES.map((option) => (
-        <label
+        <ChipOption
           key={option}
-          className="flex min-h-6 cursor-pointer items-center gap-2"
+          type="radio"
+          name="theme"
+          checked={theme === option}
+          onChange={() => {
+            // Show the choice at once; saving it takes a moment.
+            setTheme(option);
+            void preferences.setValue({ theme: option });
+          }}
         >
-          <input
-            type="radio"
-            name="theme"
-            className="size-4 accent-accent"
-            checked={theme === option}
-            onChange={() => {
-              // Show the choice at once; saving it takes a moment.
-              setTheme(option);
-              void preferences.setValue({ theme: option });
-            }}
-          />
           {THEME_NAMES[option]}
-        </label>
+        </ChipOption>
       ))}
     </fieldset>
   );
@@ -202,21 +192,28 @@ function DataSettings() {
     <>
       <p>
         {count === null
-          ? 'Counting saved GitHub responses.'
+          ? 'Counting cached GitHub responses.'
           : count === 1
-            ? '1 GitHub response is saved.'
-            : `${String(count)} GitHub responses are saved.`}
+            ? '1 GitHub response is cached.'
+            : `${String(count)} GitHub responses are cached.`}
       </p>
       <p className="mt-1 text-muted">
-        Saved responses and your session stay in memory and disappear when the
-        browser closes. Only your theme is kept on disk. OpenSource Lens
-        collects no analytics and no browsing history.
+        Cached responses and your session stay in memory and disappear when the
+        browser closes. Your theme, preferences and saved repositories stay on
+        this device until you delete them. OpenSource Lens collects no analytics
+        and no browsing history.
       </p>
+      {confirming && (
+        <p className="mt-4 font-medium">
+          This also deletes the preferences and saved repositories of every
+          account used in this browser. It cannot be undone.
+        </p>
+      )}
       <div className="mt-4 flex flex-wrap gap-2.5">
         {confirming ? (
           <>
             <Button
-              primary
+              look="primary"
               autoFocus
               onClick={() => {
                 setConfirming(false);
@@ -249,11 +246,11 @@ function DataSettings() {
               disabled={!count}
               onClick={() => {
                 void send({ type: 'data.clearCache' }).then(() => {
-                  setDone(<Notice title="Saved responses were cleared" />);
+                  setDone(<Notice title="Cached responses were cleared" />);
                 });
               }}
             >
-              Clear saved responses
+              Clear cached responses
             </Button>
             <Button
               onClick={() => {
@@ -273,7 +270,8 @@ function DataSettings() {
 
 const ACCESS_REASONS: Record<string, string> = {
   identity: 'Opens the GitHub sign-in window when you choose to connect.',
-  storage: 'Keeps your theme, session and saved responses.',
+  storage:
+    'Keeps your theme, preferences, saved repositories, session and cached responses.',
   sidePanel: 'Shows details beside the page.',
   'https://github.com/*':
     'Reads the address of GitHub tabs to know which page you are on. Nothing is added to the page.',

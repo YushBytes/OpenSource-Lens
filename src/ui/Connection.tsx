@@ -1,46 +1,52 @@
-import type { ReactNode } from 'react';
 import { browser } from 'wxt/browser';
 import { formatClock, formatCount } from './format';
 import type { AccountControls } from './hooks';
-import { ErrorNotice, TextButton } from './parts';
+import { Button, ErrorNotice } from './parts';
 
 export const openSettings = () => {
   void browser.runtime.openOptionsPage();
 };
 
 /** Who is connected and how much of GitHub's hourly allowance is left. */
-export function ConnectionStatus({
-  controls,
-  children,
-}: {
-  controls: AccountControls;
-  children?: ReactNode;
-}) {
+export function ConnectionStatus({ controls }: { controls: AccountControls }) {
   const { state, connecting, error, connect } = controls;
   if (!state) return null;
   const { account, rateLimit } = state;
   const low = rateLimit && rateLimit.remaining < rateLimit.limit / 10;
   const isGuest = account.status === 'guest';
   return (
-    <div className="space-y-2.5 text-sm">
+    <div className="space-y-2.5 text-[13px]">
       {error && <ErrorNotice error={error} />}
-      <div className="flex items-baseline justify-between gap-4">
-        <p className="min-w-0 wrap-break-word">
-          {isGuest ? (
-            account.expiredLogin ? (
-              `${account.expiredLogin}'s session ended`
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 font-medium wrap-anywhere">
+            <span
+              aria-hidden="true"
+              className={`size-2 shrink-0 rounded-full ${isGuest ? 'border-[1.5px] border-muted' : 'bg-mint'}`}
+            />
+            {isGuest ? (
+              account.expiredLogin ? (
+                `${account.expiredLogin}'s session ended`
+              ) : (
+                'Guest'
+              )
             ) : (
-              'Guest'
-            )
-          ) : (
-            <>
-              <span className="text-muted">Connected as </span>
-              {account.login}
-            </>
-          )}
-        </p>
+              <>
+                <span className="sr-only">Connected as </span>
+                {account.login}
+              </>
+            )}
+          </p>
+          <p
+            className={`text-xs tabular-nums ${low ? 'font-medium' : 'text-muted'}`}
+          >
+            {rateLimit
+              ? `${formatCount(rateLimit.remaining)} of ${formatCount(rateLimit.limit)} requests left until ${formatClock(rateLimit.resetAt)}`
+              : 'No requests sent yet'}
+          </p>
+        </div>
         {isGuest && (
-          <TextButton
+          <Button
             disabled={connecting}
             onClick={() => {
               void connect();
@@ -51,16 +57,8 @@ export function ConnectionStatus({
               : account.expiredLogin
                 ? 'Reconnect'
                 : 'Connect GitHub'}
-          </TextButton>
+          </Button>
         )}
-      </div>
-      <div className="flex items-baseline justify-between gap-4">
-        <p className={`tabular-nums ${low ? 'font-medium' : 'text-muted'}`}>
-          {rateLimit
-            ? `${formatCount(rateLimit.remaining)} of ${formatCount(rateLimit.limit)} requests left until ${formatClock(rateLimit.resetAt)}`
-            : 'No requests sent yet'}
-        </p>
-        {children}
       </div>
     </div>
   );
