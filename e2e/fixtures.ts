@@ -50,6 +50,13 @@ export const test = base.extend<Fixtures>({
         body: '<svg xmlns="http://www.w3.org/2000/svg"/>',
       }),
     );
+    // The extension opens this tab when installed. Arriving later, it could be mistaken for a window
+    // that a test is waiting for.
+    await expect
+      .poll(() =>
+        context.pages().some((p) => p.url().endsWith('/welcome.html')),
+      )
+      .toBe(true);
     await use(context);
     await context.close();
   },
