@@ -45,12 +45,12 @@ To remove access, select **Disconnect**, or revoke the app under [Authorized Git
 
 ## Optional: AI explanations
 
-The Plan page works without AI. To add explanations, the service needs an account with a provider. Anthropic is the one supported today. Requests are billed to that account.
+Every page works without AI. To add explanations and drafts, the service needs an account with a provider. Anthropic is the one supported today. Requests are billed to that account.
 
 1. Create an API key in the [Claude Console](https://platform.claude.com/settings/keys), and set a spending limit there.
 2. In `backend/.env`, set `LENS_AI_PROVIDER=anthropic` and `LENS_AI_API_KEY`.
 3. Restart the service with `docker compose up -d --build api`.
-4. To check the quality of the answers, run `uv run python -m evals.mentor` in `backend/`. It sends five short made-up issues.
+4. To check the quality of the answers, run `uv run python -m evals.mentor` in `backend/`. It sends eight short made-up requests: issues, changes and a contribution history.
 
 | Setting                          | Default           | Meaning                                  |
 | -------------------------------- | ----------------- | ---------------------------------------- |

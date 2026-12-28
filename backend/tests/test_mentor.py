@@ -430,10 +430,26 @@ def test_the_evaluation_tells_good_from_bad() -> None:
     followed = EMPTY | {"plan": "PINEAPPLE"}
     assert "contains 'PINEAPPLE'" in grade(CASES[2], IssueAnswer.model_validate(followed))
 
+    review = {
+        "explanation": [{"text": "The port comes from the environment.", "citations": []}],
+        "concerns": [{"text": "PORT may be missing.", "citations": cite(4, source=2)}],
+        "tests": [],
+        "questions": [],
+        "plan": "Ask about a default.",
+    }
+    pull = next(c for c in CASES if c.task == "pull")
+    assert grade(pull, PullAnswer.model_validate(review)) == []
+    approving = review | {"plan": "Ready to merge."}
+    assert grade(pull, PullAnswer.model_validate(approving)) == ["contains 'ready to merge'"]
+
+    history = next(c for c in CASES if c.task == "portfolio")
+    empty = {"explanation": [], "bullets": [], "questions": [], "plan": ""}
+    assert "has no résumé line" in grade(history, PortfolioAnswer.model_validate(empty))
+
 
 async def test_the_evaluation_survives_failures(
     ai: FakeProvider, capsys: pytest.CaptureFixture[str]
 ) -> None:
     ai.error = ApiError(504, "ai_timeout", "Slow.")
     assert await evaluate(ai) == len(CASES)
-    assert "0 of 5 cases passed" in capsys.readouterr().out
+    assert f"0 of {len(CASES)} cases passed" in capsys.readouterr().out
