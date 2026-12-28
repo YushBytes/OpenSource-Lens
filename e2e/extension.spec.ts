@@ -30,11 +30,11 @@ test('the manifest requests only documented access', async () => {
 
   expect(manifest).toMatchObject({
     manifest_version: 3,
-    permissions: ['identity', 'storage', 'sidePanel'],
+    permissions: ['identity', 'storage', 'sidePanel', 'alarms'],
+    optional_permissions: ['notifications'],
     host_permissions: ['https://github.com/*'],
   });
   for (const key of [
-    'optional_permissions',
     'optional_host_permissions',
     'content_scripts',
     'externally_connectable',

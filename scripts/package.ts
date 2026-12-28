@@ -16,7 +16,7 @@ const RELEASE = '.output/release';
 const NOTICES = 'public/THIRD_PARTY_NOTICES.txt';
 /** Loaded by every page, so growth here is felt. Raise it knowingly. */
 const MAX_BYTES = 700_000;
-const PERMISSIONS = ['identity', 'storage', 'sidePanel'];
+const PERMISSIONS = ['identity', 'storage', 'sidePanel', 'alarms'];
 const HOSTS = ['https://github.com/*'];
 
 const problems: string[] = [];
@@ -87,12 +87,14 @@ const manifest = await read(path.join(folder, 'manifest.json'));
 check(manifest.version === version, 'The manifest has another version.');
 check(manifest.manifest_version === 3, 'The manifest is not version 3.');
 check(
-  JSON.stringify([manifest.permissions, manifest.host_permissions]) ===
-    JSON.stringify([PERMISSIONS, HOSTS]),
+  JSON.stringify([
+    manifest.permissions,
+    manifest.host_permissions,
+    manifest.optional_permissions,
+  ]) === JSON.stringify([PERMISSIONS, HOSTS, ['notifications']]),
   'The permissions differ from the documented ones.',
 );
 for (const key of [
-  'optional_permissions',
   'optional_host_permissions',
   'content_scripts',
   'externally_connectable',

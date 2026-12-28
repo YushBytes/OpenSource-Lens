@@ -18,7 +18,9 @@ export default defineConfig({
     ...(process.env.LENS_STORE !== '1' && { key: PUBLIC_KEY }),
     minimum_chrome_version: '123',
     // Every entry here needs a justification in docs/SECURITY_AND_PRIVACY.md.
-    permissions: ['identity', 'storage', 'sidePanel'],
+    permissions: ['identity', 'storage', 'sidePanel', 'alarms'],
+    // Asked for only when someone turns on messages for what they watch.
+    optional_permissions: ['notifications'],
     host_permissions: ['https://github.com/*'],
     // The dev server needs its own looser policy.
     ...(mode !== 'development' && {

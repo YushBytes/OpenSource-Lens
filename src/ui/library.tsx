@@ -14,6 +14,7 @@ import type { RepositorySummary } from '@/lib/github/schemas';
 import type { Milestone } from '@/lib/github/activity';
 import { LIBRARY_KEY, type MarkedIssue, type Profile } from '@/lib/library';
 import { send, type Replies } from '@/lib/messages';
+import { WATCH_KEY } from '@/lib/watch';
 import { explainError } from './format';
 import { TextButton } from './parts';
 
@@ -37,6 +38,10 @@ interface LibraryControls {
   setProfile: (profile: Profile | null) => Promise<boolean>;
   importGuest: () => void;
   notify: (toast: Toast) => void;
+  /** What is watched and what changed. `null` until it has been read. */
+  watching: Replies['watch.get'] | null;
+  /** Sends a request and shows a message when it fails, or `done` when it does not. */
+  run: (message: Parameters<typeof send>[0], done?: Toast) => Promise<boolean>;
 }
 
 const LibraryContext = createContext<LibraryControls | null>(null);
@@ -52,31 +57,39 @@ const TOAST_MS = 6000;
 /** Saved repositories and preferences, in step across every open part of the extension. */
 export function LibraryProvider({ children }: { children: ReactNode }) {
   const [library, setLibrary] = useState<Replies['library.get'] | null>(null);
+  const [watching, setWatching] = useState<Replies['watch.get'] | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const held = useRef(false);
 
   useEffect(() => {
     let current = true;
-    const refresh = () => {
-      send({ type: 'library.get' }).then(
-        (next) => {
-          if (current) setLibrary(next);
-        },
-        (reason: unknown) => {
-          const { title } = explainError(LensError.from(reason));
-          if (current) setToast({ text: title });
-        },
-      );
+    const failed = (reason: unknown) => {
+      const { title } = explainError(LensError.from(reason));
+      if (current) setToast({ text: title });
+    };
+    const readLibrary = () => {
+      send({ type: 'library.get' }).then((next) => {
+        if (current) setLibrary(next);
+      }, failed);
+    };
+    const readWatching = () => {
+      send({ type: 'watch.get' }).then((next) => {
+        if (current) setWatching(next);
+      }, failed);
     };
     const onChange = (changes: Record<string, unknown>) => {
-      const relevant = (key: string) =>
-        key === 'session' || key.startsWith(LIBRARY_KEY);
-      if (Object.keys(changes).some(relevant)) refresh();
+      const changed = (start: string) =>
+        Object.keys(changes).some(
+          (key) => key === 'session' || key.startsWith(start),
+        );
+      if (changed(LIBRARY_KEY)) readLibrary();
+      if (changed(WATCH_KEY)) readWatching();
     };
     // Listen before asking, or a change in between would be missed.
     browser.storage.local.onChanged.addListener(onChange);
     browser.storage.session.onChanged.addListener(onChange);
-    refresh();
+    readLibrary();
+    readWatching();
     return () => {
       current = false;
       browser.storage.local.onChanged.removeListener(onChange);
@@ -162,8 +175,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           { text: 'Guest data was copied to this account' },
         ),
       notify: setToast,
+      watching,
+      run,
     }),
-    [library, run],
+    [library, watching, run],
   );
 
   return (

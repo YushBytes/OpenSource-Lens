@@ -8,6 +8,7 @@ import {
   LinkButton,
   Loading,
   Panel,
+  RowList,
   Select,
   Tabs,
 } from '../parts';
@@ -79,7 +80,7 @@ function SavedIssues() {
             : 'Issues you mark as not for you are listed here, so you can bring them back.'}
         </EmptyState>
       ) : (
-        <ul className="divide-y divide-line">
+        <RowList>
           {shown.map(({ issue, repository, markedAt }) => (
             <li key={issue.id}>
               <IssueItem issue={issue} repository={repository}>
@@ -90,7 +91,7 @@ function SavedIssues() {
               </IssueItem>
             </li>
           ))}
-        </ul>
+        </RowList>
       )}
     </Panel>
   );
@@ -196,7 +197,7 @@ function SavedRepositories({ guest }: { guest: boolean }) {
                 Try fewer words or another language.
               </EmptyState>
             ) : (
-              <ul className="divide-y divide-line">
+              <RowList>
                 {shown.map(({ repository, savedAt }) => (
                   <li key={repository.id}>
                     <RepositoryItem repository={repository}>
@@ -207,7 +208,7 @@ function SavedRepositories({ guest }: { guest: boolean }) {
                     </RepositoryItem>
                   </li>
                 ))}
-              </ul>
+              </RowList>
             )}
           </Panel>
         </>

@@ -8,6 +8,9 @@ Versions are packaged but not published. See the [release guide](docs/release/RE
 - Optional AI explanation of an issue, with the lines behind each statement. It sends public text to the provider that the page names, only when you press the button.
 - Review: what a pull request touches, its checks, reviews and changes, with room for your own notes.
 - Portfolio: a text about public contributions to edit and save, with its sources, limits and possible next steps.
+- Inbox: watch repositories, issues and pull requests, and see what changed. Automatic checks and browser notifications are off until you turn them on.
+
+**New permissions:** `alarms`, which shows no warning, and `notifications`, which the browser asks about only when you turn notifications on.
 
 ## 0.6.0
 

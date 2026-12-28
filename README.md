@@ -29,6 +29,7 @@ More: [issues](docs/release/images/2-issues.png), [research](docs/release/images
 - Collects what you need to start on an issue: sources, commands and a plan to edit. If the service has an AI provider, it can also explain the issue and cite the lines it used.
 - Shows what a pull request touches, how it was checked and reviewed, its changes line by line, and questions to think about. It never judges a change or posts a review.
 - Turns public contributions into a portfolio text with a link to every source, says what is missing, and suggests next steps by fixed rules. It gives no score.
+- Watches the repositories, issues and pull requests you choose, and lists what changed in an inbox. Automatic checks and notifications are off until you turn them on.
 - Follows you as you browse GitHub, without adding anything to its pages.
 - Works as a guest. Connecting GitHub raises the limit from 60 to 5,000 requests per hour and still reads public data only.
 - Keeps no browsing history and sends no analytics.

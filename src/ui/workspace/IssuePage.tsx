@@ -6,6 +6,7 @@ import { difficultyLabel, helpLabels } from '@/lib/match';
 import { explainError, formatCount } from '../format';
 import { useRequest } from '../hooks';
 import { useLibrary } from '../library';
+import { WatchButton } from '../WatchButton';
 import {
   Ago,
   Button,
@@ -138,6 +139,14 @@ function Brief({
               />
               {saved ? 'Saved' : 'Save'}
             </Button>
+            <WatchButton
+              target={{
+                kind: 'issue',
+                name: repository,
+                number: issue.number,
+                title: issue.title,
+              }}
+            />
             <LinkButton href={`#${planPath(repository, issue.number)}`}>
               Plan the work
             </LinkButton>

@@ -33,6 +33,7 @@ import {
   WeekBars,
 } from '../parts';
 import { SaveButton } from '../Repositories';
+import { WatchButton } from '../WatchButton';
 import { issuePath, repositoryIssuesPath, researchPath } from './address';
 
 /** Accepts a full address or `owner/name`. */
@@ -226,6 +227,14 @@ function Report({
               Open on GitHub
             </LinkButton>
             <SaveButton repository={repository} labelled />
+            <WatchButton
+              target={{
+                kind: 'repository',
+                name: repository.full_name,
+                number: null,
+                title: repository.full_name,
+              }}
+            />
             {repository.has_issues && (
               <LinkButton
                 href={`#${repositoryIssuesPath(repository.full_name)}`}

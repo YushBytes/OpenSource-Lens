@@ -1,4 +1,5 @@
 import {
+  Bell,
   Bookmark,
   ChartNoAxesColumn,
   CircleDot,
@@ -18,6 +19,7 @@ import { useLibrary } from '../library';
 import { LinkButton, Mark, Tooltip } from '../parts';
 import { ActivityPage } from './ActivityPage';
 import { Home } from './Home';
+import { InboxPage } from './InboxPage';
 import { IssuePage } from './IssuePage';
 import { IssuesPage } from './IssuesPage';
 import { PlanPage } from './PlanPage';
@@ -40,6 +42,7 @@ const PAGES = {
   '/review': { name: 'Review', icon: GitPullRequest },
   '/activity': { name: 'Activity', icon: ChartNoAxesColumn },
   '/portfolio': { name: 'Portfolio', icon: ChartNoAxesColumn },
+  '/inbox': { name: 'Inbox', icon: Bell },
   '/saved': { name: 'Saved', icon: Bookmark },
   '/preferences': { name: 'Preferences', icon: SlidersHorizontal },
   '/settings': { name: 'Settings', icon: SettingsIcon },
@@ -50,6 +53,7 @@ const PARENTS: Partial<Record<Path, Path>> = {
   '/issue': '/issues',
   '/plan': '/issues',
   '/portfolio': '/activity',
+  '/inbox': '/saved',
 };
 
 /** The full-page part of the extension. The options page opens it at Settings. */
@@ -86,6 +90,7 @@ export function Workspace({ start }: { start: Path }) {
             <div className="ml-auto flex w-full items-center gap-2.5 sm:w-auto">
               <GlobalSearch query={page === '/search' ? query : ''} />
               {page === '/' && <FirstIssueLink />}
+              <InboxLink current={page === '/inbox'} />
               <AccountLink controls={controls} />
             </div>
           </div>
@@ -140,6 +145,9 @@ export function Workspace({ start }: { start: Path }) {
                       account.status === 'connected' ? account.login : null
                     }
                   />
+                )}
+                {page === '/inbox' && (
+                  <InboxPage connected={account.status === 'connected'} />
                 )}
                 {page === '/saved' && (
                   <Saved guest={account.status === 'guest'} />
@@ -230,6 +238,23 @@ function FirstIssueLink() {
     >
       Find a first issue
     </LinkButton>
+  );
+}
+
+/** Leads to what changed in watched things. The number is of changes that were not read. */
+function InboxLink({ current }: { current: boolean }) {
+  const unread =
+    useLibrary().watching?.events.filter((e) => !e.read).length ?? 0;
+  return (
+    <a
+      href="#/inbox"
+      aria-label={unread > 0 ? `Inbox, ${String(unread)} unread` : 'Inbox'}
+      aria-current={current ? 'page' : undefined}
+      className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-control bg-raised px-3 text-[13px] font-medium tabular-nums shadow-control transition-colors duration-150 hover:bg-sunken"
+    >
+      <Bell aria-hidden="true" className="size-4" strokeWidth={1.9} />
+      {unread > 0 && (unread > 99 ? '99+' : unread)}
+    </a>
   );
 }
 

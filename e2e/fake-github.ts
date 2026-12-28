@@ -92,6 +92,7 @@ Please open an issue before you start on a large change.
 - Every change needs tests that pass.
 - Commit messages follow Conventional Commits.
 `;
+let looks = 0;
 const SHA = 'ab'.repeat(20);
 /** One of each kind: code with hostile text, a test, a moved file, a binary and a lockfile. */
 const FILES = [
@@ -429,6 +430,11 @@ function api(
           ]
         : [],
     );
+  } else if (name === 'moving' && detail.startsWith('issues/')) {
+    // Something happens between any two looks.
+    looks++;
+    const html_url = 'https://github.com/octo/moving/issues/11';
+    send(200, { ...issue(11), html_url, comments: looks });
   } else if (detail.startsWith('issues/')) {
     send(200, issue(Number(rest[1])));
   } else if (/^pulls\/\d+\/files/.test(detail)) {

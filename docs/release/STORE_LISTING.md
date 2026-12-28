@@ -23,6 +23,8 @@
 >
 > FOLLOW YOUR WORK: See public contributions over any period, set personal goals and export the list.
 >
+> KEEP AN EYE ON IT: Watch a repository, issue or pull request and see releases, comments and status changes in one inbox. Automatic checks and notifications are off until you turn them on.
+>
 > Works without an account. Connecting GitHub is optional, raises GitHub's request limit, and still reads public data only.
 >
 > No analytics, no ads, no browsing history. Your saved items stay in your browser. The code is open source under Apache-2.0.
@@ -37,12 +39,14 @@
 - **Remote code:** No. All code is in the package.
 - **Privacy policy:** `https://github.com/YushBytes/OpenSource-Lens/blob/main/PRIVACY.md`
 
-| Permission             | Justification                                                                                                                                                     |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `identity`             | Opens GitHub's sign-in window, only when the user chooses to connect an account.                                                                                  |
-| `storage`              | Keeps the user's theme, preferences, saved repositories and issues, goals, kept AI answers and session, and short-lived copies of public GitHub data.             |
-| `sidePanel`            | Shows details about the current GitHub page beside it.                                                                                                            |
-| `https://github.com/*` | Reads the address of the GitHub tab in front to recognize the repository, issue, pull request or profile. No script runs in the page and its content is not read. |
+| Permission                 | Justification                                                                                                                                                        |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `identity`                 | Opens GitHub's sign-in window, only when the user chooses to connect an account.                                                                                     |
+| `storage`                  | Keeps the user's theme, preferences, saved repositories and issues, goals, watched items, kept AI answers and session, and short-lived copies of public GitHub data. |
+| `sidePanel`                | Shows details about the current GitHub page beside it.                                                                                                               |
+| `alarms`                   | Checks the repositories, issues and pull requests that the user chose to watch, only if the user chose automatic checks.                                             |
+| `notifications` (optional) | Tells the user about changes in what they watch. Requested only when they turn this on.                                                                              |
+| `https://github.com/*`     | Reads the address of the GitHub tab in front to recognize the repository, issue, pull request or profile. No script runs in the page and its content is not read.    |
 
 **Data collection.** The owner must decide and certify these answers. The facts:
 
@@ -59,4 +63,5 @@
 4. Open **Activity** and enter any GitHub username.
 5. On any issue in **Issues**, open it and select **Plan the work** to see its sources and commands.
 6. Open any pull request and select **Review this change** in the popup.
-7. No account is needed. To test sign-in, open **Settings** and select **Connect GitHub** with any GitHub account.
+7. On the same pull request, select **Watch**, then open the bell at the top. Automatic checks are under **When to check**.
+8. No account is needed. To test sign-in, open **Settings** and select **Connect GitHub** with any GitHub account.

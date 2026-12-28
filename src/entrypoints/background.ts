@@ -35,6 +35,23 @@ import {
   mentorStatus,
   readKept,
 } from '@/lib/mentor';
+import {
+  canNotify,
+  changeItem,
+  checkWatched,
+  clearRead,
+  deleteWatching,
+  markEvents,
+  markSeen,
+  nextCheck,
+  onAlarm,
+  readWatching,
+  schedule,
+  setWatchSettings,
+  stopWatching,
+  unwatch,
+  watch,
+} from '@/lib/watch';
 import { nameSubject, serve, type Subject } from '@/lib/messages';
 import { portfolioSources } from '@/lib/portfolio';
 import {
@@ -101,10 +118,53 @@ async function sourcesFor(
   return found.sources;
 }
 
+/** Looks per check. Guests get 60 requests an hour, which their own browsing needs too. */
+const GUEST_LOOKS = 10;
+const ACCOUNT_LOOKS = 40;
+const KEPT_FOR_BROWSING = 20;
+
+function checkNow(signal: AbortSignal, background: boolean) {
+  return withGitHub(signal, async (client, signal) => {
+    const account = await currentAccount();
+    const rate = await rateLimitItem.getValue();
+    const left =
+      background && rate?.account === account && rate.resetAt > Date.now()
+        ? rate.remaining - KEPT_FOR_BROWSING
+        : Infinity;
+    if (rate && left <= 0) throw new LensError('rate_limited', rate.resetAt);
+    await checkWatched(client, account, {
+      signal,
+      limit: Math.min(left, account === 'guest' ? GUEST_LOOKS : ACCOUNT_LOOKS),
+    });
+  });
+}
+
 const currentAccount = async () => (await getAccess()).account;
 
 /** Keeps no state of its own: the browser can stop this worker at any time. */
 export default defineBackground(() => {
+  // The browser wakes this worker for its timers, and can lose them when it restarts.
+  const plan = async () => schedule(await currentAccount());
+  browser.runtime.onStartup.addListener(() => void plan());
+  browser.alarms.onAlarm.addListener(({ name }) => {
+    void onAlarm(name, currentAccount, () => checkNow(accountSignal(), true));
+  });
+  // Missing until someone allows messages, and then a listener has to be there at every start.
+  const openInbox = (id: string) => {
+    void browser.notifications.clear(id);
+    void browser.tabs.create({
+      url: browser.runtime.getURL('/dashboard.html#/inbox'),
+    });
+  };
+  const listen = () => {
+    const { notifications } = browser as Partial<typeof browser>;
+    if (notifications && !notifications.onClicked.hasListener(openInbox))
+      notifications.onClicked.addListener(openInbox);
+  };
+  browser.permissions.onAdded.addListener(listen);
+  listen();
+  void plan();
+
   browser.runtime.onInstalled.addListener(({ reason }) => {
     if (reason === 'install') {
       void browser.tabs.create({
@@ -119,8 +179,16 @@ export default defineBackground(() => {
       rateLimit: await rateLimitItem.getValue(),
       searchLimit: await searchLimitItem.getValue(),
     }),
-    'account.connect': connect,
-    'account.disconnect': disconnect,
+    'account.connect': async () => {
+      const account = await connect();
+      await plan();
+      return account;
+    },
+    'account.disconnect': async () => {
+      const result = await disconnect();
+      await plan();
+      return result;
+    },
     'page.load': ({ page, force }, signal) =>
       withGitHub(signal, (client, signal) =>
         loadPage(client, page, { signal, force }),
@@ -287,6 +355,58 @@ export default defineBackground(() => {
       await importGuest(await currentAccount());
       return null;
     },
+    'watch.get': async () => ({
+      ...(await readWatching(await currentAccount())),
+      nextCheck: await nextCheck(),
+      canNotify: await canNotify(),
+    }),
+    'watch.add': async ({ target }, signal) => {
+      const account = await currentAccount();
+      await watch(account, target);
+      await plan();
+      // The first look is what later ones are compared with. Without it, the next one is the first.
+      await withGitHub(signal, (client, signal) =>
+        checkWatched(client, account, { signal, limit: 1 }),
+      ).catch(() => undefined);
+      return null;
+    },
+    'watch.remove': async ({ key }) => {
+      await unwatch(await currentAccount(), key);
+      await plan();
+      return null;
+    },
+    'watch.change': async ({ key, change }) => {
+      await changeItem(await currentAccount(), key, change);
+      await plan();
+      return null;
+    },
+    'watch.check': async (_, signal) => {
+      const account = await currentAccount();
+      try {
+        await checkNow(signal, false);
+      } finally {
+        await markSeen(account);
+      }
+      return null;
+    },
+    'watch.mark': async ({ ids, read }) => {
+      await markEvents(await currentAccount(), ids, read);
+      return null;
+    },
+    'watch.clearRead': async () => {
+      await clearRead(await currentAccount());
+      return null;
+    },
+    'watch.settings': async ({ settings }) => {
+      await setWatchSettings(await currentAccount(), settings);
+      await plan();
+      return null;
+    },
+    'watch.deleteAll': async () => {
+      await deleteWatching(await currentAccount());
+      await stopWatching();
+      return null;
+    },
     'data.usage': async () => ({ cachedResponses: await countCache() }),
     'data.clearCache': async () => {
       await clearCache();
@@ -296,6 +416,7 @@ export default defineBackground(() => {
       const result = await disconnect();
       await browser.storage.session.clear();
       await browser.storage.local.clear();
+      await stopWatching();
       return result;
     },
   });

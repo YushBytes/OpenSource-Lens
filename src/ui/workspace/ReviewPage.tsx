@@ -30,6 +30,7 @@ import {
   Unavailable,
 } from '../parts';
 import { PageHeading, repositoryOf } from '../PageDetails';
+import { WatchButton } from '../WatchButton';
 import { researchPath, reviewPath } from './address';
 import {
   Draft,
@@ -182,6 +183,14 @@ function Workbench({
             >
               Review on GitHub
             </LinkButton>
+            <WatchButton
+              target={{
+                kind: 'pull',
+                name: repository,
+                number: pull.number,
+                title: pull.title,
+              }}
+            />
             <LinkButton look="quiet" href={`#${researchPath(repository)}`}>
               Research the repository
             </LinkButton>

@@ -2,8 +2,10 @@ import { ChevronDown, type LucideIcon } from 'lucide-react';
 import {
   useId,
   useRef,
+  useState,
   type ComponentProps,
   type KeyboardEvent,
+  type ReactElement,
   type ReactNode,
 } from 'react';
 import type { LensError } from '@/lib/errors';
@@ -264,6 +266,30 @@ export function EmptyState({
       </div>
       {action && <div className="flex flex-wrap gap-2">{action}</div>}
     </div>
+  );
+}
+
+const LIST_STEP = 50;
+
+/** A list of rows. A long one grows on request, because hundreds of rows at once are slow to open. */
+export function RowList({ children }: { children: ReactElement[] }) {
+  const [count, setCount] = useState(LIST_STEP);
+  const hidden = children.length - count;
+  return (
+    <>
+      <ul className="divide-y divide-line">{children.slice(0, count)}</ul>
+      {hidden > 0 && (
+        <div className="border-t border-line p-4">
+          <Button
+            onClick={() => {
+              setCount(count + LIST_STEP);
+            }}
+          >
+            Show {Math.min(hidden, LIST_STEP)} more
+          </Button>
+        </div>
+      )}
+    </>
   );
 }
 

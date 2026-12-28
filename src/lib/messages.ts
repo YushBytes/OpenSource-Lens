@@ -1,4 +1,6 @@
 import * as v from 'valibot';
+import { WatchTarget } from './github/changes';
+import { WatchSettings, type Watching } from './watch';
 import { browser, type Browser } from 'wxt/browser';
 import { LensError, LensErrorSchema } from './errors';
 import type { RateLimit } from './github/client';
@@ -134,6 +136,26 @@ export const MessageSchema = v.variant('type', [
     profile: v.nullable(ProfileSchema),
   }),
   v.object({ type: v.literal('library.importGuest') }),
+  v.object({ type: v.literal('watch.get') }),
+  v.object({ type: v.literal('watch.add'), target: WatchTarget }),
+  v.object({ type: v.literal('watch.remove'), key: v.string() }),
+  v.object({
+    type: v.literal('watch.change'),
+    key: v.string(),
+    change: v.union([
+      v.object({ muted: v.boolean() }),
+      v.object({ renew: v.literal(true) }),
+    ]),
+  }),
+  v.object({ type: v.literal('watch.check') }),
+  v.object({
+    type: v.literal('watch.mark'),
+    ids: v.nullable(v.array(v.string())),
+    read: v.boolean(),
+  }),
+  v.object({ type: v.literal('watch.clearRead') }),
+  v.object({ type: v.literal('watch.settings'), settings: WatchSettings }),
+  v.object({ type: v.literal('watch.deleteAll') }),
   v.object({ type: v.literal('data.usage') }),
   v.object({ type: v.literal('data.clearCache') }),
   v.object({ type: v.literal('data.deleteAll') }),
@@ -175,6 +197,19 @@ export interface Replies {
   'library.markIssue': null;
   'library.setProfile': null;
   'library.importGuest': null;
+  'watch.get': Watching & {
+    nextCheck: number | null;
+    /** Whether the browser still allows messages. */
+    canNotify: boolean;
+  };
+  'watch.add': null;
+  'watch.remove': null;
+  'watch.change': null;
+  'watch.check': null;
+  'watch.mark': null;
+  'watch.clearRead': null;
+  'watch.settings': null;
+  'watch.deleteAll': null;
   'data.usage': { cachedResponses: number };
   'data.clearCache': null;
   'data.deleteAll': { revoked: boolean };

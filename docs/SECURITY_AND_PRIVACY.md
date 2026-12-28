@@ -2,14 +2,16 @@
 
 ## Current state
 
-| Permission             | Why it is needed                                                                      | Added in |
-| ---------------------- | ------------------------------------------------------------------------------------- | -------- |
-| `identity`             | Opens GitHub's sign-in window when the user chooses to connect                        | Phase 1  |
-| `storage`              | Keeps the theme, preferences, saved items, kept answers, session and cached responses | Phase 1  |
-| `sidePanel`            | Shows details beside the page                                                         | Phase 1  |
-| `https://github.com/*` | Reads the address of GitHub tabs to recognize the page. No code runs in them          | Phase 1  |
+| Permission                 | Why it is needed                                                                                                               | Added in |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| `identity`                 | Opens GitHub's sign-in window when the user chooses to connect                                                                 | Phase 1  |
+| `storage`                  | Keeps the theme, preferences, saved items, kept answers, session and cached responses                                          | Phase 1  |
+| `sidePanel`                | Shows details beside the page                                                                                                  | Phase 1  |
+| `alarms`                   | Wakes the extension to check watched items, only if someone chooses how often. It shows no warning at installation             | Phase 10 |
+| `notifications` (optional) | Shows a browser notification about watched items. Requested when someone turns it on, and given back when they delete watching | Phase 10 |
+| `https://github.com/*`     | Reads the address of GitHub tabs to recognize the page. No code runs in them                                                   | Phase 1  |
 
-Chrome describes the last one as "Read and change your data on github.com", because it has no narrower wording. A test fails if the built manifest gains any other access.
+Chrome describes the last one as "Read and change your data on github.com", because it has no narrower wording. Tests fail if the built manifest or the package gains any other access.
 
 | Destination                          | When                                                                                                             | What is sent                                                                                                 |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -19,23 +21,25 @@ Chrome describes the last one as "Read and change your data on github.com", beca
 | `api.github.com`                     | Guest looks for issues or opens one                                                                              | Search words, filters, the names of saved or recommended repositories searched, and the issue's address      |
 | `api.github.com`                     | Guest reviews a pull request                                                                                     | The repository's owner and name, the pull request's number and its newest commit                             |
 | `api.github.com`                     | Guest looks up someone's contributions                                                                           | The username, a date range and the names of repositories found                                               |
+| `api.github.com`                     | Guest watches something, checks by hand or chose automatic checks                                                | The names and numbers of watched items                                                                       |
 | `avatars.githubusercontent.com`      | An avatar is shown                                                                                               | The image request                                                                                            |
 | The sign-in service                  | Only after choosing to connect                                                                                   | The same requests, with a session token                                                                      |
 | The AI provider, through the service | Someone presses "Send" on a Plan, Review or Portfolio page, which names the provider, the model and every source | The public sources shown on the page. No token, address or preference, and the username only for a portfolio |
 
-| Stored data                                      | Where              | Kept until                                               |
-| ------------------------------------------------ | ------------------ | -------------------------------------------------------- |
-| Theme                                            | Browser, on disk   | Deleted in settings or the extension is removed          |
-| Up to 20 goals, with the username they are about | Browser, on disk   | Deleted by the user or the extension is removed          |
-| Up to 500 saved and 500 hidden issues            | Browser, on disk   | Deleted by the user or the extension is removed          |
-| Preferences and up to 500 saved repositories     | Browser, on disk   | Deleted by the user or the extension is removed          |
-| Up to 10 AI answers with their sources           | Browser, on disk   | Kept only on request, for 30 days or until deleted       |
-| Session token, GitHub login and ID               | Browser, in memory | Disconnect, expiry (8 hours at most) or browser restart  |
-| Cached public responses                          | Browser, in memory | 24 hours, 150 entries, account change or browser restart |
-| Rate limit status                                | Browser, in memory | Account change or browser restart                        |
-| Encrypted GitHub token, GitHub login and ID      | Service database   | Disconnect or expiry (8 hours at most)                   |
-| AI requests per account and day                  | Service database   | Removed after the day ends (UTC)                         |
-| Sign-in in progress                              | Service database   | Used once, or 10 minutes                                 |
+| Stored data                                                                    | Where              | Kept until                                                               |
+| ------------------------------------------------------------------------------ | ------------------ | ------------------------------------------------------------------------ |
+| Theme                                                                          | Browser, on disk   | Deleted in settings or the extension is removed                          |
+| Up to 20 goals, with the username they are about                               | Browser, on disk   | Deleted by the user or the extension is removed                          |
+| Up to 500 saved and 500 hidden issues                                          | Browser, on disk   | Deleted by the user or the extension is removed                          |
+| Preferences and up to 500 saved repositories                                   | Browser, on disk   | Deleted by the user or the extension is removed                          |
+| Up to 10 AI answers with their sources                                         | Browser, on disk   | Kept only on request, for 30 days or until deleted                       |
+| Up to 50 watched items, 200 changes found in them, and the settings for checks | Browser, on disk   | Items are checked for 90 days, changes are kept for 30, or until deleted |
+| Session token, GitHub login and ID                                             | Browser, in memory | Disconnect, expiry (8 hours at most) or browser restart                  |
+| Cached public responses                                                        | Browser, in memory | 24 hours, 150 entries, account change or browser restart                 |
+| Rate limit status                                                              | Browser, in memory | Account change or browser restart                                        |
+| Encrypted GitHub token, GitHub login and ID                                    | Service database   | Disconnect or expiry (8 hours at most)                                   |
+| AI requests per account and day                                                | Service database   | Removed after the day ends (UTC)                                         |
+| Sign-in in progress                                                            | Service database   | Used once, or 10 minutes                                                 |
 
 There is no telemetry. Service logs record the time, the endpoint's template, the status and the duration. They never include the page viewed, query strings, addresses, tokens or codes.
 
@@ -44,6 +48,8 @@ Cached responses exist only to show pages, but while they last they reveal which
 Preferences and saved repositories stay on the device and are not synchronized. Each GitHub account has its own collection, stored under its GitHub ID, and so does the guest. They stay after disconnecting so that they are there next time; "Delete all local data" removes them for every account. Someone else who uses the same browser profile could read them.
 
 Nothing about the GitHub account is used for recommendations by default. "Read my public repositories" in Preferences reads the languages and topics of the person's public repositories once, after they press it, and only fills in the form. It is kept only if they save.
+
+Watching is off until someone selects Watch, and nothing runs in the background until they choose how often. Automatic checks run at most every three hours, only for the current account and only while the browser is open. They stop when nothing is left to watch, and pause after a failure or near GitHub's request limit. Notifications are made by the browser on the device. There is no push service.
 
 ## Sign-in threats
 

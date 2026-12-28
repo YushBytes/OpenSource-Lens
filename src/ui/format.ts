@@ -82,7 +82,7 @@ export function explainError(error: Pick<LensError, 'code' | 'retryAt'>): {
       };
     case 'library_full':
       return {
-        title: 'Your collection is full',
+        title: 'This list is full',
         advice: 'Remove something you no longer need to make room.',
       };
     case 'not_found':

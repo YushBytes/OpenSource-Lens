@@ -52,6 +52,8 @@ e2e/             Browser tests, and a local stand-in for GitHub.
 
 **Portfolio.** `src/lib/portfolio.ts` turns the same loaded report into evidence, next steps, a Markdown text and the numbered lines that an AI may get. It sends no request of its own. Suggestions are rules over what is known: a kind of work that is not completely loaded leads to no claim that there is none. The text always ends with its sources and limits, and titles from GitHub are escaped.
 
+**Watching.** `src/lib/github/changes.ts` compares a watched item with what the last look remembered, and `src/lib/watch.ts` keeps the list, the changes and the schedule. An item costs one request per look, and up to 24 repositories share one search for new issues. The first look only remembers. A look and its changes are saved in one write, so a worker that is stopped neither loses nor repeats a change, and each change is named after its source on GitHub. A saved copy is never treated as news. The browser's timer exists only while someone wants automatic checks and has something to watch. Each check looks at what waited longest: up to 10 items as a guest and 40 with an account, leaving 20 requests for browsing.
+
 **Library.** Preferences, goals, saved repositories and saved or hidden issues are in `storage.local`, one entry per account. Only the service worker writes them, one change at a time, and every open surface listens for changes. A saved repository is identified by its GitHub ID, so a rename does not create a duplicate. It keeps the details GitHub gave when it was saved.
 
 ## Sign-in service
@@ -92,7 +94,7 @@ Off unless the service has a provider and its key. Features use the `Provider` i
 - **Optional.** The Plan page is useful without it, and guests lose nothing else.
 - **Limited.** One request at a time per account, daily limits per account and in total, and answers are reused for the rest of the browser session. A failed request counts too, because it may have cost something.
 - **Cancellable.** The service answers with blanks until the result is there, because browsers stop an extension's worker after 30 silent seconds. When the page closes, the connection ends and so does the provider's request.
-- **Measured.** `backend/evals/mentor.py` runs a fixed set of issues, including an injection attempt, against the configured provider.
+- **Measured.** `backend/evals/mentor.py` runs a fixed set of issues, changes and a contribution history, including injection attempts, against the configured provider.
 
 The Anthropic adapter lets Anthropic answer with a fallback model when the first one declines. The page shows the model that answered.
 
