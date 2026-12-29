@@ -2,9 +2,21 @@
 
 Versions are packaged but not published. See the [release guide](docs/release/RELEASE.md).
 
-## Unreleased
+## 0.8.0
 
-- Service: changing address within one IPv6 network no longer avoids the rate limits. The extension did not change.
+Fixes from a first real contribution, from finding an issue to the first local step.
+
+- Fixed: offers such as "Can I grab this?" and those with a curly apostrophe were missed. Quoted text and unrelated questions no longer count as offers.
+- An issue page keeps the assignee, offers and linked pull requests apart, quotes the sentence that reads like an offer, links the comment, and says when the conversation was read only in part.
+- Issue cards show known offers and pull requests, or offer **Check activity**. A failed check never looks like a free issue.
+- The active filters are stated in words, and **Only** narrows all of GitHub to your languages.
+- Fixed: a language chosen earlier kept filtering inside one repository, where no control showed it.
+- Issues that nobody has commented on now count as one more kind of match. See [why](docs/RECOMMENDATIONS.md#issues).
+- Plan starts with the first local steps in order, with a source for each command, and separates what the issue requires from open questions. AI comes last.
+- Service: it can list the file names of a public repository, which Plan uses to suggest where to look.
+- Service: changing address within one IPv6 network no longer avoids the rate limits.
+
+**Upgrading from 0.7.2:** rebuild the sign-in service. With an older one, Plan says for connected accounts that GitHub did not list the files. There is no database change and no new permission.
 
 ## 0.7.2
 

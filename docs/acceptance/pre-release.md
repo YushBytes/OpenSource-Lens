@@ -2,7 +2,7 @@
 
 2026-12-28. **Result: all three manual Chrome checks passed on 0.7.1. Production deployment, store submission and optional live AI evaluation remain open. Nothing is published, deployed or bought, and no paid AI request was made.**
 
-Version 0.7.2 changes only the toolbar icon and has [its own record](toolbar-icon-0.7.2.md). Everything below is about 0.7.1 unless it says otherwise.
+Version 0.7.2 changes only the toolbar icon and has [its own record](toolbar-icon-0.7.2.md). Version 0.8.0 repairs [the way to a first contribution](first-contribution-0.8.0.md). Everything below is about 0.7.1 unless it says otherwise.
 
 ## With the owner's connected account
 

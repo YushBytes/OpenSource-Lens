@@ -27,6 +27,16 @@ No account is needed. As a guest you get GitHub's limit of 60 requests an hour, 
 | Saved     | What did I keep or hide?                                                  | Seventh icon                                       |
 | Inbox     | What changed in the things I watch?                                       | The bell at the top                                |
 
+## Make a first contribution
+
+1. In **Issues**, choose a language, or select **Only** next to your language when all of GitHub is searched. The line above the results says which filters are active. An issue needs one of the labels, not all of them.
+2. On a promising issue, select **Check activity**. It looks for offers in the comments and for linked pull requests. Until then, the card says that this is not checked. An offer or a mention is a sign to look closer, not proof that the issue is taken.
+3. Open the issue and select **Plan the work**. **Start here** gives the first local steps in order: set up, run the tests, try an example, find the code. Each command links to the line it comes from. The extension never runs one, so read it first.
+4. Look at **What the issue asks for** and **Questions for the maintainer**. The first quotes the issue. The second lists what it leaves open.
+5. Ask on GitHub yourself. The extension never writes there.
+
+All of this works as a guest and without AI.
+
 ## Watch something
 
 Select **Watch** on a repository, an issue or a pull request. In the **Inbox**, select **Check now** to look for changes.

@@ -61,11 +61,39 @@ Issue matching follows the same rules, in `src/lib/match.ts` and `src/lib/github
 | Language     | Its project is mainly written in one of your languages                                     |
 | Interests    | One of your interests is a topic of the project, a label, or a whole word in the title     |
 | Contributing | A label asks for outside help, such as `good first issue`, `help wanted` or `up-for-grabs` |
-| Free         | It is open and nobody is assigned                                                          |
+| Free         | It is open and has no assignee on GitHub                                                   |
+| Quiet        | It is open and nobody has commented                                                        |
 | Activity     | It was updated in the past 30 days                                                         |
 
 The order is: most kinds of match, most interests matched, latest update, then issue ID. "Best match" compares the 50 most recently updated issues of each search and shows at most 3 per project, so that one busy project cannot fill the page. The page says how many were left out.
 
+**Why quiet counts.** Issues that match equally well are ordered by their latest update, and a comment is an update. Issues under discussion, which are often large or already claimed, therefore used to rise above specific ones that nobody had touched. On 2026-12-29 we read the conversations of 122 open issues labeled `good first issue` or `help wanted`:
+
+| Comments  | Issues | With a recognized offer or an open pull request |
+| --------- | ------ | ----------------------------------------------- |
+| 0         | 65     | 8                                               |
+| 1 to 2    | 36     | 29                                              |
+| 3 to 5    | 8      | 6                                               |
+| 6 or more | 13     | 11                                              |
+
+This is one small sample from one day. It supports looking at quiet issues first. It does not show that a quiet issue is small, wanted or free, and the page never says so.
+
 - **Difficulty** is shown only when a label states it. Otherwise it is "not stated"; it is never guessed.
-- **Free** is not a promise. Before you start, the issue page also shows linked pull requests and comments that read like an offer to do the work. That recognition is by phrase, in English, and quotes the comment.
+- **Labels** are any of: an issue needs one of the chosen labels, not all. The same holds for languages. The line above the results states every active filter in words. A language never applies inside one repository, because the whole repository is wanted there.
+- **Free** means only that GitHub shows no assignee. It is not a promise.
+
+### Who is on it
+
+Three kinds of evidence are kept apart, and none of them changes the order:
+
+| Evidence            | What it means                                                                                                                |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Assignee            | GitHub's own field. Many projects never use it.                                                                              |
+| Offer               | A comment reads like an offer to do the work. The matching sentence is quoted and linked. It is a signal, not an assignment. |
+| Linked pull request | A pull request mentions the issue. It may cover all of it, a part, or nothing.                                               |
+
+Offers are recognized by phrase, in English, in `src/lib/offer.ts`. Quoted text, code, questions about something else and guesses about other people do not count. The rules miss some offers, so the page asks people to read the conversation too.
+
+A list never loads conversations. A card shows what was read before, or says that nothing is checked yet and offers **Check activity**. "Nothing found" appears only next to how many events were read, and with a warning when the conversation was read in part, came from a saved copy, or changed since. A failed check says that it failed.
+
 - Hidden issues never appear. Someone else's comments, popularity and stars do not affect the order.
