@@ -14,6 +14,8 @@ Fixes from a first real contribution, from finding an issue to the first local s
 - Issues that nobody has commented on now count as one more kind of match. See [why](docs/RECOMMENDATIONS.md#issues).
 - Plan starts with the first local steps in order, with a source for each command, and separates what the issue requires from open questions. AI comes last.
 - Service: it can list the file names of a public repository, which Plan uses to suggest where to look.
+- Nothing mentions AI unless the connected service can offer it. Guests were told to connect for it, even where no AI is set up.
+- A package for an address that cannot be public is named as a rehearsal. Only the source decides what a package contains.
 - Service: changing address within one IPv6 network no longer avoids the rate limits.
 
 **Upgrading from 0.7.2:** rebuild the sign-in service. With an older one, Plan says for connected accounts that GitHub did not list the files. There is no database change and no new permission.

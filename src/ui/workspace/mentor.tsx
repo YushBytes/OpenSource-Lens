@@ -22,7 +22,6 @@ import {
   Button,
   ErrorNotice,
   FIELD,
-  LinkButton,
   Loading,
   Section,
   TextButton,
@@ -239,6 +238,10 @@ export function Mentor({
   }
 
   const shown = reply ?? kept?.reply ?? null;
+  // Offered only where an AI can answer. A guest, or a service without a provider, has nothing to
+  // ask, and connecting an account must not look like a way to get it.
+  if (!shown && !(mentor instanceof LensError) && mentor?.available !== true)
+    return null;
   return (
     <Section title="AI explanation">
       {rule && (
@@ -339,8 +342,6 @@ function Offer({
   onRetry: () => void;
 }) {
   const text = 'text-[13px] leading-relaxed text-pretty text-muted';
-  if (mentor === null)
-    return <Loading label="Checking whether AI is available" />;
   if (mentor instanceof LensError) {
     return (
       <>
@@ -354,27 +355,7 @@ function Offer({
       </>
     );
   }
-  if (mentor.available === 'guest') {
-    return (
-      <>
-        <p className={text}>
-          Connect GitHub to have an AI {WORDS[about].offer} from the text on
-          this page. Everything else here works without it.
-        </p>
-        <LinkButton className="mt-3" href="#/settings">
-          Connect GitHub
-        </LinkButton>
-      </>
-    );
-  }
-  if (!mentor.available) {
-    return (
-      <p className={text}>
-        The service you are connected to has no AI provider set up. Everything
-        else on this page works without one.
-      </p>
-    );
-  }
+  if (mentor?.available !== true) return null;
   const size = sources.reduce((sum, s) => sum + s.text.length, 0);
   return (
     <>

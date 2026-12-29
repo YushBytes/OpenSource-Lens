@@ -2,7 +2,7 @@
   "name": "opensource-lens",
   "version": "0.8.0",
   "private": true,
-  "description": "An intelligent open-source companion for discovering, understanding and contributing to GitHub projects.",
+  "description": "Find an open-source issue to work on, see who may already be on it, and get a first local step with its sources.",
   "license": "Apache-2.0",
   "author": "Ayush Rahul Bidwai (https://github.com/YushBytes)",
   "homepage": "https://github.com/YushBytes/OpenSource-Lens",

@@ -4,6 +4,8 @@
  *
  *   npm run package                                      to load by hand; talks to localhost
  *   WXT_API_URL=https://… npm run package -- --store     for the Chrome Web Store
+ *
+ * A store build for a name that cannot be public, such as lens.example, is called a rehearsal.
  */
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -33,6 +35,11 @@ if (STORE && !service.startsWith('https://')) {
   );
   process.exit(1);
 }
+// These names never exist on the public internet, so such a package can only be a rehearsal.
+const REHEARSAL =
+  /(?:^|\.)(?:example|test|invalid|localhost|local|internal|example\.(?:com|net|org))$|^[\d.]+$|^\[/.test(
+    new URL(service).hostname,
+  );
 // The store refuses a manifest with a key and gives the extension its own ID.
 if (STORE) process.env.LENS_STORE = '1';
 
@@ -147,14 +154,14 @@ if (problems.length > 0) {
 }
 
 const zip = makeZip(contents);
-const name = `opensource-lens-${String(version)}-${STORE ? 'store' : 'local'}.zip`;
+const name = `opensource-lens-${String(version)}-${STORE ? (REHEARSAL ? 'rehearsal' : 'store') : 'local'}.zip`;
 const sum = createHash('sha256').update(zip).digest('hex');
 await rm(path.join(RELEASE, name), { force: true });
 await mkdir(RELEASE, { recursive: true });
 await writeFile(path.join(RELEASE, name), zip);
 await writeFile(path.join(RELEASE, `${name}.sha256`), `${sum}  ${name}\n`);
 console.log(
-  `\n${name}: ${String(files.length)} files, ${String(size)} bytes, ${String(zip.length)} zipped\nsha256 ${sum}\nAll checks passed. Nothing was published.`,
+  `\n${name}: ${String(files.length)} files, ${String(size)} bytes, ${String(zip.length)} zipped\nsha256 ${sum}\nAll checks passed. Nothing was published.${STORE && REHEARSAL ? `\nREHEARSAL ONLY: ${service} is not a public address. Do not upload this file.` : ''}`,
 );
 
 /** The license of every package whose code is in the build, as its authors ask. */

@@ -6,9 +6,6 @@ const plan = (name = 'octo/demo') => `/plan?name=${name}&number=11`;
 test('plans an issue without an account or AI', async ({ open }) => {
   const page = await open('dashboard', DESKTOP, plan());
   await expect(page.getByRole('heading', { name: 'Title 11' })).toBeVisible();
-  await expect(
-    page.getByText('Connect GitHub to have an AI explain this issue'),
-  ).toBeVisible();
   const draft = page.getByRole('textbox', { name: 'Your plan' });
   await expect(draft).toHaveValue(/Read CONTRIBUTING\.md/);
   await page.getByText('3. CONTRIBUTING.md').click();
@@ -72,9 +69,9 @@ test('leads a guest to the first local steps, with sources and open questions', 
   await expect(questions).toContainText(
     'Which input should the plot be made from?',
   );
-  // Signing in is offered after everything that works without it.
-  const top = async (name: string) => (await part(name).boundingBox())?.y ?? 0;
-  expect(await top('AI explanation')).toBeGreaterThan(await top('Your plan'));
+  // A guest cannot use an AI, so nothing suggests that connecting would bring one.
+  await expect(part('Your plan')).toBeVisible();
+  await expect(page.getByText('AI explanation')).toBeHidden();
   await expectAccessible(page);
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.setViewportSize({ width: 360, height: 760 });

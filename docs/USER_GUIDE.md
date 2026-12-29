@@ -45,7 +45,7 @@ Nothing runs by itself. If you want that, choose a pace under **When to check**.
 
 ## AI
 
-AI is optional and off unless the service you connect to has a provider. Plan, Review and Portfolio then show a **Send** button with the provider's name and exactly what is sent. Nothing is sent before you press it. Answers cite the lines they used. A citation shows where a statement comes from, not that it is right, so check it.
+AI is optional and off unless the service you connect to has a provider. Without one, no page mentions it and nothing is missing. With one, Plan, Review and Portfolio show a **Send** button with the provider's name and exactly what is sent. Nothing is sent before you press it. Answers cite the lines they used. A citation shows where a statement comes from, not that it is right, so check it.
 
 ## Your data
 
