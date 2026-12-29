@@ -4,9 +4,11 @@ import { EMPTY_PROFILE } from '../library';
 import { makeIssue, makeRepository } from '../testing';
 import type { GitHubClient } from './client';
 import {
+  activityGap,
   fromIssueParams,
   issueQuery,
   loadIssue,
+  loadIssueActivity,
   NO_ISSUE_FILTERS,
   searchIssues,
   startingFilters,
@@ -17,7 +19,8 @@ import {
 
 const NOW = Date.parse('2026-12-28T00:00:00Z');
 const get = vi.fn();
-const client = { get } as unknown as GitHubClient;
+const peek = vi.fn();
+const client = { get, peek } as unknown as GitHubClient;
 const options = {
   signal: new AbortController().signal,
   force: false,
@@ -33,6 +36,7 @@ const found = (items: unknown[], total = items.length) => ({
 
 beforeEach(() => {
   get.mockReset();
+  peek.mockReset().mockResolvedValue(null);
 });
 
 const full: IssueFilters = {
@@ -51,8 +55,23 @@ const full: IssueFilters = {
 
 it('builds the query that GitHub documents', () => {
   expect(issueQuery(full, ['octo/demo', 'octo/two'], NOW)).toBe(
-    'crash is:issue is:closed is:public archived:false repo:octo/demo repo:octo/two language:Rust language:"Jupyter Notebook" label:"good first issue","E-easy" no:assignee created:>=2025-12-28 updated:>=2026-12-21',
+    'crash is:issue is:closed is:public archived:false repo:octo/demo repo:octo/two label:"good first issue","E-easy" no:assignee created:>=2025-12-28 updated:>=2026-12-21',
   );
+});
+
+it('searches by language everywhere except in one repository, and keeps the choice', () => {
+  // A language chosen before would otherwise go on filtering, where no control shows it.
+  const everywhere = { ...full, scope: 'all' as const };
+  expect(issueQuery(everywhere, [], NOW)).toContain(
+    'language:Rust language:"Jupyter Notebook"',
+  );
+  expect(fromIssueParams(toIssueParams(full)).languages).toEqual(
+    full.languages,
+  );
+  // Widening from one repository adds nothing by itself.
+  expect(
+    issueQuery({ ...everywhere, languages: [], text: '' }, [], NOW),
+  ).not.toContain('language:');
 });
 
 it('keeps filters in the address and ignores what is not valid', () => {
@@ -144,23 +163,30 @@ const comment = (login: string, body: string, association = 'NONE') => ({
   user: { login },
   body,
 });
-const mention = (kind: 'pull' | 'issues', merged_at: string | null = null) => ({
+const summarize = (events: Parameters<typeof summarizeHistory>[0]['events']) =>
+  summarizeHistory({ events, read: 'all', fetchedAt: 5, stale: false });
+const mention = (
+  kind: 'pull' | 'issues',
+  merged_at: string | null = null,
+  state: 'open' | 'closed' = 'open',
+  number = 5,
+) => ({
   event: 'cross-referenced',
   source: {
     issue: {
       title: 'Fix it',
-      html_url: `https://github.com/octo/repo-1/${kind}/5`,
-      state: 'open' as const,
+      html_url: `https://github.com/octo/repo-1/${kind}/${String(number)}`,
+      state,
       ...(kind === 'pull' && { pull_request: { merged_at } }),
     },
   },
 });
 
 it('tells pull requests, offers and team comments apart', () => {
-  const history = summarizeHistory([
+  const history = summarize([
     { event: 'labeled' },
     comment('ann', 'Can I work on this?'),
-    comment('boss', 'Can I work with you on it?', 'MEMBER'),
+    comment('boss', 'Can you send a pull request?', 'MEMBER'),
     comment('bob', 'It works for me'),
     mention('issues'),
     mention('pull'),
@@ -185,7 +211,83 @@ it.each([
   ['Does this work on Linux?', false],
   ['I would like to see this', false],
 ])('reads "%s" as an offer: %s', (body, offers) => {
-  expect(summarizeHistory([comment('x', body)]).offer !== null).toBe(offers);
+  expect(summarize([comment('x', body)]).offer !== null).toBe(offers);
+});
+
+it('counts people, puts open pull requests first and reads offers from the team too', () => {
+  // sgl-project/sglang, issues 18427 and 19612: nobody assigned, yet work is under way.
+  const history = summarize([
+    comment('ann', "Hi, I'm willing to take this task."),
+    mention('pull', null, 'closed', 1),
+    comment('ann', 'can I take it?'),
+    mention('pull', null, 'open', 2),
+    comment('boss', '> Hey, can I work on this?\n\njust do it.', 'MEMBER'),
+  ]);
+  expect(history.pulls.map((p) => p.state)).toEqual(['open', 'closed']);
+  expect(history).toMatchObject({
+    offered: 1,
+    offer: { login: 'ann', text: 'can I take it?' },
+  });
+  expect(
+    summarize([comment('boss', "I'll take this one.", 'MEMBER')]).offer?.login,
+  ).toBe('boss');
+});
+
+describe('activity', () => {
+  const target = { owner: 'octo', repo: 'repo-1', number: 1 };
+  const page = (part = {}) => ({
+    data: [comment('ann', 'Can I grab this?')],
+    fetchedAt: Date.parse('2026-12-02T00:00:00Z'),
+    stale: null,
+    nextPage: null,
+    lastPage: null,
+    ...part,
+  });
+  const issue = { updated_at: '2026-12-01T00:00:00Z' };
+
+  it('is without gaps only when everything was read, now', async () => {
+    get.mockResolvedValue(page());
+    const all = await loadIssueActivity(client, target, options);
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(all.offer?.login).toBe('ann');
+    expect(activityGap(all, issue)).toBeNull();
+    expect(activityGap(all, { updated_at: '2026-12-03T00:00:00Z' })).toMatch(
+      /changed after/,
+    );
+    expect(activityGap({ ...all, stale: true }, issue)).toMatch(/saved copy/);
+    expect(activityGap({ ...all, read: 'ends' }, issue)).toMatch(/first and/);
+  });
+
+  it('keeps what it read when the latest page fails, and says so', async () => {
+    get.mockImplementation((path: string) =>
+      path.endsWith('page=1')
+        ? Promise.resolve(page({ lastPage: 3 }))
+        : Promise.reject(new LensError('rate_limited')),
+    );
+    const activity = await loadIssueActivity(client, target, options);
+    expect(activity).toMatchObject({ read: 'start', offered: 1 });
+    expect(activityGap(activity, issue)).toMatch(/not the latest/);
+  });
+
+  it('fails as a whole when nothing was read', async () => {
+    get.mockRejectedValue(new LensError('rate_limited'));
+    await expect(
+      loadIssueActivity(client, target, options),
+    ).rejects.toMatchObject({ code: 'rate_limited' });
+  });
+
+  it('shows saved evidence in a list without asking GitHub', async () => {
+    get.mockResolvedValue(found([makeIssue(1), makeIssue(2)]));
+    peek.mockImplementation((path: string) =>
+      Promise.resolve(path.includes('/issues/1/') ? page() : null),
+    );
+    const { items } = await searchIssues(client, NO_ISSUE_FILTERS, options);
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(items.map((i) => i.activity?.offer?.login ?? null)).toEqual([
+      'ann',
+      null,
+    ]);
+  });
 });
 
 describe('loadIssue', () => {
@@ -207,7 +309,7 @@ describe('loadIssue', () => {
     expect(brief).toMatchObject({
       repository: null,
       guide: 'unavailable',
-      history: { complete: false },
+      history: { read: 'ends' },
     });
     const paths = get.mock.calls.map(([path]) => path as string);
     expect(paths.filter((p) => p.includes('timeline'))).toEqual([

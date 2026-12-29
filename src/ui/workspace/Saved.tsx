@@ -12,6 +12,7 @@ import {
   Select,
   Tabs,
 } from '../parts';
+import { IssueActivityLine } from './IssueActivity';
 import { IssueItem } from './IssuesPage';
 import { NothingSaved, RepositoryItem, SavedElsewhere } from '../Repositories';
 
@@ -94,6 +95,11 @@ function SavedIssues() {
                   {mark === 'saved' ? 'Saved' : 'Hidden'}{' '}
                   <Ago time={markedAt} />. Its status may have changed since.
                 </p>
+                <IssueActivityLine
+                  issue={issue}
+                  repository={repository}
+                  known={null}
+                />
               </IssueItem>
             </li>
           ))}

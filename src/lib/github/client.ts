@@ -128,6 +128,18 @@ export class GitHubClient {
     );
   }
 
+  /** The saved copy of any age, or `null`. Never asks GitHub. */
+  async peek<S extends v.GenericSchema>(
+    path: string,
+    schema: S,
+  ): Promise<Fetched<v.InferOutput<S>> | null> {
+    const cached = await readCache(this.access.account, path);
+    const saved = cached && v.safeParse(schema, cached.body);
+    return cached && saved?.success
+      ? { ...cached, data: saved.output, stale: null }
+      : null;
+  }
+
   private async load<S extends v.GenericSchema>(
     path: string,
     schema: S,

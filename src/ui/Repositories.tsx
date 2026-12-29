@@ -77,6 +77,7 @@ export const SIGNAL_COLORS: Record<SignalKind | IssueSignalKind, string> = {
   opportunity: 'bg-amber',
   activity: 'bg-azure',
   free: 'bg-ink',
+  quiet: 'bg-rose',
 };
 
 /** One segment for each kind of thing the person asked for, filled when there is proof of it. */

@@ -139,6 +139,20 @@ export const IssueResults = v.object({
   items: v.array(IssueSummary),
 });
 
+const NOT_READ =
+  /(?:^|\/)(?:node_modules|vendor|third_party|dist|\.git\w*)\/|\.(?:png|jpe?g|gif|svg|ico|webp|pdf|lock|map|snap|csv|woff2?|ttf|mp4|zip|bin)$/i;
+/** The names of a repository's files, without those nobody edits by hand. */
+export const Tree = v.pipe(
+  v.object({
+    tree: v.array(v.object({ path: v.string(), type: v.string() })),
+    truncated: v.boolean(),
+  }),
+  v.transform(({ tree, truncated }) => ({
+    tree: tree.filter((f) => f.type === 'blob' && !NOT_READ.test(f.path)),
+    truncated,
+  })),
+);
+
 /** Issues and pull requests of one person. */
 export const ActivityResults = v.object({
   total_count: Count,

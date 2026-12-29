@@ -10,7 +10,11 @@ import {
 } from '@/lib/github/client';
 import { loadActivity } from '@/lib/github/activity';
 import { recommend, search, suggestProfile } from '@/lib/github/discover';
-import { loadIssue, searchIssues } from '@/lib/github/issues';
+import {
+  loadIssue,
+  loadIssueActivity,
+  searchIssues,
+} from '@/lib/github/issues';
 import { digestOf, loadPlan } from '@/lib/github/plan';
 import { loadReview } from '@/lib/github/review';
 import { loadPage } from '@/lib/github/load';
@@ -243,6 +247,10 @@ export default defineBackground(() => {
     'issue.load': (issue, signal) =>
       withGitHub(signal, (client, signal) =>
         loadIssue(client, issue, { signal, force: issue.force }),
+      ),
+    'issue.activity': (issue, signal) =>
+      withGitHub(signal, (client, signal) =>
+        loadIssueActivity(client, issue, { signal, force: issue.force }),
       ),
     'plan.load': (issue, signal) =>
       withGitHub(signal, (client, signal) =>

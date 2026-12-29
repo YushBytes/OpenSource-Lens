@@ -18,6 +18,74 @@ test('plans an issue without an account or AI', async ({ open }) => {
   await expectAccessible(page);
 });
 
+test('leads a guest to the first local steps, with sources and open questions', async ({
+  open,
+}) => {
+  const page = await open(
+    'dashboard',
+    DESKTOP,
+    '/plan?name=octo/grain&number=2',
+  );
+  const part = (name: string) =>
+    page.locator('section', {
+      has: page.getByRole('heading', { name, exact: true, level: 2 }),
+    });
+  const start = part('Start here');
+  await expect(start.getByRole('heading', { level: 3 })).toHaveText([
+    'See who is on it',
+    'Set up the project',
+    'Run the tests before you change anything',
+    'Try a small example',
+    'Find the code and its tests',
+  ]);
+  await expect(start).toContainText('1 person may have offered');
+  await expect(start.locator('code')).toHaveText([
+    'git clone https://github.com/octo/grain.git',
+    'cd grain',
+    'pip install -e .',
+    'python -m pytest',
+    'python -m unittest discover -s tests',
+    'grain-size stats --phi5 0.8 --phi50 2.0 --phi95 3.4',
+  ]);
+  await expect(
+    start.getByRole('link', { name: 'README.md, line 18' }),
+  ).toHaveAttribute(
+    'href',
+    'https://github.com/octo/grain/blob/main/README.md?plain=1#L18',
+  );
+  await expect(
+    start.getByRole('link', { name: 'src/grain/cli.py' }),
+  ).toBeVisible();
+  await expect(
+    start.getByRole('link', { name: 'tests/test_core.py' }),
+  ).toBeVisible();
+
+  const request = part('What the issue asks for');
+  await expect(request).toContainText('Acceptance criteria, as written');
+  await expect(request).toContainText('no new required dependency');
+  await request.getByRole('button', { name: 'line 3' }).first().click();
+  await expect(page.locator('mark').first()).toContainText('Acceptance:');
+  await expect(page.locator('mark').first()).toBeInViewport();
+
+  const questions = part('Questions for the maintainer');
+  await expect(questions).toContainText('Should the curve connect');
+  await expect(questions).toContainText(
+    'Which input should the plot be made from?',
+  );
+  // Signing in is offered after everything that works without it.
+  const top = async (name: string) => (await part(name).boundingBox())?.y ?? 0;
+  expect(await top('AI explanation')).toBeGreaterThan(await top('Your plan'));
+  await expectAccessible(page);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.setViewportSize({ width: 360, height: 760 });
+  await expectAccessible(page);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+});
+
 test('asks before sending, checks the answer and keeps it only on request', async ({
   context,
   open,
@@ -26,6 +94,10 @@ test('asks before sending, checks the answer and keeps it only on request', asyn
   await signIn(context, options, 'Authorize as planner');
   await expect(options.getByText('Connected as planner')).toBeVisible();
   const page = await open('dashboard', DESKTOP, plan());
+  // The sign-in service passes the list of files on, too.
+  await expect(
+    page.getByRole('link', { name: 'src/run.test.ts' }),
+  ).toBeVisible();
   const ai = page.locator('section', {
     has: page.getByRole('heading', { name: 'AI explanation' }),
   });

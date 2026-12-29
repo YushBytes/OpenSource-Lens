@@ -1,8 +1,16 @@
 import { readMarkdown } from '../markdown';
+import {
+  readRequest,
+  relatedFiles,
+  openQuestions,
+  type IssueRequest,
+  type Question,
+  type RelatedFiles,
+} from '../starting';
 import type { GitHubClient } from './client';
 import { loadGuide, loadIssue, readTimeline, type IssueBrief } from './issues';
 import { part, textOf } from './research';
-import { File } from './schemas';
+import { File, Tree } from './schemas';
 
 /** Consecutive lines of one public document: what a person or an AI can check a statement against. */
 export interface Source {
@@ -14,9 +22,10 @@ export interface Source {
   start: number;
   text: string;
 }
+export type CommandKind = 'setup' | 'check' | 'example';
 export interface FoundCommand {
   text: string;
-  kind: 'setup' | 'check';
+  kind: CommandKind;
   title: string;
   url: string;
   line: number;
@@ -27,7 +36,12 @@ export interface Plan {
   /** What was left out or could not be read, in words. */
   omitted: string[];
   commands: FoundCommand[];
+  /** Files the issue names that exist. */
   files: { path: string; url: string }[];
+  /** Files whose names fit the issue, or `null` when GitHub did not list the files. */
+  related: (RelatedFiles & { url: string; truncated: boolean }) | null;
+  request: IssueRequest;
+  questions: Question[];
   /** Changes when the sources do, so that nothing is sent that was not shown first. */
   digest: string;
 }
@@ -57,10 +71,13 @@ export async function loadPlan(
   // The brief has just read these, so they come from the cache.
   const again = { ...options, force: false, freshMs: SLOW_MS };
   const paths = namedFiles(issue.body ?? '', `${target.owner}/${target.repo}`);
-  const [timeline, guide, readme, ...files] = await Promise.all([
-    readTimeline(client, `${base}/issues/${String(target.number)}`, again),
+  const [timeline, guide, readme, tree, ...files] = await Promise.all([
+    part(
+      readTimeline(client, `${base}/issues/${String(target.number)}`, again),
+    ),
     readGuide(client, base, brief.guide, again),
     part(client.get(`${base}/readme`, File, again)),
+    part(client.get(`${base}/git/trees/HEAD?recursive=1`, Tree, again)),
     ...paths
       .slice(0, MAX_FILES)
       .map(({ path }) =>
@@ -175,10 +192,29 @@ export async function loadPlan(
     sources.filter((s) => s.text.trim()),
     omitted,
   );
+  const request = readRequest(issue.body ?? '');
+  const branch = brief.repository?.default_branch ?? 'HEAD';
   return {
     brief,
+    request,
+    questions: openQuestions(
+      issue,
+      request,
+      typeof timeline === 'string' ? [] : timeline.events,
+    ),
+    related:
+      typeof tree === 'string'
+        ? null
+        : {
+            ...relatedFiles(
+              tree.data.tree.map((f) => f.path),
+              `${issue.title}\n${issue.body ?? ''}`,
+            ),
+            truncated: tree.data.truncated,
+            url: `https://github.com/${target.owner}/${target.repo}/blob/${encodeURIComponent(branch)}/`,
+          },
     ...fitted,
-    commands: (['setup', 'check'] as const).flatMap((kind) =>
+    commands: (['setup', 'check', 'example'] as const).flatMap((kind) =>
       unique(
         commands.filter((c) => c.kind === kind),
         (c) => c.text,
@@ -343,37 +379,80 @@ const COMMAND = new RegExp(
 const CHECK =
   /[ :](?:tests?|check|lint|clippy|fmt|format|typecheck|spec|verify|vet)\b|\b(?:pytest|tox|nox|pre-commit run)\b/i;
 const SETUP = /^git clone|\binstall\b/;
+/** Getting ready to run something, which is not yet running it. */
+const PREPARE =
+  /\b(?:install|ci|sync|venv|build|compile|clone|add|init|bootstrap|setup|configure|pull|create|update|generate)\b/;
 
-/** Commands that a document shows in code blocks, or in the middle of its text. */
+/** Where documents show how the finished program is used. */
+const USAGE =
+  /\b(?:usage|examples?|quick ?start|getting started|try it|demo|command[- ]line|cli|running)\b/i;
+/** A program of the project's own, in a block marked as shell. Nothing that chains or redirects. */
+const PROGRAM = /^(?:\$ |> )?([a-z][\w.-]{1,40} [^\n|;&`<>$]{1,300})$/;
+const NOT_PROGRAMS =
+  /^(?:cd|curl|wget|sudo|su|rm|mv|cp|mkdir|echo|export|cat|source|sh|bash|zsh|chmod|chown|kill|ssh|scp|brew|apt|apt-get|dnf|yum|pacman|choco|winget|scoop|git|gh|gem|set|unset|ls)\b/;
+
+/**
+ * Commands that a document shows in code blocks, or in the middle of its text. They are only ever
+ * shown, with their source. Nothing here runs one.
+ */
 export function findCommands(
   text: string,
-): { text: string; kind: 'setup' | 'check'; line: number }[] {
-  const read = (raw: string, line: number) => {
+): { text: string; kind: CommandKind; line: number }[] {
+  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+  const read = (raw: string, line: number, usage = false, shell = false) => {
     // A remark after the command is not part of it.
-    const command = COMMAND.exec(raw.trim())?.[1]?.replace(/\s+#\s.*$/, '');
-    // What follows `--` belongs to the program that is run, not to the tool.
-    const own = command?.split(' -- ')[0] ?? '';
-    return command
-      ? [
-          {
-            text: command,
-            kind:
-              CHECK.test(own) && !SETUP.test(own)
-                ? ('check' as const)
-                : ('setup' as const),
-            line,
-          },
-        ]
+    const bare = raw.trim().replace(/\s+#\s.*$/, '');
+    const command = COMMAND.exec(bare)?.[1];
+    if (command) {
+      // What follows `--` belongs to the program that is run, not to the tool.
+      const own = command.split(' -- ')[0] ?? '';
+      const kind: CommandKind =
+        CHECK.test(own) && !SETUP.test(own)
+          ? 'check'
+          : usage && !PREPARE.test(own)
+            ? 'example'
+            : 'setup';
+      return [{ text: command, kind, line }];
+    }
+    const program = usage && shell ? PROGRAM.exec(bare)?.[1] : undefined;
+    return program && !NOT_PROGRAMS.test(program)
+      ? [{ text: program, kind: 'example' as const, line }]
       : [];
   };
-  const blocks = readMarkdown(text).filter((block) => block.kind === 'code');
-  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+
+  const found: ReturnType<typeof findCommands> = [];
+  let headings: { level: number; text: string }[] = [];
+  for (const block of readMarkdown(text)) {
+    if (block.kind === 'heading') {
+      headings = [...headings.filter((h) => h.level < block.level), block];
+    }
+    if (block.kind !== 'code') continue;
+    // The title of a document covers all of it, so it says nothing about one block.
+    const usage = headings.some((h) => h.level > 1 && USAGE.test(h.text));
+    const shell = /^\s*[`~]{3,}\s*(?:sh|bash|shell|zsh|console)\b/i.test(
+      lines[block.line - 2] ?? '',
+    );
+    let cloned = false;
+    let start = 0;
+    let joined = '';
+    block.text.split('\n').forEach((raw, index) => {
+      if (!joined) start = block.line + index;
+      // A backslash at the end carries a command on to the next line.
+      const more = /^(.*?)\s*\\$/.exec(raw);
+      joined = `${joined}${(more?.[1] ?? raw).trim()} `;
+      if (more) return;
+      const command = joined.trim();
+      joined = '';
+      const into = /^(?:\$ )?(cd [\w./-]+)$/.exec(command)?.[1];
+      if (cloned && into)
+        found.push({ text: into, kind: 'setup', line: start });
+      const next = read(command, start, usage, shell);
+      cloned = next[0]?.text.startsWith('git clone') ?? false;
+      found.push(...next);
+    });
+  }
   return [
-    ...blocks.flatMap((block) =>
-      block.text
-        .split('\n')
-        .flatMap((raw, index) => read(raw, block.line + index)),
-    ),
+    ...found,
     ...lines.flatMap((raw, index) =>
       [...raw.matchAll(/(?<!`)`([^`]{3,200})`(?!`)/g)].flatMap(([, code]) =>
         read(code ?? '', index + 1),

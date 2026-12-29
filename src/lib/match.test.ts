@@ -35,12 +35,12 @@ it('counts only what GitHub’s data proves', () => {
         updated_at: '2026-11-20T00:00:00Z',
       }),
     ),
-  ).toEqual(['opportunity', 'free', 'activity']);
+  ).toEqual(['opportunity', 'free', 'quiet', 'activity']);
   expect(
     kinds(
       candidate(
         1,
-        { assignees: [{ login: 'a' }] },
+        { assignees: [{ login: 'a' }], comments: 1 },
         { details: makeRepository(1, { language: 'Rust', topics: ['cli'] }) },
       ),
     ),
@@ -52,7 +52,7 @@ it('counts only what GitHub’s data proves', () => {
   expect(kinds(candidate(1, {}, { languages: ['Rust', 'Go'] }))).not.toContain(
     'language',
   );
-  expect(kinds(candidate(1, { state: 'closed' }))).not.toContain('free');
+  expect(kinds(candidate(1, { state: 'closed' }))).toEqual([]);
 });
 
 it('finds interests as whole words of the title or labels', () => {
@@ -79,6 +79,22 @@ it('ranks by kinds of match, then interests, then latest update, then ID', () =>
   expect(order([...candidates].reverse())).toEqual([2, 1, 3, 4]);
 });
 
+it('puts an issue nobody has commented on before a discussed one', () => {
+  // A comment also counts as an update, so the latest update alone favors issues in discussion.
+  const labels = ['good first issue'];
+  const discussed = candidate(1, {
+    title: 'A large feature',
+    labels,
+    comments: 11,
+    updated_at: '2026-11-30T00:00:00Z',
+  });
+  const quiet = candidate(2, { labels, updated_at: '2026-11-20T00:00:00Z' });
+  const [first, second] = rankIssues([discussed, quiet], null, NOW);
+  expect(first?.issue.id).toBe(2);
+  expect(first?.signals.map((s) => s.reason)).toContain('No comments yet');
+  expect(second?.signals.map((s) => s.kind)).not.toContain('quiet');
+});
+
 it('reads difficulty and requests for help only from labels', () => {
   expect(
     helpLabels(['bug', 'E-help-wanted', 'Good First Issue :tada:']),
@@ -90,6 +106,11 @@ it('reads difficulty and requests for help only from labels', () => {
 });
 
 it('does not ask for what was never chosen', () => {
-  expect(askedOfIssues(null)).toEqual(['opportunity', 'free', 'activity']);
-  expect(askedOfIssues(profile)).toHaveLength(5);
+  expect(askedOfIssues(null)).toEqual([
+    'opportunity',
+    'free',
+    'quiet',
+    'activity',
+  ]);
+  expect(askedOfIssues(profile)).toHaveLength(6);
 });

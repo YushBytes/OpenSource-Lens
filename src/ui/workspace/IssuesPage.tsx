@@ -18,6 +18,7 @@ import {
   SCOPES,
   startingFilters,
   toIssueParams,
+  usedLanguages,
   type IssueFilters,
   type IssuePage as Page,
   type IssueSort,
@@ -49,6 +50,7 @@ import {
 } from '../parts';
 import { Evidence, Meta } from '../Repositories';
 import { issuePath } from './address';
+import { IssueActivityLine } from './IssueActivity';
 import { parseRepository } from './ResearchPage';
 import { SearchBox } from './SearchBox';
 import { parseLanguage } from './SearchPage';
@@ -213,7 +215,7 @@ function FilterPanel({
       />
       {filters.scope !== 'repo' && (
         <ChipInput
-          label="Languages"
+          label="Languages, any of"
           values={filters.languages}
           onChange={(languages) => {
             onChange({ languages });
@@ -231,7 +233,7 @@ function FilterPanel({
             onChange({ unassigned });
           }}
         >
-          Nobody assigned
+          No assignee
         </ChipOption>
         <ChipOption
           checked={filters.state === 'closed'}
@@ -382,7 +384,9 @@ function Results({
               page={shown}
               listed={items.length}
               filters={filters}
+              profile={profile}
               waiting={waiting}
+              onChange={onChange}
             />
             {items.length === 0 ? (
               <EmptyState title="No issue to show">
@@ -391,13 +395,18 @@ function Results({
               </EmptyState>
             ) : (
               <ul className="divide-y divide-line border-t border-line">
-                {items.map(({ issue, repository, signals }) => (
+                {items.map(({ issue, repository, signals, activity }) => (
                   <li key={issue.id}>
                     <IssueItem issue={issue} repository={repository}>
                       <Evidence
                         asked={asked}
                         signals={signals}
                         label="Why this matches"
+                      />
+                      <IssueActivityLine
+                        issue={issue}
+                        repository={repository}
+                        known={activity}
                       />
                     </IssueItem>
                   </li>
@@ -446,18 +455,47 @@ function Results({
   );
 }
 
+const anyOf = (items: string[]) =>
+  new Intl.ListFormat('en', { type: 'disjunction' }).format(items);
+
+/** Every filter in words, because the panel that sets them is closed on narrow screens. */
+function describe(filters: IssueFilters): string {
+  const { scope, labels, created, updated } = filters;
+  const languages = usedLanguages(filters);
+  return [
+    `${filters.state} issues`,
+    scope === 'repo' ? `in ${filters.repo ?? 'one repository'}` : SCOPES[scope],
+    filters.text.trim() && `with “${filters.text.trim()}”`,
+    labels.length > 0
+      ? `labeled ${anyOf(labels.map((l) => `“${l}”`))}`
+      : 'any label',
+    scope !== 'repo' &&
+      (languages.length > 0 ? `mainly in ${anyOf(languages)}` : 'any language'),
+    filters.unassigned ? 'no assignee' : 'assigned or not',
+    updated && `updated: ${ACTIVITY[updated].name.toLowerCase()}`,
+    created && `opened: ${ACTIVITY[created].name.toLowerCase()}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 /** What was searched, how it is ordered and what was left out. */
 function Summary({
   page,
   listed,
   filters,
+  profile,
   waiting,
+  onChange,
 }: {
   page: Page;
   listed: number;
   filters: IssueFilters;
+  profile: Profile | null;
   waiting: boolean;
+  onChange: (part: Partial<IssueFilters>) => void;
 }) {
+  const mine = profile?.languages.slice(0, 5) ?? [];
   const notes = [
     filters.sort === 'match' &&
       'Ordered by how many kinds of match they have, then by latest update.',
@@ -472,7 +510,7 @@ function Summary({
     <div className="px-4 py-3.5">
       <p role="status" className="text-sm">
         {waiting ? (
-          'Searching GitHub'
+          'Searching GitHub. Until it answers, the list below is from the filters before.'
         ) : (
           <>
             <span className="font-semibold tabular-nums">
@@ -487,6 +525,20 @@ function Summary({
               ` in ${page.searched === 1 ? '1 repository' : `${formatCount(page.searched)} repositories`}`}
           </>
         )}
+      </p>
+      <p className="mt-1 text-[13px] leading-relaxed text-pretty wrap-anywhere">
+        <span className="text-muted">Filters:</span> {describe(filters)}.{' '}
+        {filters.scope === 'all' &&
+          filters.languages.length === 0 &&
+          mine.length > 0 && (
+            <TextButton
+              onClick={() => {
+                onChange({ languages: mine });
+              }}
+            >
+              Only {anyOf(mine)}
+            </TextButton>
+          )}
       </p>
       {notes.length > 0 && (
         <p className="mt-1 text-xs leading-relaxed text-pretty text-muted">

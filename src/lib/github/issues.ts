@@ -8,8 +8,9 @@ import {
 } from '../match';
 import { requirements, readMarkdown, type Requirement } from '../markdown';
 import type { Profile } from '../library';
+import { findOffer } from '../offer';
 import { Name } from '../page';
-import type { GitHubClient } from './client';
+import type { Fetched, GitHubClient } from './client';
 import { locate, part, textOf, type Document, type Part } from './research';
 import {
   Community,
@@ -113,6 +114,10 @@ export const startingFilters = (profile: Profile | null): IssueFilters => ({
   updated: profile ? null : 'month',
 });
 
+/** One repository is searched whole. Its languages are kept for when the search widens again. */
+export const usedLanguages = ({ scope, languages }: IssueFilters) =>
+  scope === 'repo' ? [] : languages;
+
 /** Private repositories are always excluded, whatever a token allows. */
 export function issueQuery(
   filters: IssueFilters,
@@ -125,7 +130,7 @@ export function issueQuery(
     filters.text.trim().replace(/\s+/g, ' '),
     `is:issue is:${filters.state} is:public archived:false`,
     ...repositories.map((name) => `repo:${name}`),
-    ...filters.languages.map((name) => `language:${quote(name)}`),
+    ...usedLanguages(filters).map((name) => `language:${quote(name)}`),
     labels.length > 0 && `label:${labels.map((l) => `"${l}"`).join(',')}`,
     filters.unassigned && 'no:assignee',
     created && `created:>=${daysAgo(ACTIVITY[created].days, now)}`,
@@ -178,7 +183,8 @@ export function fromIssueParams(params: URLSearchParams): IssueFilters {
 }
 
 export interface IssuePage {
-  items: IssueMatch[];
+  /** `activity` is what an earlier look at the conversation found, if there was one. */
+  items: (IssueMatch & { activity: IssueActivity | null })[];
   /** Every match on GitHub, before anything below is left out. */
   total: number;
   ignored: number;
@@ -251,7 +257,7 @@ export async function searchIssues(
       issue,
       repository: name,
       details: byName.get(name.toLowerCase()) ?? null,
-      languages: filters.languages,
+      languages: usedLanguages(filters),
     });
   }
   const all = [...candidates.values()];
@@ -277,7 +283,16 @@ export async function searchIssues(
         });
   const total = found.reduce((sum, f) => sum + f.data.total_count, 0);
   return {
-    items,
+    items: await Promise.all(
+      items.map(async (item) => ({
+        ...item,
+        activity: await knownActivity(
+          client,
+          item.repository,
+          item.issue.number,
+        ),
+      })),
+    ),
     total,
     ignored: all.length - wanted.length,
     repeated: ordered.length - items.length,
@@ -309,20 +324,28 @@ export interface LinkedPull {
   url: string;
   state: 'open' | 'merged' | 'closed';
 }
+/** What a conversation shows about whether someone is already on an issue. */
+export interface IssueActivity {
+  /** Events that were looked at. */
+  events: number;
+  /** Everything, its first and last 100 events, or only the first 100. */
+  read: 'all' | 'ends' | 'start';
+  fetchedAt: number;
+  /** GitHub could not be asked again, so newer events can be missing. */
+  stale: boolean;
+  /** Pull requests that mention the issue: open ones first, then the latest mention. */
+  pulls: LinkedPull[];
+  /** The latest comment that reads as an offer, with the sentence that does. */
+  offer: { login: string; at: string; url: string; text: string } | null;
+  /** How many people wrote such a comment. */
+  offered: number;
+  /** The latest comment by someone GitHub lists as part of the team. */
+  team: { login: string; at: string } | null;
+}
 export interface IssueBrief {
   issue: v.InferOutput<typeof Issue>;
   repository: v.InferOutput<typeof Repository> | null;
-  /** What the conversation shows about whether someone is already on it. */
-  history: Part<{
-    /** Events that were looked at, and whether GitHub has more in between. */
-    events: number;
-    complete: boolean;
-    pulls: LinkedPull[];
-    /** The latest comment in which someone offers to do the work. */
-    offer: { login: string; at: string; url: string; text: string } | null;
-    /** The latest comment by someone GitHub lists as part of the team. */
-    team: { login: string; at: string } | null;
-  }>;
+  history: Part<IssueActivity>;
   guide: Part<Document & { requirements: Requirement[] }>;
   fetchedAt: number;
   stale: LensErrorData | null;
@@ -340,7 +363,7 @@ export async function loadIssue(
     throw new LensError('not_found');
   const [repository, history, guide] = await Promise.all([
     part(client.get(base, Repository, options)),
-    loadHistory(client, path, options),
+    part(loadIssueActivity(client, { owner, repo, number }, options)),
     loadGuide(client, base, options),
   ]);
   return {
@@ -376,51 +399,97 @@ export async function loadGuide(
   };
 }
 
-const OFFER =
-  /\b(?:can|could|may) i (?:please )?(?:work|take|pick|try|have)\b|\bi(?:'d| would) (?:like|love) to (?:work|take|pick|try|contribute|fix|help)\b|\bi(?:'ll| will| am|'m) (?:work|take|tak|pick|fix)\w*\b|\bassign (?:this|it)?(?: issue)? ?(?:to )?me\b/i;
 const TEAM = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 
-/** Reads the first and the last page, which hold how it began and where it stands now. */
+interface History {
+  events: v.InferOutput<typeof Timeline>;
+  read: IssueActivity['read'];
+  fetchedAt: number;
+  stale: boolean;
+}
+type Page = Fetched<v.InferOutput<typeof Timeline>>;
+
+const timelinePath = (path: string, page: number) =>
+  `${path}/timeline?per_page=100&page=${String(page)}`;
+
+/** The first and the last page hold how it began and where it stands now. */
+async function readEnds(
+  first: Page,
+  at: (page: number) => Promise<Page | null>,
+): Promise<History> {
+  const pages = first.lastPage ?? 1;
+  const last = pages > 1 ? await at(pages) : null;
+  return {
+    events: [...first.data, ...(last?.data ?? [])],
+    read: pages > 1 && !last ? 'start' : pages > 2 ? 'ends' : 'all',
+    fetchedAt: Math.min(first.fetchedAt, last?.fetchedAt ?? Infinity),
+    stale: first.stale !== null || !!last?.stale,
+  };
+}
+
+/** Fails when the first page does. Without the last one, what was read is still worth showing. */
 export async function readTimeline(
   client: GitHubClient,
   path: string,
   options: { signal: AbortSignal; force: boolean },
-): Promise<
-  Part<{ events: v.InferOutput<typeof Timeline>; complete: boolean }>
-> {
+): Promise<History> {
   const at = (page: number) =>
-    part(
-      client.get(
-        `${path}/timeline?per_page=100&page=${String(page)}`,
-        Timeline,
-        options,
-      ),
+    client.get(timelinePath(path, page), Timeline, options);
+  return readEnds(await at(1), async (page) => {
+    const last = await part(at(page));
+    return typeof last === 'string' ? null : last;
+  });
+}
+
+/** What the conversation shows, for one or two requests. */
+export async function loadIssueActivity(
+  client: GitHubClient,
+  { owner, repo, number }: { owner: string; repo: string; number: number },
+  options: { signal: AbortSignal; force: boolean },
+): Promise<IssueActivity> {
+  return summarizeHistory(
+    await readTimeline(
+      client,
+      `repos/${owner}/${repo}/issues/${String(number)}`,
+      options,
+    ),
+  );
+}
+
+/** The same from saved copies only, so that a list can show it without any request. */
+async function knownActivity(
+  client: GitHubClient,
+  repository: string,
+  number: number,
+): Promise<IssueActivity | null> {
+  const at = (page: number) =>
+    client.peek(
+      timelinePath(`repos/${repository}/issues/${String(number)}`, page),
+      Timeline,
     );
   const first = await at(1);
-  if (typeof first === 'string') return first;
-  const lastPage = first.lastPage ?? 1;
-  const last = lastPage > 1 ? await at(lastPage) : null;
-  if (typeof last === 'string') return last;
-  return {
-    events: [...first.data, ...(last?.data ?? [])],
-    complete: lastPage <= 2,
-  };
+  return first && summarizeHistory(await readEnds(first, at));
 }
 
-async function loadHistory(
-  client: GitHubClient,
-  path: string,
-  options: { signal: AbortSignal; force: boolean },
-): Promise<IssueBrief['history']> {
-  const timeline = await readTimeline(client, path, options);
-  if (typeof timeline === 'string') return timeline;
-  return {
-    ...summarizeHistory(timeline.events),
-    complete: timeline.complete,
-  };
+/** Why finding nothing would prove nothing, or `null` when everything was read and is current. */
+export function activityGap(
+  { read, stale, fetchedAt }: IssueActivity,
+  issue: { updated_at: string },
+): string | null {
+  if (Date.parse(issue.updated_at) > fetchedAt)
+    return 'The issue changed after this was read.';
+  if (stale) return 'GitHub did not answer, so this is a saved copy.';
+  if (read === 'ends')
+    return 'This is a long conversation. Only its first and last 100 events were read.';
+  return read === 'start'
+    ? 'Only the first 100 events could be read, not the latest.'
+    : null;
 }
 
-export function summarizeHistory(events: v.InferOutput<typeof Timeline>) {
+export function summarizeHistory({
+  events,
+  ...history
+}: History): IssueActivity {
   const pulls = new Map<string, LinkedPull>();
   for (const { source } of events) {
     const issue = source?.issue;
@@ -438,25 +507,26 @@ export function summarizeHistory(events: v.InferOutput<typeof Timeline>) {
             login: e.user.login,
             at: e.created_at,
             url: e.html_url,
-            text: (e.body ?? '').slice(0, 1000),
+            body: e.body ?? '',
             team: TEAM.has(e.author_association ?? ''),
           },
         ]
       : [],
   );
-  const offer = comments.filter((c) => !c.team && OFFER.test(c.text)).at(-1);
+  const offers = comments.flatMap(({ login, at, url, body }) => {
+    const text = findOffer(body);
+    return text ? [{ login, at, url, text }] : [];
+  });
   const team = comments.filter((c) => c.team).at(-1);
+  const order = ['open', 'merged', 'closed'];
   return {
+    ...history,
     events: events.length,
-    pulls: [...pulls.values()],
-    offer: offer
-      ? {
-          login: offer.login,
-          at: offer.at,
-          url: offer.url,
-          text: offer.text.replace(/\s+/g, ' ').trim().slice(0, 160),
-        }
-      : null,
+    pulls: [...pulls.values()]
+      .reverse()
+      .sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state)),
+    offer: offers.at(-1) ?? null,
+    offered: new Set(offers.map((o) => o.login)).size,
     team: team ? { login: team.login, at: team.at } : null,
   };
 }

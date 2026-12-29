@@ -10,6 +10,7 @@ export const ISSUE_SIGNALS = [
   'interest',
   'opportunity',
   'free',
+  'quiet',
   'activity',
 ] as const;
 export type IssueSignalKind = (typeof ISSUE_SIGNALS)[number];
@@ -91,14 +92,17 @@ export function issueSignals(
   if (help.length > 0) {
     signals.push({
       kind: 'opportunity',
-      reason: `Labeled ${list(
+      reason: `Project label ${list(
         help.slice(0, 2).map((label) => `“${label}”`),
         'conjunction',
       )}`,
     });
   }
   if (issue.state === 'open' && issue.assignees.length === 0) {
-    signals.push({ kind: 'free', reason: 'Nobody is assigned' });
+    signals.push({ kind: 'free', reason: 'No assignee on GitHub' });
+  }
+  if (issue.state === 'open' && issue.comments === 0) {
+    signals.push({ kind: 'quiet', reason: 'No comments yet' });
   }
   if (now - Date.parse(issue.updated_at) < RECENT_DAYS * 86_400_000) {
     signals.push({ kind: 'activity', reason: 'Updated in the past 30 days' });

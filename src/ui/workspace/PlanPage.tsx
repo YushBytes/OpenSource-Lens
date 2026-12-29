@@ -1,7 +1,14 @@
-import { useState } from 'react';
-import type { FoundCommand, Plan, Source } from '@/lib/github/plan';
+import { useState, type ReactNode } from 'react';
+import { activityGap } from '@/lib/github/issues';
+import type {
+  CommandKind,
+  FoundCommand,
+  Plan,
+  Source,
+} from '@/lib/github/plan';
 import type { Citation } from '@/lib/mentor';
-import { explainError } from '../format';
+import type { Question } from '@/lib/starting';
+import { explainError, formatCount } from '../format';
 import { useRequest } from '../hooks';
 import {
   Ago,
@@ -18,6 +25,7 @@ import {
 } from '../parts';
 import { PageHeading, repositoryOf } from '../PageDetails';
 import { issuePath } from './address';
+import { countPulls } from './IssueActivity';
 import { Guide } from './IssuePage';
 import {
   atLine,
@@ -148,6 +156,10 @@ function Workbench({
       </Panel>
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <div className="min-w-0 space-y-4">
+          <StartHere plan={plan} />
+          <Request plan={plan} onShow={show} />
+          <Questions questions={plan.questions} />
+          <Draft title="Your plan" value={draft} onChange={setDraft} />
           <Mentor
             subject={{ about: 'issue', ...target }}
             sources={plan.sources}
@@ -157,19 +169,6 @@ function Workbench({
             onShow={show}
             onUseDraft={setDraft}
           />
-          <Commands commands={plan.commands} />
-          {plan.files.length > 0 && (
-            <Section title="Files the issue names">
-              <ul className="space-y-1.5 font-mono text-xs wrap-anywhere">
-                {plan.files.map(({ path, url }) => (
-                  <li key={path}>
-                    <TextLink href={url}>{path}</TextLink>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          )}
-          <Draft title="Your plan" value={draft} onChange={setDraft} />
         </div>
         <div className="@container min-w-0 space-y-4 lg:sticky lg:top-4">
           <Sources
@@ -187,72 +186,341 @@ function Workbench({
 const nameLines = ({ first, last }: Citation, { title }: Source) =>
   `${title}, ${last > first ? `lines ${String(first)}–${String(last)}` : `line ${String(first)}`}`;
 
-function Commands({ commands }: { commands: FoundCommand[] }) {
-  const groups = [
-    ['Set up', commands.filter((c) => c.kind === 'setup')],
-    ['Check your change', commands.filter((c) => c.kind === 'check')],
-  ] as const;
+/** The first local steps in order. Every command and file says where it comes from. */
+function StartHere({ plan }: { plan: Plan }) {
+  const { brief, commands, files, related } = plan;
+  const { issue, history } = brief;
+  const of = (kind: CommandKind) => commands.filter((c) => c.kind === kind);
+  const activity = typeof history === 'string' ? null : history;
+  const open = activity ? countPulls(activity.pulls, 'open') : 0;
+  const signs =
+    activity &&
+    [
+      issue.assignees.length > 0 && 'someone is assigned',
+      activity.offered > 0 &&
+        `${formatCount(activity.offered)} ${activity.offered === 1 ? 'person' : 'people'} may have offered`,
+      open > 0 &&
+        `${formatCount(open)} open ${open === 1 ? 'pull request mentions' : 'pull requests mention'} it`,
+    ].filter(Boolean);
+  const clones = of('setup').some((c) => c.text.startsWith('git clone'));
+  const code = [
+    ...files.map(({ path, url }) => ({
+      path,
+      url,
+      reason: 'the issue names it',
+    })),
+    ...(related?.code ?? [])
+      .filter(({ path }) => files.every((f) => f.path !== path))
+      .map(({ path, words }) => ({
+        path,
+        url: fileUrl(plan, path),
+        reason: `named like “${words.join(' ')}” in the issue`,
+      })),
+  ];
   return (
-    <Section title="Commands the project shows">
-      {commands.length === 0 ? (
-        <p className="text-[13px] leading-relaxed text-muted">
-          No command was recognized in the README or the contributing guide.
-          Look in the repository for a development guide.
-        </p>
-      ) : (
-        <div className="space-y-4 text-[13px]">
-          {groups
-            .filter(([, list]) => list.length > 0)
-            .map(([name, list]) => (
-              <div key={name}>
-                <h3 className="font-medium">{name}</h3>
-                <ul className="mt-1.5 space-y-1.5">
-                  {list.map(({ text, title, url, line }) => (
-                    <li
-                      key={text}
-                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
-                    >
-                      <code className="font-mono text-xs wrap-anywhere">
-                        {text}
-                      </code>
-                      <span className="text-xs text-muted">
-                        <TextLink href={atLine(url, line)}>
-                          {title}, line {line}
-                        </TextLink>
+    <Section
+      title="Start here"
+      aside={<span className="text-xs text-muted">In this order</span>}
+    >
+      <ol className="text-[13px] leading-relaxed">
+        <Step number={1} title="See who is on it">
+          <p>
+            {!signs
+              ? 'Comments and linked pull requests could not be read, so this is not known.'
+              : signs.length > 0
+                ? `${sentence(signs.join(', '))}.`
+                : `No assignee, offer or open pull request was found${activityGap(activity, issue) ? ' in what was read' : ''}.`}{' '}
+            <a
+              className="font-medium underline decoration-ink/25 underline-offset-[3px] hover:decoration-ink"
+              href={`#${issuePath(repositoryOf(issue.html_url), issue.number)}`}
+            >
+              See the evidence
+            </a>
+            {signs?.length === 0
+              ? '. Then say on the issue what you want to do.'
+              : '. Ask on the issue before you start.'}
+          </p>
+        </Step>
+        <Step number={2} title="Set up the project">
+          <CommandList
+            commands={of('setup')}
+            missing="No setup command was recognized in the README or the contributing guide. Look in the repository for a development guide."
+          />
+          {clones && (
+            <p className="mt-1.5 text-muted">
+              To open a pull request later, clone your own fork instead.
+            </p>
+          )}
+        </Step>
+        <Step number={3} title="Run the tests before you change anything">
+          <CommandList
+            commands={of('check')}
+            missing="No test command was recognized. Look at the automated checks in the repository’s .github/workflows folder."
+          />
+        </Step>
+        <Step number={4} title="Try a small example">
+          <CommandList
+            commands={of('example')}
+            missing="No example command was recognized. Look for one in the README, and note what the project does today."
+          />
+        </Step>
+        <Step number={5} title="Find the code and its tests">
+          {code.length > 0 ? (
+            <ul className="space-y-1">
+              {code.map(({ path, url, reason }) => (
+                <li key={path} className="wrap-anywhere">
+                  <span className="font-mono text-xs">
+                    <TextLink href={url}>{path}</TextLink>
+                  </span>{' '}
+                  <span className="text-xs text-muted">{reason}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted">
+              {related
+                ? 'No file is named like the words of the issue. Search the code for a message, option or function that it mentions.'
+                : 'GitHub did not list the files. Search the code for a message, option or function that the issue mentions.'}
+            </p>
+          )}
+          {related && (
+            <div className="mt-1.5 text-muted">
+              {related.tests.length > 0 ? (
+                <ul className="space-y-1">
+                  {related.tests.map((path) => (
+                    <li key={path} className="wrap-anywhere">
+                      <span className="font-mono text-xs text-ink">
+                        <TextLink href={fileUrl(plan, path)}>{path}</TextLink>
+                      </span>{' '}
+                      <span className="text-xs">
+                        {related.testCount === 1
+                          ? 'the only test file found'
+                          : `one of ${formatCount(related.testCount)} test files`}
                       </span>
                     </li>
                   ))}
                 </ul>
+              ) : related.testCount > 0 ? (
+                `${formatCount(related.testCount)} test files exist, and none is named like the issue. Look for the one beside the code you change.`
+              ) : (
+                'No test file was recognized by its name.'
+              )}
+              {related.truncated &&
+                ' GitHub listed only part of this large repository.'}
+            </div>
+          )}
+        </Step>
+      </ol>
+      <p className="mt-1 border-t border-line pt-3 text-xs leading-relaxed text-muted">
+        Read a command before you run it. Commands come from the project’s own
+        documents, and nobody has run them here. Files are matched by name only,
+        so another one may be the right place.
+      </p>
+    </Section>
+  );
+}
+
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const fileUrl = ({ related }: Plan, path: string) =>
+  `${related?.url ?? ''}${path.split('/').map(encodeURIComponent).join('/')}`;
+
+function Step({
+  number,
+  title,
+  children,
+}: {
+  number: number;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <li className="flex gap-3 border-t border-line py-3">
+      <span
+        aria-hidden="true"
+        className="grid size-5 shrink-0 place-items-center rounded-md bg-sunken text-xs font-semibold tabular-nums shadow-field"
+      >
+        {number}
+      </span>
+      <div className="min-w-0 flex-1">
+        <h3 className="mb-1 font-medium">{title}</h3>
+        {children}
+      </div>
+    </li>
+  );
+}
+
+const COMMANDS_SHOWN = 3;
+
+function CommandList({
+  commands,
+  missing,
+}: {
+  commands: FoundCommand[];
+  missing: string;
+}) {
+  if (commands.length === 0) return <p className="text-muted">{missing}</p>;
+  const list = (part: FoundCommand[]) => (
+    <ul className="space-y-1.5">
+      {part.map(({ text, title, url, line }) => (
+        <li
+          key={text}
+          className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"
+        >
+          <code className="font-mono text-xs wrap-anywhere">{text}</code>
+          <span className="text-xs text-muted">
+            <TextLink href={atLine(url, line)}>
+              {title}, line {line}
+            </TextLink>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+  const more = commands.slice(COMMANDS_SHOWN);
+  return (
+    <>
+      {list(commands.slice(0, COMMANDS_SHOWN))}
+      {more.length > 0 && (
+        <details className="mt-1.5">
+          <summary className="cursor-pointer text-muted">
+            {more.length} more
+          </summary>
+          <div className="mt-1.5">{list(more)}</div>
+        </details>
+      )}
+    </>
+  );
+}
+
+/** Quotations only. What the issue requires, what it proposes and what it says stay apart. */
+function Request({
+  plan,
+  onShow,
+}: {
+  plan: Plan;
+  onShow: (citation: Citation) => void;
+}) {
+  const { request, sources, brief } = plan;
+  const groups = [
+    ['Acceptance criteria, as written', request.criteria],
+    ['Work it proposes', request.proposed],
+    ['How it describes the work', request.summary],
+  ] as const;
+  // The first source starts with the title and an empty line.
+  const cite = (line: number) => {
+    const at = line + 2;
+    const index = sources.findIndex(
+      (s) =>
+        s.url === brief.issue.html_url &&
+        at >= s.start &&
+        at < s.start + s.text.split('\n').length,
+    );
+    return index < 0 ? null : { source: index + 1, first: at, last: at };
+  };
+  return (
+    <Section title="What the issue asks for">
+      {groups.every(([, quotes]) => quotes.length === 0) ? (
+        <p className="text-[13px] text-muted">
+          The description has no text that can be quoted.
+        </p>
+      ) : (
+        <div className="space-y-3.5 text-[13px] leading-relaxed">
+          {request.criteria.length === 0 && (
+            <p className="text-muted">
+              No acceptance criteria were recognized. Ask before you rely on the
+              text below.
+            </p>
+          )}
+          {groups
+            .filter(([, quotes]) => quotes.length > 0)
+            .map(([name, quotes]) => (
+              <div key={name}>
+                <h3 className="font-medium">{name}</h3>
+                <ul className="mt-1 list-disc space-y-1 pl-4 marker:text-muted">
+                  {quotes.map(({ text, line }, index) => {
+                    const citation = cite(line);
+                    return (
+                      <li key={index} className="wrap-anywhere">
+                        {text}{' '}
+                        <span className="text-xs text-muted">
+                          {citation ? (
+                            <TextButton
+                              onClick={() => {
+                                onShow(citation);
+                              }}
+                            >
+                              line {citation.first}
+                            </TextButton>
+                          ) : (
+                            <TextLink href={brief.issue.html_url}>
+                              issue
+                            </TextLink>
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
             ))}
-          <p className="text-xs leading-relaxed text-muted">
-            Read a command before you run it. It comes from the project, and
-            nobody has checked it here.
-          </p>
         </div>
       )}
     </Section>
   );
 }
 
-/** A starting point made only from facts on this page. */
-function draftPlan({ brief, commands, files }: Plan): string {
+function Questions({ questions }: { questions: Question[] }) {
+  return (
+    <Section title="Questions for the maintainer">
+      {questions.length === 0 ? (
+        <p className="text-[13px] leading-relaxed text-muted">
+          No open question was recognized. Ask about anything the issue leaves
+          to you.
+        </p>
+      ) : (
+        <ul className="space-y-2.5 text-[13px] leading-relaxed">
+          {questions.map(({ text, reason, url }, index) => (
+            <li key={index} className="wrap-anywhere">
+              {text}
+              <span className="block text-xs text-muted">
+                {reason}{' '}
+                {url && <TextLink href={url}>Read the comment</TextLink>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+/** Suggested steps, made only from facts on this page. */
+function draftPlan({ brief, commands, files, request, questions }: Plan) {
   const { issue, guide } = brief;
-  const checks = commands.filter((c) => c.kind === 'check').map((c) => c.text);
+  const of = (kind: CommandKind) =>
+    commands.filter((c) => c.kind === kind).map((c) => c.text);
+  const [example] = of('example');
+  const checks = of('check').slice(0, 3);
   const steps = [
-    `Say on the issue that I want to work on it, and wait for a reply`,
+    'Say on the issue what I want to do, and wait for a reply',
+    ...questions.map((q) => `Ask: ${q.text}`),
     ...(typeof guide === 'string'
       ? ['Look at recent pull requests for the project’s habits']
       : [`Read ${guide.path}`]),
-    'Set the project up and see the problem for myself',
+    'Set up the project',
+    checks.length > 0
+      ? `Run the tests before changing anything: ${checks.join(' or ')}`
+      : 'Find out how to run the tests, and run them before changing anything',
+    example
+      ? `Run an example to see what happens today: ${example}`
+      : 'See for myself what happens today',
     ...(files.length > 0
       ? [`Read ${files.map((f) => f.path).join(', ')}`]
       : ['Find the code that is responsible']),
-    'Write a test that fails for this reason',
-    'Make the smallest change that fixes it',
-    ...(checks.length > 0
-      ? [`Run ${checks.slice(0, 3).join(', ')}`]
-      : ['Run the project’s tests']),
+    'Write a test for the new behavior and see it fail',
+    'Make the smallest change that makes it pass',
+    ...request.criteria.map((c) => `Check: ${c.text}`),
+    'Run all the tests again',
     `Open a pull request that mentions #${String(issue.number)}`,
   ];
   return `Plan for “${issue.title}”\n\n${steps.map((s) => `- [ ] ${s}`).join('\n')}\n`;

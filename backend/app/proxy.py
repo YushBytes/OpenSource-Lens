@@ -24,6 +24,7 @@ _REPOSITORY = "|".join(
         "readme",
         "releases",
         "stats/participation",
+        "git/trees/HEAD",
         f"contents/{_FILE}",
         r"(?:issues|pulls)(?:/\d{1,10})?",
         r"issues/\d{1,10}/timeline",
@@ -35,7 +36,7 @@ ALLOWED_PATH = re.compile(
     rf"user|search/(?:repositories|issues)|users/{_NAME}(?:/(?:repos|events/public))?"
     rf"|repos/{_NAME}/{_NAME}(?:/(?:{_REPOSITORY}))?"
 )
-ALLOWED_PARAMS = {"page", "per_page", "state", "sort", "direction", "q"}
+ALLOWED_PARAMS = {"page", "per_page", "state", "sort", "direction", "q", "recursive"}
 FORWARDED_HEADERS = {
     "content-type",
     "etag",

@@ -19,6 +19,7 @@ import type { LoadedPage } from './github/load';
 import type { Research } from './github/research';
 import {
   IssueFiltersSchema,
+  type IssueActivity,
   type IssueBrief,
   type IssuePage,
 } from './github/issues';
@@ -73,6 +74,13 @@ export const MessageSchema = v.variant('type', [
   }),
   v.object({
     type: v.literal('issue.load'),
+    owner: Name,
+    repo: Name,
+    number: IssueNumber,
+    force: v.boolean(),
+  }),
+  v.object({
+    type: v.literal('issue.activity'),
     owner: Name,
     repo: Name,
     number: IssueNumber,
@@ -179,6 +187,7 @@ export interface Replies {
   /** `null` when the chosen scope has no repositories to search yet. */
   'issues.search': IssuePage | null;
   'issue.load': IssueBrief;
+  'issue.activity': IssueActivity;
   'plan.load': Plan;
   'review.load': Review;
   'mentor.status': MentorStatus;

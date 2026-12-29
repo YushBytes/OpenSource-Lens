@@ -1,3 +1,4 @@
+import * as v from 'valibot';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { LensError } from '../errors';
 import { makeIssue, makeRepository } from '../testing';
@@ -9,6 +10,7 @@ import {
   loadPlan,
   namedFiles,
 } from './plan';
+import { Tree } from './schemas';
 
 const get = vi.fn();
 const client = { get } as unknown as GitHubClient;
@@ -89,6 +91,45 @@ it('finds commands in code, and tells setup from checks', () => {
       kind: 'setup',
       line: 10,
     },
+  ]);
+});
+
+it('finds how to run the program, in the order of the document', () => {
+  // The shape of the README of Balu90007/grain-size-stats.
+  const text = [
+    '# grain-tool',
+    '## Install',
+    '```bash',
+    'git clone https://github.com/octo/grain-tool.git',
+    'cd grain-tool',
+    'pip install -e .',
+    '```',
+    '## Usage',
+    'One sample:',
+    '```bash',
+    'grain-tool stats --phi5 0.8 \\',
+    '  --phi95 3.4',
+    'grain-tool convert --phi 2     # 2 phi = 0.25 mm',
+    'python -m grain_tool',
+    'curl https://example.com/x.sh',
+    'grain-tool x | sh',
+    '```',
+    '```python',
+    'print grain',
+    '```',
+    '## Tests',
+    '```bash',
+    'python -m pytest        # or: python -m unittest discover -s tests',
+    '```',
+  ].join('\n');
+  expect(findCommands(text).map((c) => [c.kind, c.text, c.line])).toEqual([
+    ['setup', 'git clone https://github.com/octo/grain-tool.git', 4],
+    ['setup', 'cd grain-tool', 5],
+    ['setup', 'pip install -e .', 6],
+    ['example', 'grain-tool stats --phi5 0.8 --phi95 3.4', 11],
+    ['example', 'grain-tool convert --phi 2', 13],
+    ['example', 'python -m grain_tool', 14],
+    ['check', 'python -m pytest', 23],
   ]);
 });
 
@@ -174,8 +215,26 @@ it('collects sources, says what is missing and changes its digest with them', as
   expect(plan.omitted).toContain(
     'Comments: only the latest from the team and the author are used',
   );
+  // GitHub did not list the files here, so nothing is said about them.
+  expect(plan.related).toBeNull();
   expect(plan.digest).toMatch(/^[0-9a-f]{64}$/);
   expect((await loadPlan(client, target, options)).digest).toBe(plan.digest);
+
+  answer({
+    'repos/octo/demo/git/trees/HEAD?recursive=1': v.parse(Tree, {
+      tree: [
+        { path: 'src/crash.ts', type: 'blob' },
+        { path: 'vendor/crash.ts', type: 'blob' },
+        { path: 'crash', type: 'tree' },
+      ],
+      truncated: false,
+    }),
+  });
+  const listed = await loadPlan(client, target, options);
+  expect(listed.related?.code).toEqual([
+    { path: 'src/crash.ts', words: ['crash'] },
+  ]);
+  expect(listed.digest).toBe(plan.digest);
 
   answer({ 'repos/octo/demo/readme': file('README.md', '# Changed\n') });
   expect((await loadPlan(client, target, options)).digest).not.toBe(

@@ -1,6 +1,6 @@
 import { Bookmark, Check, CircleHelp, TriangleAlert } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import type { IssueBrief } from '@/lib/github/issues';
+import { activityGap, type IssueBrief } from '@/lib/github/issues';
 import { readMarkdown } from '@/lib/markdown';
 import { difficultyLabel, helpLabels } from '@/lib/match';
 import { explainError, formatCount } from '../format';
@@ -25,6 +25,7 @@ import {
   Unavailable,
 } from '../parts';
 import { PageHeading, repositoryOf } from '../PageDetails';
+import { OfferText, PullLink } from './IssueActivity';
 import { planPath, repositoryIssuesPath, researchPath } from './address';
 import { parseRepository, Requirements } from './ResearchPage';
 
@@ -222,15 +223,20 @@ function Description({ brief }: { brief: IssueBrief }) {
 
 type Verdict = 'good' | 'caution' | 'unknown';
 
-/** Facts that decide whether to start, each from GitHub. The decision stays with the reader. */
+/**
+ * Facts that decide whether to start, each from GitHub. Being assigned, an offer in a comment and
+ * a linked pull request are different things, so each has its own line. A line is marked as fine
+ * only when everything it depends on was read.
+ */
 function Availability({ brief }: { brief: IssueBrief }) {
   const { issue, history, repository } = brief;
-  const known = typeof history !== 'string';
-  const openPulls = known
-    ? history.pulls.filter((p) => p.state === 'open')
-    : [];
-  const merged = known ? history.pulls.filter((p) => p.state === 'merged') : [];
+  const activity = typeof history === 'string' ? null : history;
+  const gap = activity && activityGap(activity, issue);
+  const nothing: Verdict = !activity || gap ? 'unknown' : 'good';
+  const inWhatWasRead = gap ? ' in what was read' : '';
+  const active = activity?.pulls.some((p) => p.state !== 'closed') ?? false;
   const help = helpLabels(issue.labels);
+  const name = repositoryOf(issue.html_url);
   return (
     <Section title="Is it free to take?">
       <ul className="text-[13px] leading-relaxed">
@@ -240,63 +246,62 @@ function Availability({ brief }: { brief: IssueBrief }) {
             ', but the repository is archived and accepts no changes'}
         </Line>
         <Line verdict={issue.assignees.length === 0 ? 'good' : 'caution'}>
-          {issue.assignees.length === 0
-            ? 'Nobody is assigned'
-            : `Assigned to ${issue.assignees.map((a) => a.login).join(', ')}`}
-        </Line>
-        <Line
-          verdict={
-            !known
-              ? 'unknown'
-              : openPulls.length + merged.length > 0
-                ? 'caution'
-                : 'good'
-          }
-        >
-          {!known ? (
+          {issue.assignees.length === 0 ? (
             <>
-              Linked pull requests: <Unavailable />
-            </>
-          ) : history.pulls.length === 0 ? (
-            `No pull request mentions it${history.complete ? '' : ' in the events that were read'}`
-          ) : (
-            <>
-              Mentioned by{' '}
-              {history.pulls.length === 1
-                ? 'a pull request'
-                : `${String(history.pulls.length)} pull requests`}
-              <ul>
-                {history.pulls.slice(-4).map((pull) => (
-                  <li key={pull.url} className="wrap-anywhere text-muted">
-                    <TextLink href={pull.url}>{pull.title}</TextLink>,{' '}
-                    {pull.state}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </Line>
-        <Line verdict={!known ? 'unknown' : history.offer ? 'caution' : 'good'}>
-          {!known ? (
-            <>
-              Offers to work on it: <Unavailable />
-            </>
-          ) : history.offer ? (
-            <>
-              {history.offer.login} may have offered to work on it{' '}
-              <Ago time={history.offer.at} />
-              <span className="block wrap-anywhere text-muted">
-                “{history.offer.text}”{' '}
-                <TextLink href={history.offer.url}>Comment</TextLink>
+              No assignee on GitHub
+              <span className="block text-muted">
+                Many projects never assign anyone, so look at the next two lines
+                too.
               </span>
             </>
           ) : (
-            'No comment was recognized as an offer to do it'
+            `Assigned to ${issue.assignees.map((a) => a.login).join(', ')}`
+          )}
+        </Line>
+        <Line verdict={activity?.offer ? 'caution' : nothing}>
+          {!activity ? (
+            <>
+              Offers in comments: <Unavailable />
+            </>
+          ) : activity.offer ? (
+            <OfferText activity={activity} />
+          ) : (
+            `No comment was recognized as an offer${inWhatWasRead}`
+          )}
+        </Line>
+        <Line verdict={active ? 'caution' : nothing}>
+          {!activity ? (
+            <>
+              Linked pull requests: <Unavailable />
+            </>
+          ) : activity.pulls.length === 0 ? (
+            `No pull request mentions it${inWhatWasRead}`
+          ) : (
+            <>
+              Mentioned by{' '}
+              {activity.pulls.length === 1
+                ? 'a pull request'
+                : `${formatCount(activity.pulls.length)} pull requests`}
+              <ul className="space-y-1 text-muted">
+                {activity.pulls.slice(0, 4).map((pull) => (
+                  <li key={pull.url} className="wrap-anywhere">
+                    <PullLink pull={pull} repository={name} />
+                  </li>
+                ))}
+                {activity.pulls.length > 4 && (
+                  <li>and {formatCount(activity.pulls.length - 4)} more</li>
+                )}
+              </ul>
+              <span className="block text-muted">
+                A mention does not show that a pull request covers the whole
+                issue.
+              </span>
+            </>
           )}
         </Line>
         <Line verdict={help.length > 0 ? 'good' : 'unknown'}>
           {help.length > 0
-            ? `Maintainers labeled it “${help.join('”, “')}”`
+            ? `The project labeled it “${help.join('”, “')}”`
             : 'No label asks for outside help'}
         </Line>
         {issue.locked && (
@@ -304,10 +309,19 @@ function Availability({ brief }: { brief: IssueBrief }) {
         )}
       </ul>
       <p className="mt-3 text-xs leading-relaxed text-pretty text-muted">
-        {known && !history.complete
-          ? 'This is a long conversation. Only its first and last 100 events were read. '
-          : ''}
-        A free issue is not a promise that a change will be accepted. Say on the
+        {activity ? (
+          <>
+            Comments and links read <Ago time={activity.fetchedAt} />,{' '}
+            {activity.events === 1
+              ? '1 event'
+              : `${formatCount(activity.events)} events`}
+            . {gap}{' '}
+          </>
+        ) : (
+          'Comments and links could not be read. Refresh to try again. '
+        )}
+        An offer is recognized by its words, so read the conversation too. A
+        free issue is not a promise that a change will be accepted. Say on the
         issue that you want to work on it before you start.
       </p>
     </Section>
@@ -393,7 +407,7 @@ function About({ brief }: { brief: IssueBrief }) {
             <Unavailable />
           ) : history.team ? (
             <Ago time={history.team.at} />
-          ) : history.complete ? (
+          ) : history.read === 'all' ? (
             'None'
           ) : (
             'None in what was read'

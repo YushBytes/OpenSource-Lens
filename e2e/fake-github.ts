@@ -72,9 +72,9 @@ const profile = (login: string) => ({
   created_at: time,
 });
 
-const file = (path: string, text: string) => ({
+const file = (path: string, text: string, name = 'demo') => ({
   path,
-  html_url: `https://github.com/octo/demo/blob/main/${path}`,
+  html_url: `https://github.com/octo/${name}/blob/main/${path}`,
   size: text.length,
   encoding: 'base64',
   content: Buffer.from(text).toString('base64'),
@@ -99,6 +99,48 @@ Please open an issue before you start on a large change.
 - Every change needs tests that pass.
 - Commit messages follow Conventional Commits.
 `;
+/** A small Python project in the shape of the one in the first real trial. */
+const GRAIN_README = `# grain
+
+Grain-size statistics from phi percentiles.
+
+## Install
+
+\`\`\`bash
+git clone https://github.com/octo/grain.git
+cd grain
+pip install -e .
+\`\`\`
+
+## Usage
+
+One made-up sample:
+
+\`\`\`bash
+grain-size stats --phi5 0.8 --phi50 2.0 \\
+  --phi95 3.4
+\`\`\`
+
+## Tests
+
+\`\`\`bash
+python -m pytest        # or: python -m unittest discover -s tests
+\`\`\`
+`;
+const GRAIN_GUIDE = `# Contributing
+
+1. Add or update tests for any change in calculations.
+2. Run the test suite: \`python -m pytest\` (or \`python -m unittest discover -s tests\`).
+`;
+const GRAIN_ISSUE = {
+  title: 'Add cumulative curve plot output',
+  labels: [{ name: 'enhancement' }, { name: 'good first issue' }],
+  comments: 1,
+  body: 'Optional matplotlib plot of cumulative weight % vs phi with percentile markers, saved as PNG from CLI (--plot). Keep plotting optional so core install stays light. Acceptance: example plot in README, test that file is created, no new required dependency.',
+};
+/** How often each path was asked for, so that a test can prove that nothing was. */
+const asked = new Map<string, number>();
+
 /** Per issue, so that tests running at the same time do not count for each other. */
 const looks = new Map<number, number>();
 const SHA = 'ab'.repeat(20);
@@ -147,6 +189,13 @@ const issues = () => [
   { ...issue(26, 'octo/found-2'), assignees: [actor('hubot')], labels: [] },
   { ...issue(27), html_url: 'https://github.com/octo/demo/pull/27' },
 ];
+
+/** Three issues whose conversations show an offer, cannot be read, and never answer. */
+const cards = () =>
+  [41, 42, 43].map((n) => ({
+    ...issue(n, 'octo/cards'),
+    comments: n === 43 ? 0 : 3,
+  }));
 
 /** 130 pull requests in two repositories, one issue, no reviews. Hubot has done nothing. */
 function activity(query: string, page: number) {
@@ -308,12 +357,21 @@ function api(
         ? []
         : query.includes('repo:octo/demo')
           ? [issue(11), issue(12)]
-          : issues();
-      send(
-        200,
-        { total_count: items.length, incomplete_results: false, items },
-        headers,
-      );
+          : query.includes('cards')
+            ? cards()
+            : query.includes('language:Python')
+              ? [issue(31, 'octo/python-only')]
+              : issues();
+      const answer = () => {
+        send(
+          200,
+          { total_count: items.length, incomplete_results: false, items },
+          headers,
+        );
+      };
+      // Long enough to look at the page while it waits.
+      if (query.includes('language:Python')) setTimeout(answer, 1500);
+      else answer();
     } else if (query.startsWith('repo:')) {
       const items = query
         .split(' ')
@@ -370,6 +428,38 @@ function api(
     else if (detail === 'community/profile') send(200, { files: {} });
     else if (detail.startsWith('stats')) send(202, {});
     else send(404, {});
+  } else if (detail.startsWith('git/trees/')) {
+    const paths =
+      name === 'grain'
+        ? [
+            'README.md',
+            'src/grain/cli.py',
+            'src/grain/core.py',
+            'tests/test_core.py',
+          ]
+        : ['src/run.ts', 'src/run.test.ts'];
+    send(200, {
+      tree: paths.map((path) => ({ path, type: 'blob' })),
+      truncated: false,
+    });
+  } else if (name === 'grain' && detail === 'readme') {
+    send(200, file('README.md', GRAIN_README, name));
+  } else if (name === 'grain' && detail === 'contents/CONTRIBUTING.md') {
+    send(200, file('CONTRIBUTING.md', GRAIN_GUIDE, name));
+  } else if (name === 'grain' && detail === 'community/profile') {
+    send(200, {
+      files: {
+        contributing: {
+          html_url: 'https://github.com/octo/grain/blob/main/CONTRIBUTING.md',
+        },
+      },
+    });
+  } else if (name === 'grain' && detail === 'issues/2') {
+    send(200, { ...issue(2, 'octo/grain'), ...GRAIN_ISSUE });
+  } else if (detail === 'issues/43/timeline') {
+    return; // Never answers.
+  } else if (detail === 'issues/42/timeline') {
+    send(403, {});
   } else if (detail === 'readme') {
     send(200, file('README.md', README));
   } else if (detail === 'contents/CONTRIBUTING.md') {
@@ -436,7 +526,24 @@ function api(
             comment('octocat', 'Sure, thanks!', 'MEMBER'),
             { event: 'cross-referenced', source: { issue: source } },
           ]
-        : [],
+        : rest[1] === '41'
+          ? [
+              // As written on fsdatalab/quail, issue 299, where it was first missed.
+              comment(
+                'hubot',
+                "I'll trace the extraction path and find where it short-circuits after the first match. The fix should return all matching positions. Can I grab this?",
+                'NONE',
+              ),
+            ]
+          : name === 'grain'
+            ? [
+                comment(
+                  'hubot',
+                  'Hi! I’d like to work on this. Should the curve connect the percentile points that `grain-size stats` accepts?',
+                  'NONE',
+                ),
+              ]
+            : [],
     );
   } else if (name === 'moving' && detail.startsWith('issues/')) {
     // Something happens between any two looks.
@@ -592,13 +699,13 @@ createServer((request, response) => {
         'content-type': 'application/json',
       });
       response.end(JSON.stringify(valid ? profile(login) : {}));
+    } else if (url.pathname.startsWith('/asked/')) {
+      const path = url.pathname.replace('/asked/', '');
+      response.end(String(asked.get(path) ?? 0));
     } else {
-      api(
-        url.pathname.replace('/api/', ''),
-        response,
-        token !== '',
-        url.searchParams,
-      );
+      const path = url.pathname.replace('/api/', '');
+      asked.set(path, (asked.get(path) ?? 0) + 1);
+      api(path, response, token !== '', url.searchParams);
     }
   });
 }).listen(PORT, '127.0.0.1');
