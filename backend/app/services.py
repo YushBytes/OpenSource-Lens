@@ -4,6 +4,7 @@ from collections import Counter
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from ipaddress import IPv6Address, IPv6Network, ip_address
 from typing import Annotated
 
 from cryptography.fernet import InvalidToken
@@ -22,9 +23,21 @@ from app.security import TokenCipher, digest
 log = logging.getLogger("lens")
 
 
+def _client(host: str) -> str:
+    """One person usually holds a whole IPv6 /64, so all of its addresses count as one client."""
+    try:
+        address = ip_address(host)
+    except ValueError:
+        return host
+    if not isinstance(address, IPv6Address):
+        return host
+    # IPv4 clients written as IPv6 all share one /64, but they are different people.
+    return str(address.ipv4_mapped or IPv6Network((int(address), 64), strict=False))
+
+
 @dataclass
 class RateLimiter:
-    """Fixed one-minute window per client address.
+    """Fixed one-minute window per client.
 
     shortcut: counts live in this process, move them to PostgreSQL when running several workers.
     """
@@ -33,6 +46,7 @@ class RateLimiter:
     _counts: Counter[tuple[str, str]] = field(default_factory=Counter)
 
     def check(self, bucket: str, client: str, limit: int) -> None:
+        client = _client(client)
         now = time.time()
         if (window := int(now // 60)) != self._window:
             self._window = window

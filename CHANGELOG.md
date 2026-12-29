@@ -2,6 +2,10 @@
 
 Versions are packaged but not published. See the [release guide](docs/release/RELEASE.md).
 
+## Unreleased
+
+- Service: changing address within one IPv6 network no longer avoids the rate limits. The extension did not change.
+
 ## 0.7.2
 
 - The toolbar icon is simpler, so that it stays readable at its small size. The logo elsewhere is the same.

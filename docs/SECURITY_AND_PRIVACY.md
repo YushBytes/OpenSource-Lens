@@ -70,6 +70,8 @@ Watching is off until someone selects Watch, and nothing runs in the background 
 
 Users can disconnect in settings, which revokes the token at GitHub. If GitHub cannot be reached, the extension says so and links to [Authorized GitHub Apps](https://github.com/settings/apps/authorizations), where access can always be removed.
 
+Rate limits count each IPv4 address, and each IPv6 /64 network, as one client.
+
 Known limits: rate limits are counted per process, and a program with full access to the user's computer can read browser memory.
 
 The rest of this page sets rules for new features.

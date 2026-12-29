@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+from contextlib import nullcontext
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -9,9 +10,10 @@ from sqlalchemy import select, update
 
 from app.config import Settings
 from app.db import login_attempts, sessions
+from app.errors import ApiError
 from app.observability import JsonFormatter
 from app.security import new_token, pkce_challenge
-from app.services import Services
+from app.services import RateLimiter, Services
 from tests.conftest import EXTENSION_ID, REDIRECT, FakeGitHub, Login
 
 PAST = datetime.now(UTC) - timedelta(minutes=1)
@@ -249,6 +251,25 @@ async def test_auth_routes_are_rate_limited(client: httpx.AsyncClient, settings:
     responses = [await client.post("/auth/session", json=body) for _ in range(6)]
     limited = [r for r in responses if r.status_code == 429]
     assert limited and int(limited[0].headers["retry-after"]) > 0
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "together"),
+    [
+        ("2001:db8:1:2::1", "2001:db8:1:2:ffff::9", True),
+        ("2001:db8:1:2::1", "2001:db8:1:3::1", False),
+        ("::ffff:192.0.2.1", "192.0.2.1", True),
+        ("::ffff:192.0.2.1", "::ffff:192.0.2.2", False),
+        ("192.0.2.1", "192.0.2.2", False),
+    ],
+)
+def test_changing_ipv6_address_does_not_avoid_the_limit(
+    first: str, second: str, together: bool
+) -> None:
+    limiter = RateLimiter()
+    limiter.check("auth", first, 1)
+    with pytest.raises(ApiError) if together else nullcontext():
+        limiter.check("auth", second, 1)
 
 
 async def test_only_the_extension_origin_gets_cors(client: httpx.AsyncClient) -> None:
