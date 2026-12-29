@@ -50,7 +50,16 @@ No page reported a console error.
 | `opensource-lens-0.8.0-rehearsal.zip` | Tested the store build path. **Never upload it**: its address is not real |
 | `opensource-lens-0.8.0-store.zip`     | Does not exist yet. It needs the owner's host name                        |
 
-CHECKSUMS
+Built from commit `2de1fae03ad03833207c7a99e7d9ef3d8635f8f0` with Node.js 24.18.1 on Windows. The commit that adds these lines changes only documentation and builds the same files.
+
+| File      | SHA-256                                                            |
+| --------- | ------------------------------------------------------------------ |
+| local     | `d47da98ea0d296c605b3fff4e9bc010b86d68aa4473e5737a9ae7a56654eb22a` |
+| rehearsal | `99247049630e6f9e6c94ed12291d70cf1531a903d060ad954e6697f65ecfca4b` |
+
+## Local checks
+
+287 unit, 70 browser and 132 service tests, format, lint, types, both dependency audits and the package check passed. The 70 browser tests passed on Chromium 159.0.8154.6, the oldest supported version, as well as on the current one.
 
 ## Only the real setup can show
 

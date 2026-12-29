@@ -72,7 +72,7 @@ Uploads can be automated later with the [Chrome Web Store API](https://developer
 
 ## Supported browsers
 
-Chrome 159 or later on desktop. That is the oldest version that all browser tests passed on, on 2026-12-28: Chromium 159.0.8154.6. They also run in the newer Chromium that Playwright installs. Chrome updates itself, so few people have an older one. Edge, Brave and other Chromium browsers can load the package but are not tested. Firefox and Safari are not supported.
+Chrome 159 or later on desktop. That is the oldest version that all browser tests passed on, on 2026-12-29 with 0.8.0: Chromium 159.0.8154.6. They also run in the newer Chromium that Playwright installs. Chrome updates itself, so few people have an older one. Edge, Brave and other Chromium browsers can load the package but are not tested. Firefox and Safari are not supported.
 
 To support an older version, run the browser tests with it first, then change `minimum_chrome_version` in `wxt.config.ts`:
 
