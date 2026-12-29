@@ -1,37 +1,55 @@
 # Chrome Web Store listing (draft)
 
-**Status: NOT PUBLISHED.** Copy these texts into the dashboard. Every claim describes a feature that exists.
+**Status: NOT PUBLISHED. Every text here waits for the owner's approval.** Copy the texts into the dashboard. They describe version 0.8.0 with AI off, as it is meant to be published. If you turn AI on later, change this page and [PRIVACY.md](../../PRIVACY.md) first.
 
 ## Store listing
 
 - **Name:** OpenSource Lens
 - **Category:** Developer Tools
 - **Language:** English
-- **Summary:** An intelligent open-source companion for discovering, understanding and contributing to GitHub projects.
+- **Summary** (comes from the package, cannot be edited in the dashboard): Find an open-source issue to work on, see who may already be on it, and get a first local step with its sources.
 - **Homepage:** `https://github.com/YushBytes/OpenSource-Lens`
 - **Support:** `https://github.com/YushBytes/OpenSource-Lens/issues`
 
 **Description**
 
-> OpenSource Lens helps you find an open-source project worth your time, understand it, and make a useful contribution.
+> Find an open-source issue you can work on, see whether someone may already be on it, and get to your first local step.
 >
-> FIND: Choose your languages and interests. Get repositories and open issues that fit, each with the reasons. The method is public and does not rank by stars.
+> FIND AN ISSUE
+> Choose your languages and interests. Issues and projects are listed with the reasons they match. The method is public, and stars do not affect the order.
 >
-> UNDERSTAND: See what a repository is for, how active it is and what it asks of contributors, with a link to the source of every statement.
+> CHECK FOR OVERLAPPING WORK
+> Before you start, look for an assignee, for comments that read like an offer to do the work, and for linked pull requests. The words behind each sign are quoted and linked, so that you can judge them. When something was not checked, the page says so.
 >
-> CHECK BEFORE YOU START: See whether an issue is still open, assigned, or already has a pull request.
+> TAKE THE FIRST STEP
+> A plan lists the setup, test and example commands from the project's own documents, each with a link to its line. It also quotes what the issue asks for and lists what it leaves open. You run the commands yourself.
 >
-> FOLLOW YOUR WORK: See public contributions over any period, set personal goals and export the list.
+> KEEP GOING
+> Prepare a review of a pull request, save projects and issues, see public contributions over time, and watch items for changes. Automatic checks and notifications are off until you turn them on.
 >
-> KEEP AN EYE ON IT: Watch a repository, issue or pull request and see releases, comments and status changes in one inbox. Automatic checks and notifications are off until you turn them on.
+> NO ACCOUNT NEEDED
+> Everything above works as a guest, within GitHub's limit of 60 requests an hour for visitors. Connecting your account is optional. It raises that limit to 5,000 and still reads public data only. The extension never posts, comments or changes anything for you.
 >
-> Works without an account. Connecting GitHub is optional, raises GitHub's request limit, and still reads public data only.
+> YOUR DATA
+> No analytics, no ads and no browsing history. Preferences and saved items stay in your browser, and one button deletes them. The code is open source under Apache-2.0.
 >
-> No analytics, no ads, no browsing history. Your saved items stay in your browser. The code is open source under Apache-2.0.
+> The signs of overlapping work are found by their wording and can miss something, so read the conversation before you start.
 >
-> OpenSource Lens is an independent project and is not affiliated with GitHub.
+> OpenSource Lens is an independent project. It is not affiliated with or endorsed by GitHub.
 
-**Images** in `docs/release/images`, all with live public data: `1-discover.png`, `2-issues.png`, `3-research.png`, `4-activity.png`, `5-review.png` (1280×800) and `promo-440x280.png`. The store icon is `public/icon/128.png`.
+**Images**, in this order, from `docs/release/images`:
+
+| File                 | Size     | Shows                                                                       |
+| -------------------- | -------- | --------------------------------------------------------------------------- |
+| `1-issues.png`       | 1280×800 | Issues with the reasons they match, one of them checked for activity        |
+| `2-issue.png`        | 1280×800 | An issue where someone may have offered to do the work                      |
+| `3-plan.png`         | 1280×800 | The first local steps, each with its source                                 |
+| `4-discover.png`     | 1280×800 | Recommended repositories                                                    |
+| `5-review.png`       | 1280×800 | A pull request prepared for review                                          |
+| `promo-440x280.png`  | 440×280  | Small promotional tile                                                      |
+| `store-icon-128.png` | 128×128  | Store icon: 96×96 artwork with the clear border that Google's page asks for |
+
+The screenshots were taken on 2026-12-29 from the 0.8.0 store build, as a guest, with AI off and live public data. They show public GitHub names. `2-issue.png` quotes a public comment by `YushBytes`, the owner.
 
 ## Privacy practices
 
@@ -39,29 +57,51 @@
 - **Remote code:** No. All code is in the package.
 - **Privacy policy:** `https://github.com/YushBytes/OpenSource-Lens/blob/main/PRIVACY.md`
 
-| Permission                 | Justification                                                                                                                                                        |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `identity`                 | Opens GitHub's sign-in window, only when the user chooses to connect an account.                                                                                     |
-| `storage`                  | Keeps the user's theme, preferences, saved repositories and issues, goals, watched items, kept AI answers and session, and short-lived copies of public GitHub data. |
-| `sidePanel`                | Shows details about the current GitHub page beside it.                                                                                                               |
-| `alarms`                   | Checks the repositories, issues and pull requests that the user chose to watch, only if the user chose automatic checks.                                             |
-| `notifications` (optional) | Tells the user about changes in what they watch. Requested only when they turn this on.                                                                              |
-| `https://github.com/*`     | Reads the address of the GitHub tab in front to recognize the repository, issue, pull request or profile. No script runs in the page and its content is not read.    |
+| Permission                 | Justification                                                                                                                                                     |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `identity`                 | Opens GitHub's sign-in window, only when the user chooses to connect an account.                                                                                  |
+| `storage`                  | Keeps the user's theme, preferences, saved repositories and issues, goals, watched items and session, and short-lived copies of public GitHub data.               |
+| `sidePanel`                | Shows details about the current GitHub page beside it.                                                                                                            |
+| `alarms`                   | Checks the repositories, issues and pull requests that the user chose to watch, only if the user chose automatic checks.                                          |
+| `notifications` (optional) | Tells the user about changes in what they watch. Requested only when they turn this on.                                                                           |
+| `https://github.com/*`     | Reads the address of the GitHub tab in front to recognize the repository, issue, pull request or profile. No script runs in the page and its content is not read. |
 
-**Data collection.** The owner must decide and certify these answers. The facts:
+### Data use: proposed answers for the owner to certify
 
-- _Personally identifiable information / authentication information:_ if a user connects, the service stores a GitHub username, ID and encrypted token for up to 8 hours.
-- _Web history:_ no. Only the address of the GitHub tab in front is read, to show that page. It is kept in memory for up to 24 hours as the key of a cached answer.
-- _Website content:_ only if the service has an AI provider and a user presses "Send", public text from GitHub goes to that provider through the service. The service does not store it.
-- _Everything else:_ not collected.
+**Nothing here is certified.** These are the facts and a proposal for each checkbox. You make the final statement.
+
+| Checkbox                                                 | Proposal   | Facts                                                                                                                                                                                                                    |
+| -------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Personally identifiable information                      | Yes        | If a user connects, the service keeps their GitHub username and ID for up to 8 hours.                                                                                                                                    |
+| Authentication information                               | Yes        | If a user connects, the service keeps an encrypted GitHub token for up to 8 hours.                                                                                                                                       |
+| Location                                                 | You decide | The dashboard counts IP addresses here. The service uses one in memory for at most a minute to limit misuse, and does not store or log it. Your hosting company may log it.                                              |
+| Web history                                              | You decide | The address of the GitHub tab in front is read to show that page. It is kept only in the browser's memory, for up to 24 hours. For connected users, the page's public name goes to GitHub through the service, unlogged. |
+| Website content                                          | You decide | Public GitHub text is shown to the user. For connected users it passes through the service, which does not store it. The page itself is not read.                                                                        |
+| User activity                                            | No         | No clicks, scrolling or keystrokes are recorded or sent.                                                                                                                                                                 |
+| Health, financial information or personal communications | No         | Not handled.                                                                                                                                                                                                             |
+
+The dashboard then asks you to certify that data is not sold, not used for anything unrelated to the single purpose, and not used for credit decisions. The code and [PRIVACY.md](../../PRIVACY.md) agree with that. The statement is yours.
 
 ## Steps for reviewers
 
-1. Open `https://github.com/withastro/astro` and select the toolbar button. The popup describes the repository.
-2. Select **Research** to see the sources.
-3. In the workspace, open **Preferences**, choose a language and an interest, and save. **Discover** and **Issues** then show matches with reasons.
-4. Open **Activity** and enter any GitHub username.
-5. On any issue in **Issues**, open it and select **Plan the work** to see its sources and commands.
-6. Open any pull request and select **Review this change** in the popup.
-7. On the same pull request, select **Watch**, then open the bell at the top. Automatic checks are under **When to check**.
-8. No account is needed. To test sign-in, open **Settings** and select **Connect GitHub** with any GitHub account.
+Paste these under **Test instructions**. No account or password is needed.
+
+1. Open `https://github.com/withastro/astro` and select the toolbar button. The popup describes the repository. **Open full details** opens the side panel.
+2. Select **Open workspace**, then **Preferences**. Choose a language and an interest, and save. **Discover** shows projects with the reasons they match.
+3. Open **Issues**. On any result, select **Check activity** to look for offers and linked pull requests.
+4. Open that issue and select **Plan the work**. The first local steps and their sources appear.
+5. Select **Save** on the issue. It appears under **Saved**.
+6. Open any pull request on GitHub, select the toolbar button, then **Open full details** and **Review this change**.
+7. Optional: on the same pull request, select **Watch**, then open the bell at the top. Automatic checks and notifications are off, and are found under **When to check**.
+8. Optional: open **Settings** and select **Connect GitHub**. Any GitHub account works. It asks for no permission beyond public data. **Disconnect** ends it.
+9. **Settings** also has **Delete all local data**.
+
+Guests share GitHub's limit of 60 requests an hour per network. If it is used up, the page says when it ends.
+
+## Before you approve
+
+- [ ] The texts and images are what you want to say in public.
+- [ ] You are content that your own comment is visible in `2-issue.png`.
+- [ ] The answers under "Data use" are yours, and match [PRIVACY.md](../../PRIVACY.md).
+- [ ] The policy matches how you really run the service: no other logs, no longer backups, no AI provider, and your hosting company if the law where you live asks for it to be named.
+- [ ] The support address and homepage are ones you will keep an eye on.

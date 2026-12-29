@@ -1,6 +1,6 @@
 # OpenSource Lens
 
-An intelligent open-source companion for discovering, understanding and contributing to GitHub projects.
+Find an open-source issue to work on, see who may already be on it, and get a first local step with its sources.
 
 [![CI](https://github.com/YushBytes/OpenSource-Lens/actions/workflows/ci.yml/badge.svg)](https://github.com/YushBytes/OpenSource-Lens/actions/workflows/ci.yml)
 
@@ -14,7 +14,7 @@ An intelligent open-source companion for discovering, understanding and contribu
   <img src="docs/images/side-panel-dark.png" alt="Side panel recommendations in dark mode" width="270" />
 </p>
 
-More: [issues](docs/release/images/2-issues.png), [research](docs/release/images/3-research.png), [activity](docs/release/images/4-activity.png), [search](docs/images/search.png), [saved](docs/images/saved.png), [preferences](docs/images/preferences.png), [settings](docs/images/settings.png), [welcome](docs/images/welcome.png), [dark theme](docs/images/discover-dark.png).
+More: [issues](docs/release/images/1-issues.png), [issue](docs/release/images/2-issue.png), [plan](docs/release/images/3-plan.png), [review](docs/release/images/5-review.png), [research](docs/images/research.png), [activity](docs/images/activity.png), [search](docs/images/search.png), [saved](docs/images/saved.png), [preferences](docs/images/preferences.png), [settings](docs/images/settings.png), [welcome](docs/images/welcome.png), [dark theme](docs/images/discover-dark.png).
 
 ## What it does
 

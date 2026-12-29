@@ -1,12 +1,12 @@
 # Privacy policy
 
-Last changed: 28 December 2026. This policy covers the OpenSource Lens browser extension and the optional sign-in service it can connect to.
+Last changed: 29 December 2026. This policy covers the OpenSource Lens browser extension and the optional sign-in service it can connect to.
 
 ## In short
 
 - No analytics, advertising, tracking or browsing history.
 - Without an account, the extension talks only to GitHub.
-- An AI provider receives something only when you press the button that sends it, and only public text.
+- AI is turned off: the sign-in service has no AI provider, so nothing is sent to one. If that changes, something is sent only when you press the button for it, and only public text.
 - Your preferences, saved and watched items and goals stay in your browser.
 - Your data is never sold, or shared for any purpose that is not described here.
 
@@ -21,7 +21,7 @@ The address of the GitHub tab in front of you, to recognize the repository, issu
 | GitHub (`api.github.com`)                | You open the extension on a GitHub page, search, open recommendations, research a repository, look for issues, look up contributions, or check what you watch | The public name, number, username, search words and filters that the request is about. Recommendations send the languages and topics you chose.                                                                                                                    |
 | GitHub (`avatars.githubusercontent.com`) | A profile picture is shown                                                                                                                                    | The request for the picture                                                                                                                                                                                                                                        |
 | The sign-in service                      | Only if you connect a GitHub account                                                                                                                          | The same requests, which the service passes to GitHub with your authorization                                                                                                                                                                                      |
-| An AI provider, through the service      | You press "Send" on a Plan, Review or Portfolio page. The page names the provider first                                                                       | The public text shown on that page: the issue or pull request, comments, and parts of the project's files or of the change. For a portfolio, it is your GitHub username and a list of your public contributions. Not your name, account, preferences or IP address |
+| An AI provider, through the service      | Never at present. If the service has a provider: you press "Send" on a Plan, Review or Portfolio page. The page names the provider first                      | The public text shown on that page: the issue or pull request, comments, and parts of the project's files or of the change. For a portfolio, it is your GitHub username and a list of your public contributions. Not your name, account, preferences or IP address |
 
 GitHub receives your IP address, as any website does, and handles it under [its own privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
@@ -41,7 +41,7 @@ There are none unless you turn them on. If you watch something and choose "About
 | How many AI requests you made today, with your GitHub ID                         | The sign-in service     | The end of the day (UTC)                                                           |
 | Your GitHub username and ID, and an encrypted GitHub token                       | The sign-in service     | You disconnect, or 8 hours pass                                                    |
 
-The service passes AI requests on without storing them. The provider can keep what it receives for a limited time under its own terms; for Anthropic, see its [privacy center](https://privacy.claude.com).
+If AI is turned on, the service passes requests on without storing them. The provider can keep what it receives for a limited time under its own terms; for Anthropic, see its [privacy center](https://privacy.claude.com).
 
 The service's log holds the time, the kind of request, its result and its duration. It holds no addresses, usernames, search words, pages or tokens. IP addresses are used in memory for one minute at most, to limit misuse.
 

@@ -29,19 +29,21 @@ For the store, name the deployed service:
 $env:WXT_API_URL = 'https://<your host>'; npm run package -- --store
 ```
 
-The script refuses an address without HTTPS, and leaves out the manifest's `key`, which the store does not accept.
+This writes `opensource-lens-<version>-store.zip`. The script refuses an address without HTTPS, and leaves out the manifest's `key`, which the store does not accept. The address is part of the package: another host name needs another package.
+
+With a name that cannot be public, such as `https://lens.example`, the same command writes `-rehearsal.zip`. It tests the build path only. **Never upload it.**
 
 ## Publish for the first time (owner)
 
 The store gives the extension its ID when a draft is created, and the service must know that ID. So the order matters.
 
-1. [Register as a Chrome Web Store developer](https://developer.chrome.com/docs/webstore/register). There is a one-time fee, 5 US dollars when last checked. Turn on two-step verification for the Google account.
-2. Choose the service's host name. Make the store package for it.
-3. In the [dashboard](https://chrome.google.com/webstore/devconsole), select **New item** and upload the ZIP. Do not submit it yet. Note the item's ID.
-4. [Deploy the service](DEPLOYMENT.md) with that ID in `LENS_EXTENSION_IDS`.
+1. [Register as a Chrome Web Store developer](https://developer.chrome.com/docs/webstore/register). There is a one-time fee, 5 US dollars when last checked. Two-step verification is required, and the account's email address cannot be changed later, so choose the Google account with care.
+2. Choose the service's host name, one that you will keep. Make the store package for it.
+3. In the [dashboard](https://chrome.google.com/webstore/devconsole), select **New item** and upload the ZIP. Do not submit it yet. The store now gives the item its ID, 32 letters. Copy it.
+4. [Deploy the service](DEPLOYMENT.md) with that ID in `LENS_EXTENSION_IDS` and a production GitHub App. Until the service allows this ID, it refuses every sign-in from the extension.
 5. Fill in the listing and privacy tabs from the [draft listing](STORE_LISTING.md). Read [PRIVACY.md](../../PRIVACY.md) as a legal statement that you make, and correct it if it does not match how you run the service.
-6. To test sign-in before release, set the visibility to **Private**, add yourself as a trusted tester, submit, and install it from the store. Run the smoke test below.
-7. Change the visibility to **Public** and submit for review. Publish when it is approved.
+6. To test sign-in before release, set the visibility to **Private**, add yourself as a trusted tester, and submit. A private item is reviewed too, which usually takes a few days. Then install it from the store. Run the smoke test below.
+7. Change the visibility to **Public** and submit for review. To choose the moment yourself, turn off publishing right after the review. You then have 30 days to publish. A fix needs a higher `version`, because the store accepts each one once.
 
 To load a development build under the published ID, copy the public key from the dashboard's **Package** tab into `PUBLIC_KEY` in `wxt.config.ts`.
 

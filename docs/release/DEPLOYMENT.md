@@ -2,13 +2,13 @@
 
 **Status: not deployed.** People who only browse as guests do not need it. Connecting a GitHub account does: the service holds the GitHub client secret, which an extension can never contain. A service on `localhost` works only for the person who runs it.
 
-[`deploy/compose.yaml`](../../deploy/compose.yaml) runs everything on one small Linux server: Caddy for HTTPS, the service and PostgreSQL. It was rehearsed on a local machine on 2026-12-28. See [the Phase 6 report](../acceptance/phase-6.md).
+[`deploy/compose.yaml`](../../deploy/compose.yaml) runs everything on one small Linux server: Caddy for HTTPS, the service and PostgreSQL. It was rehearsed on a local machine on 2026-12-29 with version 0.8.0. See [the release candidate report](../acceptance/release-candidate-0.8.0.md).
 
 ## You need
 
 - A server with Docker, with ports 80 and 443 open. 1 CPU and 1 GB of memory are enough for the service itself.
 - A host name whose DNS points to the server.
-- The extension ID from the Chrome Web Store. See the [release guide](RELEASE.md).
+- The extension ID from the Chrome Web Store, which it assigns when you upload a draft. The service refuses every ID that is not in `LENS_EXTENSION_IDS`, so sign-in cannot work before you set it. See the [release guide](RELEASE.md).
 
 **Cost.** The software is free. As of December 2026, the smallest shared servers cost roughly 6 euros a month ([example](https://www.hetzner.com/cloud/cost-optimized)). A domain name costs extra. Managed platforms also work if they give a container HTTPS, PostgreSQL and exactly one running instance. Check current prices before you choose; nothing has been bought.
 
@@ -48,7 +48,7 @@ docker compose ps
 curl https://<your host>/health
 ```
 
-The last command must answer `{"status":"ok"}`. It also checks the database, so use it for uptime monitoring. Migrations run each time the service starts. Then build the extension for this address and sign in once, as the [release guide](RELEASE.md) describes.
+The last command must answer `{"status":"ok"}`. It also checks the database, so use it for uptime monitoring. Migrations run each time the service starts. Leave the `LENS_AI_*` lines empty to keep AI off. Then test the store draft against this address, as the [release guide](RELEASE.md) describes.
 
 ## Update
 
