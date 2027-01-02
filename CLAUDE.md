@@ -2,15 +2,15 @@
 
 Browser extension (WXT, React, strict TypeScript, Tailwind, Manifest V3) that helps developers discover, understand and contribute to GitHub projects. Owner: Ayush Rahul Bidwai (YushBytes).
 
-**All phases (0 to 11) are built. The current version is in `package.json`. Nothing is published or deployed, and no answer from a real AI model has been judged.** What is left belongs to the owner: see [the pre-release report](docs/acceptance/pre-release.md). Status is in `docs/ROADMAP.md`. [The autonomous runbook](docs/AUTONOMOUS_PHASES_3_11.md) is finished and kept as a record.
+**All phases (0 to 11) are built. The current version is in `package.json`. Nothing is published or deployed, and no answer from a recommended AI model has been judged.** What is left belongs to the owner: see [the 0.8.1 audit](docs/acceptance/audit-0.8.1.md). Status is in `docs/ROADMAP.md`. [The autonomous runbook](docs/AUTONOMOUS_PHASES_3_11.md) is finished and kept as a record.
 
 Without the owner's approval, never publish, deploy, buy anything or send a paid AI request.
 
 ## Commands
 
-`npm run dev` | `build` | `package` | `format` | `format:check` | `lint` | `typecheck` | `test` | `test:e2e` (needs a build first)
+`npm run dev` | `build` | `package` (`-- --guest` for the version without sign-in) | `format` | `format:check` | `lint` | `typecheck` | `test` | `test:e2e` (needs a build first)
 
-Run `npm run build:e2e` before `test:e2e` too. End-to-end tests need `docker compose up -d db` and uv.
+Run `npm run package`, `npm run package -- --guest` and `npm run build:e2e` before `test:e2e` too. End-to-end tests need `docker compose up -d db` and uv.
 
 In `backend/` (FastAPI, PostgreSQL): `uv run ruff check .` | `uv run ruff format .` | `uv run mypy` | `uv run pytest`
 

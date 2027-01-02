@@ -1,6 +1,6 @@
 # Roadmap
 
-Each phase is a vertical slice. It ships the interface, logic, storage, integrations, security and tests that its features need. All of them are built. What is left before a release is in the [pre-release report](acceptance/pre-release.md).
+Each phase is a vertical slice. It ships the interface, logic, storage, integrations, security and tests that its features need. All of them are built. What is left before a release is in the [0.8.1 audit](acceptance/audit-0.8.1.md).
 
 | Phase | Outcome                                  | Status                    |
 | ----- | ---------------------------------------- | ------------------------- |
@@ -19,7 +19,7 @@ Each phase is a vertical slice. It ships the interface, logic, storage, integrat
 
 "Ready, not published" means that the engineering is verified and only owner actions remain. They are listed in the [release guide](release/RELEASE.md).
 
-"Built, AI not live-tested" means that everything is built, tested against a stand-in for the AI provider, and checked with a connected account without AI. Answers from a real model have not been judged, because that costs money. See [AI providers](AI_PROVIDERS.md).
+"Built, AI not live-tested" means that everything is built, tested against a stand-in for the AI provider, and checked with a connected account without AI. Answers from a recommended model have not been judged, because that costs money. A small local model was tried and is not good enough. See [AI providers](AI_PROVIDERS.md).
 
 Evidence for each phase is in [acceptance reports](acceptance/).
 

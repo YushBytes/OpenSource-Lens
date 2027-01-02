@@ -2,7 +2,7 @@
 
 OpenSource Lens helps you find a project, understand it, and prepare a contribution. It never posts, stars or follows anything for you.
 
-To install it, see [Run it locally](../README.md#run-it-locally). It is not in an extension store yet.
+To install it, see [Install the guest version](../README.md#install-the-guest-version). It is not in an extension store yet.
 
 ## First steps
 
@@ -10,7 +10,7 @@ To install it, see [Run it locally](../README.md#run-it-locally). It is not in a
 2. Open the full workspace from the popup.
 3. In **Preferences**, choose your languages and interests. **Discover** and **Issues** use them to find matches, and each match says why it is there.
 
-No account is needed. As a guest you get GitHub's limit of 60 requests an hour, which a few research pages can use up. Connecting GitHub in **Settings** raises it to 5,000. It needs a sign-in service, which today you [run yourself](LOCAL_SETUP.md).
+No account is needed. As a guest you get GitHub's limit of 60 requests an hour, which a few research pages can use up. Connecting GitHub in **Settings** raises it to 5,000. It needs a sign-in service, which today you [run yourself](LOCAL_SETUP.md), and the version built for it. The guest version has no such button.
 
 ## Pages
 
