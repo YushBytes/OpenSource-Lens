@@ -235,7 +235,7 @@ function Report({
                 title: repository.full_name,
               }}
             />
-            {repository.has_issues && (
+            {repository.has_issues && !repository.archived && (
               <LinkButton
                 href={`#${repositoryIssuesPath(repository.full_name)}`}
               >
@@ -566,7 +566,9 @@ function PullRequests({ data }: { data: Research }) {
     >
       {typeof pulls === 'string' || pulls.closed === 0 ? (
         <Missing part={typeof pulls === 'string' ? pulls : 'none'}>
-          No pull request has been closed here.
+          {typeof pulls === 'string'
+            ? 'GitHub shows no pull requests for this repository.'
+            : 'No pull request has been closed here.'}
         </Missing>
       ) : (
         <>

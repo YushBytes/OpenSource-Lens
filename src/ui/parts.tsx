@@ -432,7 +432,7 @@ export function Proportions({ parts }: { parts: [string, number][] }) {
               />
               {name}
               <span className="text-muted tabular-nums">
-                {percent < 1 ? 'under 1' : Math.round(percent)}%
+                {percent > 0 && percent < 1 ? 'under 1' : Math.round(percent)}%
               </span>
             </li>
           );

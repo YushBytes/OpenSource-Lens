@@ -630,7 +630,7 @@ export const licenseText = (
   license: RepositoryData['repository']['license'],
 ) =>
   license?.spdx_id === 'NOASSERTION'
-    ? 'Not a standard license'
+    ? 'Other, not recognized by GitHub'
     : (license?.spdx_id ?? license?.name ?? 'Not found');
 
 const isOpen = (data: PageData) =>

@@ -196,6 +196,7 @@ function StartHere({ plan }: { plan: Plan }) {
   const signs =
     activity &&
     [
+      issue.state === 'closed' && 'the issue is already closed',
       issue.assignees.length > 0 && 'someone is assigned',
       activity.offered > 0 &&
         `${formatCount(activity.offered)} ${activity.offered === 1 ? 'person' : 'people'} may have offered`,

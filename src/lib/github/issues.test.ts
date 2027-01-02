@@ -97,7 +97,7 @@ it('starts from the person’s experience', () => {
 });
 
 describe('searchIssues', () => {
-  it('leaves out pull requests, duplicates, hidden issues and repeats', async () => {
+  it('leaves out pull requests, duplicates, bot lists, hidden issues and repeats', async () => {
     const same = [1, 2, 3, 4, 5].map((id) => makeIssue(id));
     const pull = makeIssue(9, {
       html_url: 'https://github.com/octo/repo-1/pull/9',
@@ -105,7 +105,11 @@ describe('searchIssues', () => {
     const other = makeIssue(7, {
       html_url: 'https://github.com/octo/other/issues/7',
     });
-    get.mockResolvedValue(found([...same, same[0], pull, other], 120));
+    const list = makeIssue(8, {
+      html_url: 'https://github.com/octo/bots/issues/8',
+      title: 'Dependency Dashboard',
+    });
+    get.mockResolvedValue(found([...same, same[0], pull, other, list], 120));
     const page = await searchIssues(client, NO_ISSUE_FILTERS, {
       ...options,
       ignored: new Set([1]),

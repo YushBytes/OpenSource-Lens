@@ -78,6 +78,7 @@ The order is: most kinds of match, most interests matched, latest update, then i
 
 This is one small sample from one day. It supports looking at quiet issues first. It does not show that a quiet issue is small, wanted or free, and the page never says so.
 
+- **Left out:** issues titled exactly "Dependency Dashboard". Update bots keep them open as their own list, often labeled "help wanted". On 2027-01-02 GitHub had 44 such open issues, and they rose to the top because nobody comments on them.
 - **Difficulty** is shown only when a label states it. Otherwise it is "not stated"; it is never guessed.
 - **Labels** are any of: an issue needs one of the chosen labels, not all. The same holds for languages. The line above the results states every active filter in words. A language never applies inside one repository, because the whole repository is wanted there.
 - **Free** means only that GitHub shows no assignee. It is not a promise.

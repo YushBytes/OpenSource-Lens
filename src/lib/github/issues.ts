@@ -252,7 +252,8 @@ export async function searchIssues(
     const name = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/issues\/\d+$/.exec(
       issue.html_url,
     )?.[1];
-    if (!name) continue;
+    // Update bots keep this one open as their own list. It is often labeled, but never work to take.
+    if (!name || issue.title === 'Dependency Dashboard') continue;
     candidates.set(issue.id, {
       issue,
       repository: name,
