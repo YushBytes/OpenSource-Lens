@@ -39,7 +39,7 @@ docker compose up --build
 
 ## 4. Connect
 
-Build and load the extension as described in the [README](../README.md#run-it-locally). Its ID must be `lheaecibbogncgheeogiomgcmkakdbgn`. Open **Settings**, then select **Connect GitHub**.
+Run `npm run build`, open `chrome://extensions`, turn on **Developer mode**, and load `.output/chrome-mv3`. The guest version cannot connect. Its ID must be `lheaecibbogncgheeogiomgcmkakdbgn`. Open **Settings**, then select **Connect GitHub**.
 
 To remove access, select **Disconnect**, or revoke the app under [Authorized GitHub Apps](https://github.com/settings/apps/authorizations).
 
@@ -50,7 +50,7 @@ Every page works without AI. To add explanations and drafts, the service needs a
 1. Create an API key in the [Claude Console](https://platform.claude.com/settings/keys), and set a spending limit there.
 2. In `backend/.env`, set `LENS_AI_PROVIDER=anthropic` and `LENS_AI_API_KEY`.
 3. Restart the service with `docker compose up -d --build api`.
-4. To check the quality of the answers, run `uv run python -m evals.mentor` in `backend/`. It sends eight short made-up requests: issues, changes and a contribution history.
+4. To check the quality of the answers, run `uv run python -m evals.mentor` in `backend/`. It sends twelve short requests about issues, changes and a contribution history.
 
 The default model is Claude Haiku 5.5, with at most $1 a day and $10 a month. [AI providers](AI_PROVIDERS.md) explains the choice and every limit. One more setting: `LENS_AI_TIMEOUT_SECONDS`, 120 by default. The extension gives up after 150 seconds.
 

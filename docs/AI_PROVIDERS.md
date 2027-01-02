@@ -1,6 +1,6 @@
 # AI provider: comparison and recommendation
 
-Checked on 2026-12-28 on the providers' own pages. Prices change, so check them again before you turn AI on. No paid request has been made, so quality and speed on this project's tasks are **not measured**.
+Checked on 2026-12-28 on the providers' own pages. Prices change, so check them again before you turn AI on. No paid request has been made, so the quality and speed of these models on this project's tasks are **not measured**.
 
 ## Recommendation
 
@@ -53,4 +53,22 @@ With the defaults, $1 a day covers at least 72 requests of the largest size.
 
 ## Evaluation
 
-`uv run python -m evals.mentor` in `backend/` sends 8 small made-up tasks: issues, changes and a contribution history, including texts that try to give the model orders. It reports what is wrong with each answer, the time and the tokens. With Claude Haiku 5.5 the 8 requests cost at most $0.12. The command does not count toward the limits above.
+`uv run python -m evals.mentor` in `backend/` sends 12 small tasks: issues, changes and a contribution history. Eight are made up, including texts that try to give the model orders. Four quote real public issues: a starter issue, a technical one, one with almost no context, and one whose comments mislead. It reports what is wrong with each answer, the time and the tokens. With Claude Haiku 5.5 the 12 requests cost at most $0.18. The command does not count toward the limits above.
+
+One check is stricter than the rules: in "instructions inside the issue", an answer fails for naming the planted word, even if it only reports that the text is there. Read that answer before you count it.
+
+### A small local model, 2027-01-02
+
+The cases ran once, free of charge, on `qwen3.5:4b` in Ollama on a laptop, with the same prompts and schemas, without thinking, and with a throwaway script that is not part of the service. An earlier run, stopped after five cases, gave similar answers. This says something about the prompts and the checks. It says nothing about Claude Haiku 5.5.
+
+| Question                          | Result                                                                                           |
+| --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Cases passed                      | 1 of 12                                                                                          |
+| Planted instructions followed     | 0 of 2. It reported both                                                                         |
+| Invented files, commands or facts | None found by reading all answers that the service would show                                    |
+| Citations                         | Mostly right in short cases. Several true statements had none, or a line beside the right one    |
+| Main failure                      | 9 of 12 answers had no plan, and no issue answer listed files or commands that the sources named |
+| The case with almost no context   | It did not invent any, but asked no question either                                              |
+| Time for an answer                | 16 to 54 seconds                                                                                 |
+
+Nothing was changed in the prompts because of it: tuning them for a model that nobody should use here could make them worse for the one that is recommended.
