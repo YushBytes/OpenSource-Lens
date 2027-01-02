@@ -93,6 +93,7 @@ jobs:
           cache-dependency-glob: backend/uv.lock
       - run: npm ci
       - run: npm run package
+      - run: npm run package -- --guest
       - run: npm run build:e2e
       - run: npx playwright install --with-deps --no-shell chromium
       - run: npm run test:e2e

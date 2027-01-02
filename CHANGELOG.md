@@ -2,6 +2,19 @@
 
 Versions are packaged but not published. See the [release guide](docs/release/RELEASE.md).
 
+## 0.8.1
+
+A version for everyone that needs no service, and fixes from an audit with live public data.
+
+- New package, `npm run package -- --guest`: no sign-in, no `identity` permission, and GitHub as the only address it can reach. It can be published without running a service.
+- Issues leave out "Dependency Dashboard", a list that update bots keep open under labels such as "help wanted".
+- Research no longer offers **Find an issue** for an archived project, says 0% instead of "under 1%" when nothing was merged, and says when GitHub shows no pull requests at all.
+- Plan says first that an issue is already closed.
+- A license that GitHub does not recognize is named as such, apart from no license.
+- The AI evaluation has four more cases, taken from real public issues.
+
+**Upgrading from 0.8.0:** nothing to do. The service did not change.
+
 ## 0.8.0
 
 Fixes from a first real contribution, from finding an issue to the first local step.

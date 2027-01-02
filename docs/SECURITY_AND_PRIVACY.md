@@ -4,7 +4,7 @@
 
 | Permission                 | Why it is needed                                                                                                               | Added in |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------- |
-| `identity`                 | Opens GitHub's sign-in window when the user chooses to connect                                                                 | Phase 1  |
+| `identity`                 | Opens GitHub's sign-in window when the user chooses to connect. Not in the guest package                                       | Phase 1  |
 | `storage`                  | Keeps the theme, preferences, saved items, kept answers, session and cached responses                                          | Phase 1  |
 | `sidePanel`                | Shows details beside the page                                                                                                  | Phase 1  |
 | `alarms`                   | Wakes the extension to check watched items, only if someone chooses how often. It shows no warning at installation             | Phase 10 |

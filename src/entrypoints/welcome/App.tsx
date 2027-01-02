@@ -1,3 +1,4 @@
+import { HAS_SERVICE } from '@/lib/config';
 import { useAccount } from '@/ui/hooks';
 import {
   Button,
@@ -38,7 +39,12 @@ export function App() {
             contributors.
           </p>
 
-          {connected ? (
+          {!HAS_SERVICE ? (
+            <p className="mt-7 border-t border-line pt-4 text-[13px] leading-relaxed text-muted">
+              No account needed. It reads public data from GitHub and changes
+              nothing there. What you save stays in this browser.
+            </p>
+          ) : connected ? (
             <div className="mt-7 rounded-control bg-sunken px-4 py-3 shadow-field">
               <p role="status" className="text-sm font-semibold">
                 Connected as {account.login}
@@ -84,7 +90,7 @@ export function App() {
           )}
 
           <div className="mt-7 flex flex-wrap gap-2.5">
-            {connected ? (
+            {connected || !HAS_SERVICE ? (
               <LinkButton look="primary" size="md" href={workspaceUrl('/')}>
                 Choose your interests
               </LinkButton>

@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last changed: 29 December 2026. This policy covers the OpenSource Lens browser extension and the optional sign-in service it can connect to.
+Last changed: 2 January 2027. This policy covers the OpenSource Lens browser extension and the optional sign-in service it can connect to. The guest version has no sign-in, so nothing here about that service or about AI applies to it: it talks only to GitHub.
 
 ## In short
 

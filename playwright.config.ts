@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const API = 'http://127.0.0.1:8765';
+const API = 'http://127.0.0.1:8775';
 const GITHUB = 'http://127.0.0.1:8766';
 
 export default defineConfig({
@@ -18,7 +18,7 @@ export default defineConfig({
     {
       // The real sign-in service and database, pointed at the stand-in for GitHub.
       command:
-        'uv run alembic upgrade head && uv run uvicorn app.main:create_app --factory --port 8765 --no-access-log',
+        'uv run alembic upgrade head && uv run uvicorn app.main:create_app --factory --port 8775 --no-access-log',
       cwd: 'backend',
       url: `${API}/health`,
       reuseExistingServer: false,

@@ -7,6 +7,9 @@ import { API_URL, GITHUB_API_URL } from './src/lib/config';
 const PUBLIC_KEY =
   'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxDj/kwQCOYGzxirmfiL35acKRtuvCEjU1pS16MuzoW3xiLJD7tfZI2H9yP+M6m34lyYVvfBn9AQgcd/uhNxQVn03IR6RehZJTjRSnXTmAIrmgLrsTpARQcicThfXuaq2GV0lmz4247nGGrOCGDm4IZNDGanql6o/svuG2XnXmw3u5vY4Ybt4Q6UeHDRaqlTeS0wgotkQ3vSzQj1j28JGJ8jUQor1S9VCt6zPw4sEV+s/jVa5tX9/eEYWMKZJlG9+1Ye+rEnA4BfnaUN7VXe1HPwHKZyMdfALqRpF4i7pq0hEeix2DgqhqgFSP1frTKTOgRMXEynAqoxXyOXmP8G5AQIDAQAB';
 
+// Read here, not from the constants: .env files load after this module does.
+const service = () => process.env.WXT_API_URL ?? API_URL;
+
 export default defineConfig({
   srcDir: 'src',
   // Explicit imports only: every dependency of a module is visible in the file.
@@ -19,7 +22,12 @@ export default defineConfig({
     // The oldest version that the browser tests passed on. See docs/release/RELEASE.md.
     minimum_chrome_version: '159',
     // Every entry here needs a justification in docs/SECURITY_AND_PRIVACY.md.
-    permissions: ['identity', 'storage', 'sidePanel', 'alarms'],
+    permissions: [
+      ...(service() ? ['identity'] : []),
+      'storage',
+      'sidePanel',
+      'alarms',
+    ],
     // Asked for only when someone turns on messages for what they watch.
     optional_permissions: ['notifications'],
     host_permissions: ['https://github.com/*'],
@@ -32,11 +40,11 @@ export default defineConfig({
           "style-src 'self'",
           "font-src 'self' data:",
           "img-src 'self' https://avatars.githubusercontent.com",
-          // Read here, not from the constants: .env files load after this module does.
           `connect-src ${[
-            process.env.WXT_API_URL ?? API_URL,
+            service(),
             process.env.WXT_GITHUB_API_URL ?? GITHUB_API_URL,
           ]
+            .filter(Boolean)
             .map((url) => new URL(url).origin)
             .join(' ')}`,
           "base-uri 'none'",

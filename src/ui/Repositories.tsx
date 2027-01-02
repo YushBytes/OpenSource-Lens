@@ -7,6 +7,7 @@ import {
   Star,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { HAS_SERVICE } from '@/lib/config';
 import type { RepositorySummary } from '@/lib/github/schemas';
 import type { Profile } from '@/lib/library';
 import type { IssueSignalKind } from '@/lib/match';
@@ -140,9 +141,9 @@ export function Meta({
 }
 
 const licenseName = ({ license }: RepositorySummary) =>
-  license === null || license.spdx_id === 'NOASSERTION'
-    ? null
-    : (license.spdx_id ?? license.name);
+  license?.spdx_id === 'NOASSERTION'
+    ? 'Other license'
+    : (license?.spdx_id ?? license?.name ?? 'No license found');
 
 export function RepositoryItem({
   repository,
@@ -154,7 +155,6 @@ export function RepositoryItem({
   children?: ReactNode;
 }) {
   const [owner = '', name = ''] = repository.full_name.split('/');
-  const license = licenseName(repository);
   return (
     <article className={`flex h-full flex-col ${compact ? 'p-3' : 'p-4'}`}>
       <div className="flex items-start gap-2.5">
@@ -216,7 +216,7 @@ export function RepositoryItem({
               <span className="sr-only"> issues and pull requests</span>
             </Meta>
             <Meta icon={<Scale aria-hidden="true" />}>
-              {license ?? 'No standard license'}
+              {licenseName(repository)}
             </Meta>
           </>
         )}
@@ -362,7 +362,7 @@ export function SavedElsewhere({ guest }: { guest: boolean }) {
   const { elsewhere } = library;
   const name = (count: number) =>
     count === 1 ? '1 repository' : `${String(count)} repositories`;
-  if (guest && elsewhere.accounts > 0) {
+  if (HAS_SERVICE && guest && elsewhere.accounts > 0) {
     return (
       <Notice title={`${name(elsewhere.accounts)} saved while connected`}>
         Each account has its own collection. Connect GitHub to see yours again.

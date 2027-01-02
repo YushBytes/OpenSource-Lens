@@ -1,3 +1,4 @@
+import { HAS_SERVICE } from '@/lib/config';
 import type { LensError } from '@/lib/errors';
 
 const number = new Intl.NumberFormat();
@@ -72,7 +73,7 @@ export function explainError(error: Pick<LensError, 'code' | 'retryAt'>): {
       return {
         title: 'Too many searches in a minute',
         advice: error.retryAt
-          ? `GitHub allows more after ${formatClock(error.retryAt)}. Connecting GitHub raises the limit.`
+          ? `GitHub allows more after ${formatClock(error.retryAt)}.${HAS_SERVICE ? ' Connecting GitHub raises the limit.' : ''}`
           : 'Wait a minute, then try again.',
       };
     case 'invalid_search':

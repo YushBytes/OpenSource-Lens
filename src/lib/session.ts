@@ -2,7 +2,7 @@ import * as v from 'valibot';
 import { browser } from 'wxt/browser';
 import { storage } from 'wxt/utils/storage';
 import { clearCache } from './cache';
-import { API_URL, GITHUB_API_URL } from './config';
+import { API_URL, GITHUB_API_URL, HAS_SERVICE } from './config';
 import { LensError } from './errors';
 import {
   rateLimitItem,
@@ -106,7 +106,9 @@ export function connect(): Promise<Account> {
 }
 
 async function signIn(): Promise<Account> {
-  const health = await callService('/health').catch(() => null);
+  const health = HAS_SERVICE
+    ? await callService('/health').catch(() => null)
+    : null;
   if (!health?.ok) throw new LensError('service_unavailable');
 
   const redirectUri = browser.identity.getRedirectURL('github');

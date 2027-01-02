@@ -1,6 +1,6 @@
 {
   "name": "opensource-lens",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "description": "Find an open-source issue to work on, see who may already be on it, and get a first local step with its sources.",
   "license": "Apache-2.0",

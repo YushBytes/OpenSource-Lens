@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser';
+import { HAS_SERVICE } from '@/lib/config';
 import { formatClock, formatCount } from './format';
 import type { AccountControls } from './hooks';
 import { Button, ErrorNotice } from './parts';
@@ -45,7 +46,7 @@ export function ConnectionStatus({ controls }: { controls: AccountControls }) {
               : 'No requests sent yet'}
           </p>
         </div>
-        {isGuest && (
+        {isGuest && HAS_SERVICE && (
           <Button
             disabled={connecting}
             onClick={() => {

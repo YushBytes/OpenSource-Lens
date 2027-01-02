@@ -1,7 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { browser } from 'wxt/browser';
 import { listAccess } from '@/lib/access';
-import { GITHUB_AUTHORIZATIONS_URL, REPOSITORY_URL } from '@/lib/config';
+import {
+  GITHUB_AUTHORIZATIONS_URL,
+  HAS_SERVICE,
+  REPOSITORY_URL,
+} from '@/lib/config';
 import { send } from '@/lib/messages';
 import { preferences, THEMES, type Theme } from '@/lib/preferences';
 import { formatClock } from '../format';
@@ -56,6 +60,17 @@ function AccountSettings({ controls }: { controls: AccountControls }) {
   if (!state) return null;
   const { account } = state;
 
+  if (!HAS_SERVICE) {
+    return (
+      <>
+        <p>You are browsing as a guest. This version needs no account.</p>
+        <p className="mt-1 text-muted">
+          GitHub allows visitors 60 requests an hour and 10 searches a minute.
+          Everyone on your network shares them.
+        </p>
+      </>
+    );
+  }
   if (account.status === 'connected') {
     return (
       <>
@@ -198,16 +213,18 @@ function DataSettings() {
             : `${String(count)} GitHub responses are cached.`}
       </p>
       <p className="mt-1 text-muted">
-        Cached responses and your session stay in memory and disappear when the
-        browser closes. Your theme, preferences, saved and watched items stay on
-        this device until you delete them, and AI answers that you keep stay for
-        30 days. OpenSource Lens collects no analytics and no browsing history.
+        Cached responses {HAS_SERVICE && 'and your session '}stay in memory and
+        disappear when the browser closes. Your theme, preferences, saved and
+        watched items stay on this device until you delete them
+        {HAS_SERVICE && ', and AI answers that you keep stay for 30 days'}.
+        OpenSource Lens collects no analytics and no browsing history.
       </p>
       {confirming && (
         <p className="mt-4 font-medium">
-          This also deletes the preferences, goals, saved and watched items and
-          kept AI answers of every account used in this browser. It cannot be
-          undone.
+          {HAS_SERVICE
+            ? 'This also deletes the preferences, goals, saved and watched items and kept AI answers of every account used in this browser.'
+            : 'This also deletes your preferences, goals, saved and watched items.'}{' '}
+          It cannot be undone.
         </p>
       )}
       <div className="mt-4 flex flex-wrap gap-2.5">
@@ -231,7 +248,9 @@ function DataSettings() {
                 });
               }}
             >
-              Disconnect and delete all data
+              {HAS_SERVICE
+                ? 'Disconnect and delete all data'
+                : 'Delete all data'}
             </Button>
             <Button
               onClick={() => {
@@ -271,8 +290,7 @@ function DataSettings() {
 
 const ACCESS_REASONS: Record<string, string> = {
   identity: 'Opens the GitHub sign-in window when you choose to connect.',
-  storage:
-    'Keeps your theme, preferences, goals, saved items, watched items, kept AI answers, session and cached responses.',
+  storage: `Keeps your theme, preferences, goals, saved items, watched items${HAS_SERVICE ? ', kept AI answers, session' : ''} and cached responses.`,
   alarms:
     'Runs the checks of what you watch, if you choose to have them. Without that it does nothing.',
   notifications:

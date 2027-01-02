@@ -2,8 +2,9 @@
  * Builds the extension, checks the result and writes a reproducible ZIP with its checksum to
  * `.output/release`. It never uploads or publishes anything.
  *
- *   npm run package                                      to load by hand; talks to localhost
- *   WXT_API_URL=https://… npm run package -- --store     for the Chrome Web Store
+ *   npm run package -- --guest                           for everyone; no sign-in, needs no service
+ *   npm run package                                      for development; talks to localhost
+ *   WXT_API_URL=https://… npm run package -- --store     for the Chrome Web Store, with sign-in
  *
  * A store build for a name that cannot be public, such as lens.example, is called a rehearsal.
  */
@@ -13,12 +14,21 @@ import path from 'node:path';
 import { crc32, deflateRawSync } from 'node:zlib';
 import { build } from 'wxt';
 
-const STORE = process.argv.includes('--store');
+const GUEST = process.argv.includes('--guest');
+/** Both kinds can be uploaded to the store. */
+const STORE = GUEST || process.argv.includes('--store');
+const KIND = GUEST ? 'guest' : STORE ? 'store' : 'local';
+if (GUEST) process.env.WXT_API_URL = '';
 const RELEASE = '.output/release';
 const NOTICES = 'public/THIRD_PARTY_NOTICES.txt';
 /** Loaded by every page, so growth here is felt. Raise it knowingly. */
 const MAX_BYTES = 700_000;
-const PERMISSIONS = ['identity', 'storage', 'sidePanel', 'alarms'];
+const PERMISSIONS = [
+  ...(GUEST ? [] : ['identity']),
+  'storage',
+  'sidePanel',
+  'alarms',
+];
 const HOSTS = ['https://github.com/*'];
 
 const problems: string[] = [];
@@ -29,7 +39,7 @@ const read = async (file: string) =>
   JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>;
 
 const service = process.env.WXT_API_URL ?? 'http://localhost:8321';
-if (STORE && !service.startsWith('https://')) {
+if (STORE && !GUEST && !service.startsWith('https://')) {
   console.error(
     'A store package needs WXT_API_URL set to the public https:// address of the sign-in service.',
   );
@@ -37,6 +47,7 @@ if (STORE && !service.startsWith('https://')) {
 }
 // These names never exist on the public internet, so such a package can only be a rehearsal.
 const REHEARSAL =
+  !GUEST &&
   /(?:^|\.)(?:example|test|invalid|localhost|local|internal|example\.(?:com|net|org))$|^[\d.]+$|^\[/.test(
     new URL(service).hostname,
   );
@@ -46,7 +57,7 @@ if (STORE) process.env.LENS_STORE = '1';
 /** Styles and fonts do not appear as modules. */
 const packages = new Set(['@fontsource-variable/figtree', 'tailwindcss']);
 await build({
-  ...(STORE && { outDir: '.output/store' }),
+  ...(STORE && { outDir: `.output/${KIND}` }),
   hooks: {
     'vite:build:extendConfig': (_, config) => {
       config.plugins ??= [];
@@ -67,7 +78,7 @@ await build({
     },
   },
 });
-const folder = STORE ? '.output/store/chrome-mv3' : '.output/chrome-mv3';
+const folder = STORE ? `.output/${KIND}/chrome-mv3` : '.output/chrome-mv3';
 
 const notices = await makeNotices([...packages].sort());
 if ((await readFile(NOTICES, 'utf8').catch(() => '')) !== notices) {
@@ -119,8 +130,12 @@ check(
   'Scripts may load from elsewhere.',
 );
 check(
-  policy.includes(new URL(service).origin),
-  'The service is not reachable.',
+  policy.includes(
+    GUEST
+      ? 'connect-src https://api.github.com;'
+      : `connect-src ${new URL(service).origin} https://api.github.com;`,
+  ),
+  'The policy allows other addresses than GitHub and the service.',
 );
 check(!/unsafe|localhost(?!:8321)/.test(policy), 'The policy is too loose.');
 if (STORE) check(!policy.includes('localhost'), 'The policy names localhost.');
@@ -143,6 +158,8 @@ for (const [file, content] of contents) {
     ),
     `Something like a secret in ${file}`,
   );
+  if (GUEST)
+    check(!text.includes('Connect GitHub'), `Sign-in is offered in ${file}`);
   if (file !== 'manifest.json' && STORE)
     check(!text.includes('localhost:'), `localhost in ${file}`);
 }
@@ -154,7 +171,7 @@ if (problems.length > 0) {
 }
 
 const zip = makeZip(contents);
-const name = `opensource-lens-${String(version)}-${STORE ? (REHEARSAL ? 'rehearsal' : 'store') : 'local'}.zip`;
+const name = `opensource-lens-${String(version)}-${REHEARSAL && STORE ? 'rehearsal' : KIND}.zip`;
 const sum = createHash('sha256').update(zip).digest('hex');
 await rm(path.join(RELEASE, name), { force: true });
 await mkdir(RELEASE, { recursive: true });
